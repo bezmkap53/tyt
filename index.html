@@ -571,13 +571,17 @@
 
             <div id="resultMsg" class="hidden rounded-xl border px-3.5 py-2.5 text-xs font-medium"></div>
 
-            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 items-end">
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5 items-end">
               <div>
-                <label for="resultUploadExamSelect" class="block text-xs mb-1" style="color: var(--muted);">Yüklenecek Sınav</label>
+                <label for="resultUploadYearSelect" class="block text-xs mb-1" style="color: var(--muted);">1. Eğitim Öğretim Yılı</label>
+                <select id="resultUploadYearSelect" class="field w-full rounded-xl px-3.5 py-2.5 text-sm font-mono"></select>
+              </div>
+              <div>
+                <label for="resultUploadExamSelect" class="block text-xs mb-1" style="color: var(--muted);">2. Yüklenecek Sınav</label>
                 <select id="resultUploadExamSelect" class="field w-full rounded-xl px-3.5 py-2.5 text-sm"></select>
               </div>
               <div>
-                <label for="excelFileInput" class="block text-xs mb-1" style="color: var(--muted);">Excel Dosyası (.xlsx / .xls / .csv)</label>
+                <label for="excelFileInput" class="block text-xs mb-1" style="color: var(--muted);">3. Excel Dosyası (.xlsx / .xls / .csv)</label>
                 <input id="excelFileInput" type="file" accept=".xlsx,.xls,.csv" class="field w-full rounded-xl px-3 py-2 text-xs" />
               </div>
               <button id="btnDownloadTemplate" type="button" class="field rounded-xl px-4 py-2.5 text-sm font-semibold hover:opacity-90 transition cursor-pointer">
@@ -1243,7 +1247,34 @@
     }
 
     function syncExamResultDropdowns() {
-      const opts = exams.map((ex) => {
+      const activeYear = getActiveAcademicYear();
+      const uploadYearSel = $("resultUploadYearSelect");
+      if (uploadYearSel) {
+        const prevYear = uploadYearSel.value;
+        uploadYearSel.innerHTML =
+          `<option value="">Yıl seçin...</option>` +
+          academicYears.map((y) => `<option value="${escapeHtml(y.id)}">${escapeHtml(y.name)}${y.is_active ? " (Aktif)" : ""}</option>`).join("");
+        if (prevYear && academicYears.some((y) => String(y.id) === String(prevYear))) {
+          uploadYearSel.value = prevYear;
+        } else if (activeYear) {
+          uploadYearSel.value = activeYear.id;
+        }
+      }
+
+      const selectedYearId = uploadYearSel?.value || "";
+      const selectedYearObj = selectedYearId
+        ? academicYears.find((y) => String(y.id) === String(selectedYearId))
+        : null;
+
+      const filteredUploadExams = selectedYearId
+        ? exams.filter((ex) => {
+            const idMatch = ex.academic_year_id != null && String(ex.academic_year_id) === String(selectedYearId);
+            const nameMatch = Boolean(selectedYearObj && ex.akademik_yil && String(ex.akademik_yil) === String(selectedYearObj.name));
+            return idMatch || nameMatch;
+          })
+        : [];
+
+      const buildOpts = (list) => list.map((ex) => {
         const eName = ex.sinav_adi || ex.name || "-";
         const eType = ex.tur || ex.sinav_turu || ex.exam_type || "";
         const yr = getAcademicYearNameById(ex.academic_year_id, ex.akademik_yil);
@@ -1253,17 +1284,35 @@
       const uploadSel = $("resultUploadExamSelect");
       if (uploadSel) {
         const prev = uploadSel.value;
-        uploadSel.innerHTML = opts || `<option value="">Önce sınav ekleyin</option>`;
-        if (prev && exams.some((ex) => String(ex.id) === String(prev))) uploadSel.value = prev;
+        if (!selectedYearId) {
+          uploadSel.innerHTML = `<option value="">Önce akademik yıl seçin</option>`;
+          uploadSel.disabled = true;
+        } else if (!filteredUploadExams.length) {
+          uploadSel.innerHTML = `<option value="">Bu yılda sınav bulunamadı</option>`;
+          uploadSel.disabled = true;
+        } else {
+          uploadSel.innerHTML = buildOpts(filteredUploadExams);
+          uploadSel.disabled = false;
+          if (prev && filteredUploadExams.some((ex) => String(ex.id) === String(prev))) uploadSel.value = prev;
+        }
       }
 
       const filterSel = $("resultFilterExamSelect");
       if (filterSel) {
         const prev = filterSel.value || "all";
-        filterSel.innerHTML = `<option value="all">Tüm Sınavlar</option>` + opts;
+        filterSel.innerHTML = `<option value="all">Tüm Sınavlar</option>` + buildOpts(exams);
         filterSel.value = prev === "all" || exams.some((ex) => String(ex.id) === String(prev)) ? prev : "all";
       }
+
+      const fileInput = $("excelFileInput");
+      if (fileInput) fileInput.disabled = !uploadSel?.value || uploadSel.disabled;
     }
+
+    $("resultUploadYearSelect")?.addEventListener("change", syncExamResultDropdowns);
+    $("resultUploadExamSelect")?.addEventListener("change", () => {
+      const fileInput = $("excelFileInput");
+      if (fileInput) fileInput.disabled = !$("resultUploadExamSelect")?.value;
+    });
 
     async function loadExams() {
       const { data, error } = await supabase
@@ -1274,29 +1323,35 @@
       if (error) {
         showAlert($("examFormMsg"), "Supabase okuma hatası (exams): " + error.message);
         exams = [];
+        if ($("sidebarExamsCount")) $("sidebarExamsCount").textContent = "0";
+        if ($("resExamCount")) $("resExamCount").textContent = "0";
+        syncExamResultDropdowns();
         renderExams();
         return;
       }
 
       exams = Array.isArray(data) ? data : [];
-      renderExams();
+      if ($("sidebarExamsCount")) $("sidebarExamsCount").textContent = String(exams.length);
+      if ($("resExamCount")) $("resExamCount").textContent = String(exams.length);
       syncExamResultDropdowns();
+      renderExams();
     }
 
     function renderExams() {
       const isSuper = currentProfile?.role === "super";
       if ($("createExamCard")) $("createExamCard").classList.toggle("hidden", !isSuper);
       if ($("examsActionHeader")) $("examsActionHeader").classList.toggle("hidden", !isSuper);
-      if ($("sidebarExamsCount")) $("sidebarExamsCount").textContent = String(exams.length);
-      if ($("resExamCount")) $("resExamCount").textContent = String(exams.length);
 
       const filterVal = $("examYearFilter")?.value || "all";
-      const filterYear = filterVal === "all" ? null : academicYears.find((y) => String(y.id) === String(filterVal));
+      const selectedYrObj = filterVal !== "all"
+        ? academicYears.find((y) => String(y.id) === String(filterVal))
+        : null;
+
       const rows = filterVal === "all"
         ? exams
         : exams.filter((ex) => {
             const idMatch = ex.academic_year_id != null && String(ex.academic_year_id) === String(filterVal);
-            const nameMatch = Boolean(filterYear && ex.akademik_yil && String(ex.akademik_yil) === String(filterYear.name));
+            const nameMatch = Boolean(selectedYrObj && ex.akademik_yil && String(ex.akademik_yil) === String(selectedYrObj.name));
             return idMatch || nameMatch;
           });
 
@@ -1530,7 +1585,6 @@
           return {
             exam_id: String(examId),
             academic_year_id: exam?.academic_year_id ? String(exam.academic_year_id) : null,
-            akademik_yil: exam?.akademik_yil || getAcademicYearNameById(exam?.academic_year_id, null),
             sinav_turu: type,
             il: String(getField(r, ["İl", "il", "Sehir", "Şehir"]) || "Rize").trim(),
             ilce: String(getField(r, ["İlçe", "ilce"]) || "").trim() || null,
