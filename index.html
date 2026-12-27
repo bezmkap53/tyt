@@ -4,525 +4,1403 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TYT / AYT Sonuç ve Analiz Portalı</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: ["selector", '[data-theme="dark"]'],
+      theme: {
+        extend: {
+          fontFamily: { sans: ["Inter", "system-ui", "sans-serif"] }
+        }
+      }
+    };
+  </script>
   <style>
     :root {
-      --bg: #0b1120; --surface: #111827; --surface-2: #1e293b; --border: #334155;
-      --text: #f1f5f9; --muted: #94a3b8; --primary: #38bdf8; --primary-hover: #0ea5e9;
-      --primary-text: #082f49; --danger: #ef4444; --danger-bg: rgba(239, 68, 68, 0.14);
-      --success: #22c55e; --success-bg: rgba(34, 197, 94, 0.14); --warn: #f59e0b;
-      --warn-bg: rgba(245, 158, 11, 0.14); --radius: 12px; --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      --bg: #070d1b;
+      --surface: #0f172a;
+      --surface-2: #162238;
+      --border: #263856;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-ink: #062235;
     }
-    html[data-theme="light"] {
-      --bg: #f1f5f9; --surface: #ffffff; --surface-2: #f8fafc; --border: #cbd5e1;
-      --text: #0f172a; --muted: #64748b; --primary: #0284c7; --primary-hover: #0369a1;
-      --primary-text: #ffffff; --danger: #dc2626; --danger-bg: rgba(220, 38, 38, 0.1);
-      --success: #16a34a; --success-bg: rgba(22, 163, 74, 0.1); --warn: #d97706;
-      --warn-bg: rgba(217, 119, 6, 0.12); --shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
+
+    [data-theme="light"] {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --accent-ink: #ffffff;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; line-height: 1.5; }
-    .hidden { display: none !important; }
-    .auth-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
-    .auth-card { width: 100%; max-width: 450px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 28px; box-shadow: var(--shadow); }
-    .auth-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
-    .badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: rgba(56, 189, 248, 0.15); color: var(--primary); border: 1px solid rgba(56, 189, 248, 0.3); white-space: nowrap; flex-shrink: 0; }
-    .badge-role { text-transform: uppercase; font-size: 11px; padding: 2px 8px; }
-    .badge-ok { background: var(--success-bg); color: var(--success); border-color: rgba(34, 197, 94, 0.3); }
-    .badge-off { background: var(--danger-bg); color: var(--danger); border-color: rgba(239, 68, 68, 0.3); }
-    h1 { font-size: 22px; margin-bottom: 4px; } h2 { font-size: 18px; margin-bottom: 6px; } h3 { font-size: 15px; margin-bottom: 8px; }
-    .subtitle { font-size: 13px; color: var(--muted); margin-bottom: 18px; }
-    label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
-    input, select { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 14px; outline: none; }
-    input:focus, select:focus { border-color: var(--primary); }
-    input[readonly], input:disabled, select:disabled { opacity: 0.65; cursor: not-allowed; }
-    .field { margin-bottom: 14px; }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-    .hint-line { font-size: 12px; color: var(--primary); margin-top: -6px; margin-bottom: 12px; }
-    button { cursor: pointer; border: none; border-radius: 10px; padding: 10px 14px; font-size: 14px; font-weight: 600; }
-    button:disabled { opacity: 0.55; cursor: not-allowed; }
-    .btn-primary { background: var(--primary); color: var(--primary-text); }
-    .btn-primary:hover { background: var(--primary-hover); }
-    .btn-ghost { background: transparent; color: var(--text); border: 1px solid var(--border); }
-    .btn-ghost:hover { background: var(--surface-2); }
-    .btn-danger { background: var(--danger); color: #fff; }
-    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
-    .btn-full { width: 100%; }
-    .alert { padding: 10px 12px; border-radius: 10px; font-size: 13px; margin-bottom: 14px; border: 1px solid transparent; }
-    .alert-err { background: var(--danger-bg); color: var(--danger); border-color: rgba(239, 68, 68, 0.35); }
-    .alert-ok { background: var(--success-bg); color: var(--success); border-color: rgba(34, 197, 94, 0.35); }
-    .alert-warn { background: var(--warn-bg); color: var(--warn); border-color: rgba(245, 158, 11, 0.35); }
-    .app-shell { display: grid; grid-template-columns: 255px minmax(0, 1fr); min-height: 100vh; }
-    .sidebar { background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: 18px 14px; gap: 18px; }
-    .brand { padding: 6px 8px; } .brand strong { display: block; font-size: 16px; } .brand span { font-size: 12px; color: var(--muted); }
-    .nav { display: flex; flex-direction: column; gap: 6px; flex: 1; }
-    .nav button { text-align: left; background: transparent; color: var(--muted); padding: 10px 12px; font-weight: 500; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .nav button:hover { background: var(--surface-2); color: var(--text); }
-    .nav button.active { background: rgba(56, 189, 248, 0.14); color: var(--primary); font-weight: 600; border: 1px solid rgba(56, 189, 248, 0.25); }
-    .nav-pill { font-size: 11px; padding: 2px 7px; border-radius: 999px; background: rgba(56, 189, 248, 0.18); color: var(--primary); font-weight: 700; }
-    .sidebar-footer { border-top: 1px solid var(--border); padding-top: 14px; display: flex; flex-direction: column; gap: 10px; }
-    .user-box strong { display: block; font-size: 13px; } .user-box span { font-size: 12px; color: var(--muted); }
-    .footer-actions { display: flex; gap: 8px; }
-    .main { padding: 24px; overflow-x: hidden; }
-    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 18px; }
-    .card-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
-    .toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin-bottom: 16px; }
-    .stat-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
-    .stat-card span { font-size: 12px; color: var(--muted); } .stat-card strong { display: block; font-size: 20px; margin-top: 4px; }
-    .table-wrap { border: 1px solid var(--border); border-radius: 10px; overflow: auto; max-height: 290px; }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 720px; }
-    thead th { position: sticky; top: 0; z-index: 1; background: var(--surface-2); color: var(--muted); text-align: left; font-weight: 600; font-size: 11px; text-transform: uppercase; padding: 11px 12px; border-bottom: 1px solid var(--border); }
-    tbody td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
-    .actions { display: flex; gap: 6px; flex-wrap: wrap; }
-    .modal-backdrop { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.72); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 100; }
-    .modal { width: 100%; max-width: 520px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px; box-shadow: var(--shadow); }
-    .modal-head { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 14px; }
-    .modal-meta { font-size: 12px; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; margin-top: 2px; }
-    .modal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
-    @media (max-width: 900px) { .app-shell { grid-template-columns: 1fr; } .sidebar { border-right: none; border-bottom: 1px solid var(--border); } .nav { flex-direction: row; flex-wrap: wrap; } .grid-4 { grid-template-columns: 1fr 1fr; } }
-    @media (max-width: 560px) { .grid-2, .grid-4 { grid-template-columns: 1fr; } }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .panel {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .subpanel {
+      background-color: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .field {
+      background-color: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .field:focus {
+      outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+      outline-offset: 1px;
+    }
+
+    .btn-accent {
+      background-color: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    .nav-item {
+      color: var(--muted);
+      border: 1px solid transparent;
+    }
+
+    .nav-item:hover {
+      background-color: var(--surface-2);
+      color: var(--text);
+    }
+
+    .nav-item.active {
+      background-color: color-mix(in srgb, var(--accent) 16%, transparent);
+      color: var(--accent);
+      border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+    }
+
+    .scroll-5-rows {
+      max-height: 268px;
+      overflow-y: auto;
+      overflow-x: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
+    }
+
+    .scroll-5-rows thead th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background-color: var(--surface-2);
+    }
   </style>
 </head>
-<body>
-  <div id="authScreen" class="auth-wrap">
-    <div class="auth-card">
-      <div class="auth-top">
-        <span class="badge">TYT / AYT Portalı</span>
-        <button id="themeToggleAuth" class="btn-ghost btn-sm" type="button">Açık Tema</button>
-      </div>
-      <h1>Kullanıcı Girişi</h1>
-      <p class="subtitle">Önce rol seçin, ardından <code>profiles</code> bilgilerinizle giriş yapın.</p>
-      <div id="loginMsg" class="alert alert-err hidden"></div>
-      <form id="loginForm">
-        <div class="field">
-          <label for="loginRole">Rol</label>
-          <select id="loginRole">
-            <option value="okul">Okul</option><option value="ogrenci">Öğrenci</option>
-            <option value="ilce">İlçe</option><option value="il">İl</option><option value="super">Super Admin</option>
-          </select>
-        </div>
-        <div id="singleUserWrap" class="field">
-          <label id="loginUserLabel" for="loginUsername">Kurum Kodu</label>
-          <input id="loginUsername" type="text" placeholder="örn: 123456" autocomplete="username" />
-        </div>
-        <div id="studentUserWrap" class="hidden">
-          <div class="grid-2">
-            <div class="field"><label for="loginKurumKodu">Kurum Kodu</label><input id="loginKurumKodu" type="text" placeholder="örn: 123456" /></div>
-            <div class="field"><label for="loginOgrenciNo">Öğrenci No</label><input id="loginOgrenciNo" type="text" placeholder="örn: 123" /></div>
+<body class="min-h-screen antialiased">
+
+  <!-- 1. GİRİŞ EKRANI -->
+  <div id="authScreen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-md space-y-4">
+      <div class="panel rounded-2xl p-6 shadow-xl space-y-5">
+        <div class="flex items-start justify-between gap-3">
+          <div class="space-y-1.5">
+            <span class="inline-flex rounded-full bg-sky-500/15 px-3 py-0.5 text-xs font-semibold text-sky-400 border border-sky-500/30">
+              TYT / AYT Portalı
+            </span>
+            <h1 class="text-xl font-bold tracking-tight">Kullanıcı Girişi</h1>
+            <p class="text-xs" style="color: var(--muted);">
+              Önce rol seçin, ardından <span class="font-mono">profiles</span> tablosundaki bilgilerinizi girin.
+            </p>
           </div>
-          <div id="studentPreview" class="hint-line">Giriş yapılacak kullanıcı: kurumkodu_ogrencino</div>
+          <button id="themeToggleAuth" type="button" class="field shrink-0 rounded-xl px-3 py-1.5 text-xs font-medium hover:opacity-90 transition cursor-pointer">
+            Açık Tema
+          </button>
         </div>
-        <div class="field"><label for="loginPassword">Şifre</label><input id="loginPassword" type="password" value="123456" required /></div>
-        <button id="btnLogin" type="submit" class="btn-primary btn-full">Giriş Yap</button>
-      </form>
+
+        <div id="loginMsg" class="hidden rounded-xl border border-rose-500/40 bg-rose-500/10 px-3.5 py-2.5 text-xs font-medium text-rose-400"></div>
+
+        <form id="loginForm" class="space-y-3">
+          <div>
+            <label for="loginRole" class="block text-xs mb-1" style="color: var(--muted);">Rol</label>
+            <select id="loginRole" class="field w-full rounded-xl px-3.5 py-2.5 text-sm">
+              <option value="okul">Okul (okul)</option>
+              <option value="ogrenci">Öğrenci (ogrenci)</option>
+              <option value="ilce">İlçe (ilce)</option>
+              <option value="il">İl (il)</option>
+              <option value="super" selected>Super Admin (super)</option>
+            </select>
+          </div>
+
+          <div id="singleUserWrap">
+            <label id="loginUserLabel" for="loginUsername" class="block text-xs mb-1" style="color: var(--muted);">Kullanıcı Adı</label>
+            <input id="loginUsername" type="text" autocomplete="username" value="superadmin" placeholder="superadmin" class="field w-full rounded-xl px-3.5 py-2.5 text-sm" />
+          </div>
+
+          <div id="studentUserWrap" class="hidden space-y-1.5">
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label for="loginKurumKodu" class="block text-xs mb-1" style="color: var(--muted);">Kurum Kodu</label>
+                <input id="loginKurumKodu" type="text" inputmode="numeric" placeholder="örn: 123456" class="field w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
+              </div>
+              <div>
+                <label for="loginOgrenciNo" class="block text-xs mb-1" style="color: var(--muted);">Öğrenci No</label>
+                <input id="loginOgrenciNo" type="text" inputmode="numeric" placeholder="örn: 123" class="field w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
+              </div>
+            </div>
+            <div id="studentPreview" class="text-[11px] font-mono px-1 text-sky-400">
+              Giriş yapılacak kullanıcı: kurumkodu_ogrencino
+            </div>
+          </div>
+
+          <div>
+            <label for="loginPassword" class="block text-xs mb-1" style="color: var(--muted);">Şifre</label>
+            <input id="loginPassword" type="password" value="123456" placeholder="Şifreniz" autocomplete="current-password" class="field w-full rounded-xl px-3.5 py-2.5 text-sm" required />
+          </div>
+
+          <button id="btnLogin" type="submit" class="btn-accent w-full rounded-xl px-4 py-2.5 text-sm font-semibold hover:opacity-95 transition cursor-pointer">
+            Giriş Yap
+          </button>
+        </form>
+
+        <div class="pt-2 border-t text-[11px] flex items-center justify-between" style="border-color: var(--border); color: var(--muted);">
+          <span>public.profiles · login_with_profile</span>
+          <span class="text-emerald-400 font-medium">Supabase Canlı</span>
+        </div>
+      </div>
     </div>
   </div>
 
-  <div id="appScreen" class="app-shell hidden">
-    <aside class="sidebar">
-      <div class="brand"><strong>TYT / AYT Portalı</strong><span id="dbModeLabel">Supabase Canlı</span></div>
-      <nav class="nav">
-        <button type="button" data-tab="overview" class="active"><span>Genel Bakış</span></button>
-        <button type="button" data-tab="users" id="navUsersBtn" class="hidden"><span>Kullanıcılar</span><span id="navUsersCount" class="nav-pill">0</span></button>
-        <button type="button" data-tab="years" id="navYearsBtn"><span>Eğitim Öğretim Yılı</span><span id="navActiveYearBadge" class="badge badge-ok">-</span></button>
-        <button type="button" data-tab="exams"><span>Sınavlar</span><span id="navExamsCount" class="nav-pill">0</span></button>
-        <button type="button" data-tab="results"><span>Sonuçlar &amp; Analiz</span></button>
+  <!-- 2. ANA UYGULAMA -->
+  <div id="appScreen" class="hidden min-h-screen flex">
+    <div id="sidebarOverlay" class="hidden fixed inset-0 z-30 bg-black/60 lg:hidden"></div>
+
+    <aside id="sidebar" class="panel fixed inset-y-0 left-0 z-40 w-64 -translate-x-full lg:translate-x-0 lg:static lg:shrink-0 transition-transform duration-200 flex flex-col border-y-0 border-l-0">
+      <div class="p-4 border-b flex items-center justify-between gap-2" style="border-color: var(--border);">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="btn-accent w-9 h-9 rounded-xl flex items-center justify-center font-bold text-sm shrink-0">
+            TY
+          </div>
+          <div class="min-w-0">
+            <div class="text-sm font-bold truncate">TYT / AYT Portalı</div>
+            <div class="text-[11px] truncate" style="color: var(--muted);">Supabase Canlı</div>
+          </div>
+        </div>
+        <button id="btnCloseSidebar" type="button" class="lg:hidden field rounded-lg px-2 py-1 text-xs cursor-pointer">
+          Kapat
+        </button>
+      </div>
+
+      <nav class="flex-1 p-3 space-y-1.5 overflow-y-auto" aria-label="Sol Menü">
+        <button type="button" data-tab="overview" class="nav-item active w-full flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-medium transition cursor-pointer text-left">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+          <span>Genel Bakış</span>
+        </button>
+
+        <button id="navUsersBtn" type="button" data-tab="users" class="hidden nav-item w-full flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium transition cursor-pointer text-left">
+          <span class="flex items-center gap-2.5 min-w-0">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            <span class="truncate">Kullanıcılar</span>
+          </span>
+          <span id="sidebarUsersCount" class="whitespace-nowrap shrink-0 rounded-full bg-sky-500/15 px-2 py-0.5 text-[11px] font-semibold text-sky-400">0</span>
+        </button>
+
+        <button id="navYearsBtn" type="button" data-tab="years" class="nav-item w-full flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium transition cursor-pointer text-left">
+          <span class="flex items-center gap-2.5 min-w-0">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+            <span class="truncate">Eğitim Öğretim Yılı</span>
+          </span>
+          <span id="sidebarActiveYearBadge" class="whitespace-nowrap shrink-0 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-400 border border-emerald-500/25">-</span>
+        </button>
+
+        <button id="navExamsBtn" type="button" data-tab="exams" class="nav-item w-full flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium transition cursor-pointer text-left">
+          <span class="flex items-center gap-2.5 min-w-0">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            <span class="truncate">Sınavlar</span>
+          </span>
+          <span id="sidebarExamsCount" class="whitespace-nowrap shrink-0 rounded-full bg-sky-500/15 px-2 py-0.5 text-[11px] font-semibold text-sky-400">0</span>
+        </button>
+
+        <button type="button" data-tab="results" class="nav-item w-full flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-medium transition cursor-pointer text-left">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+          <span>Sonuçlar &amp; Analiz</span>
+        </button>
       </nav>
-      <div class="sidebar-footer">
-        <div class="user-box"><strong id="sidebarUserName">-</strong><span id="sidebarUserMeta">-</span></div>
-        <div class="footer-actions">
-          <button id="themeToggleApp" class="btn-ghost btn-sm" type="button" style="flex:1;">Tema</button>
-          <button id="btnLogout" class="btn-ghost btn-sm" type="button" style="flex:1;">Çıkış Yap</button>
+
+      <div class="p-3 border-t space-y-2.5" style="border-color: var(--border);">
+        <div class="subpanel rounded-xl p-3 space-y-1">
+          <div id="sidebarUserName" class="text-xs font-semibold truncate">-</div>
+          <div class="flex items-center justify-between gap-2">
+            <span id="sidebarUserMeta" class="text-[11px] font-mono truncate" style="color: var(--muted);">-</span>
+            <span id="sidebarRoleBadge" class="rounded-full bg-sky-500/20 px-2 py-0.5 text-[10px] font-semibold text-sky-400 border border-sky-500/30 shrink-0">-</span>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="themeToggleApp" type="button" class="field rounded-xl px-2.5 py-2 text-xs font-medium hover:opacity-90 transition cursor-pointer">
+            Açık Tema
+          </button>
+          <button id="btnLogout" type="button" class="rounded-xl border border-rose-500/40 bg-rose-500/10 px-2.5 py-2 text-xs font-semibold text-rose-400 hover:bg-rose-500/20 transition cursor-pointer">
+            Çıkış Yap
+          </button>
         </div>
       </div>
     </aside>
 
-    <main class="main">
-      <section id="tab-overview">
-        <div class="card">
-          <div class="card-header">
-            <div><h2>Genel Bakış</h2><p class="subtitle" style="margin-bottom:0;">Oturum kapsamınız ve aktif dönem bilgisi</p></div>
-            <span id="overviewRoleBadge" class="badge badge-role">-</span>
-          </div>
-          <div class="stats-grid">
-            <div class="stat-card"><span>Kullanıcı Adı</span><strong id="ovUsername">-</strong></div>
-            <div class="stat-card"><span>İl / İlçe</span><strong id="ovLocation">-</strong></div>
-            <div class="stat-card"><span>Kurum Kodu</span><strong id="ovKurum">-</strong></div>
-            <div class="stat-card"><span>Aktif Dönem</span><strong id="ovActiveYear">-</strong></div>
+    <!-- Sağ Ana İçerik -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <header class="panel border-x-0 border-t-0 px-4 py-3 sm:px-6 flex items-center justify-between gap-3 sticky top-0 z-20">
+        <div class="flex items-center gap-3 min-w-0">
+          <button id="btnOpenSidebar" type="button" class="lg:hidden field rounded-xl p-2 cursor-pointer" aria-label="Menüyü Aç">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <div class="min-w-0">
+            <h1 id="pageTitle" class="text-base sm:text-lg font-bold truncate">Genel Bakış</h1>
+            <p id="pageSubtitle" class="text-xs truncate" style="color: var(--muted);">Oturum kapsamınız ve yetki bilgileriniz</p>
           </div>
         </div>
-      </section>
+        <span class="rounded-full bg-emerald-500/15 px-3 py-1 text-[11px] font-semibold text-emerald-400 border border-emerald-500/30 shrink-0">
+          Supabase Canlı
+        </span>
+      </header>
 
-      <section id="tab-users" class="hidden">
-        <div id="createUserCard" class="card">
-          <div class="card-header">
-            <div><h2>Yeni Kullanıcı Ekle</h2><p class="subtitle" style="margin-bottom:0;">Kullanıcı adı otomatik üretilir · Varsayılan şifre <code>123456</code></p></div>
-            <span class="badge">Super Yetkisi</span>
-          </div>
-          <div id="userFormMsg" class="alert hidden"></div>
-          <form id="createUserForm">
-            <div class="grid-4">
-              <div class="field"><label for="newRole">Rol</label><select id="newRole"><option value="il">il</option><option value="ilce">ilce</option><option value="okul" selected>okul</option><option value="ogrenci">ogrenci</option><option value="super">super</option></select></div>
-              <div class="field"><label for="newUsername">Kullanıcı Adı</label><input id="newUsername" type="text" readonly /></div>
-              <div class="field"><label for="newFullName">Ad Soyad / Kurum</label><input id="newFullName" type="text" placeholder="örn: Rize Anadolu Lisesi" /></div>
-              <div class="field"><label for="newPass">Şifre</label><input id="newPass" type="text" value="123456" /></div>
+      <main class="flex-1 p-4 sm:p-6 space-y-5 max-w-6xl w-full mx-auto">
+        <!-- GENEL BAKIŞ -->
+        <section id="tab-overview" class="space-y-5">
+          <div class="panel rounded-2xl p-4 sm:p-5 shadow-md space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base sm:text-lg font-semibold">Genel Bakış</h2>
+                <p class="text-xs" style="color: var(--muted);">Oturum kapsamınız ve aktif dönem bilgisi</p>
+              </div>
+              <span id="overviewRoleBadge" class="rounded-full bg-sky-500/15 px-3 py-0.5 text-xs font-semibold text-sky-400 border border-sky-500/30 uppercase">-</span>
             </div>
-            <div class="grid-4">
-              <div class="field"><label for="newIl">İl</label><input id="newIl" type="text" value="Rize" /></div>
-              <div class="field"><label for="newIlce">İlçe</label><input id="newIlce" type="text" placeholder="Merkez" /></div>
-              <div class="field"><label for="newKurum">Kurum Kodu</label><input id="newKurum" type="text" placeholder="965412" /></div>
-              <div class="field"><label for="newOgrenciNo">Öğrenci No</label><input id="newOgrenciNo" type="text" placeholder="1042" /></div>
-            </div>
-            <div style="display:flex; justify-content:flex-end;"><button id="btnCreateUser" type="submit" class="btn-primary">Kullanıcı Kaydet</button></div>
-          </form>
-        </div>
 
-        <div class="card">
-          <div class="card-header">
-            <h3 id="profilesTableTitle">Kullanıcı Profilleri</h3>
-            <div class="toolbar">
-              <select id="roleFilter" style="width:auto;"><option value="all">Tüm Roller</option><option value="super">super</option><option value="il">il</option><option value="ilce">ilce</option><option value="okul">okul</option><option value="ogrenci">ogrenci</option></select>
-              <span id="profileCount" style="font-size:12px; color:var(--muted);">0 kayıt</span>
-              <button id="btnRefreshProfiles" type="button" class="btn-ghost btn-sm">Yenile</button>
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+              <div class="subpanel rounded-xl p-4">
+                <div class="text-xs" style="color: var(--muted);">Kullanıcı Adı</div>
+                <div id="ovUsername" class="text-lg font-mono font-bold text-sky-400 mt-1 truncate">-</div>
+              </div>
+              <div class="subpanel rounded-xl p-4">
+                <div class="text-xs" style="color: var(--muted);">İl / İlçe</div>
+                <div id="ovLocation" class="text-lg font-bold mt-1 truncate">-</div>
+              </div>
+              <div class="subpanel rounded-xl p-4">
+                <div class="text-xs" style="color: var(--muted);">Kurum Kodu</div>
+                <div id="ovKurum" class="text-lg font-mono font-bold mt-1 truncate">-</div>
+              </div>
+              <div class="subpanel rounded-xl p-4">
+                <div class="text-xs" style="color: var(--muted);">Öğrenci No</div>
+                <div id="ovOgrenciNo" class="text-lg font-mono font-bold mt-1 truncate">-</div>
+              </div>
+              <div class="subpanel rounded-xl p-4">
+                <div class="text-xs" style="color: var(--muted);">Aktif Dönem</div>
+                <div id="ovActiveYear" class="text-lg font-mono font-bold text-emerald-400 mt-1 truncate">-</div>
+              </div>
             </div>
           </div>
-          <div id="schoolActionMsg" class="alert hidden"></div>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>Ad Soyad</th><th>Kullanıcı</th><th>Rol</th><th>İl / İlçe</th><th>Kurum Kodu</th><th>Öğrenci No</th><th>Durum</th><th>İşlem</th></tr></thead>
-              <tbody id="profilesBody"></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
+        </section>
 
-      <section id="tab-years" class="hidden">
-        <div id="createYearCard" class="card">
-          <div class="card-header">
-            <div><h2>Eğitim Öğretim Yılı Ekle</h2><p class="subtitle" style="margin-bottom:0;"><code>public.academic_years</code> tablosuna kaydedilir</p></div>
-            <span class="badge">Super Yetkisi</span>
-          </div>
-          <div id="yearMsg" class="alert hidden"></div>
-          <form id="createYearForm" class="grid-4" style="align-items:end;">
-            <div class="field" style="margin-bottom:0;"><label for="newYearName">Dönem (örn: 2026-2027)</label><input id="newYearName" type="text" placeholder="2026-2027" required /></div>
-            <div class="field" style="margin-bottom:0;"><label for="newYearActive">Durum</label><select id="newYearActive"><option value="true">Aktif Yap</option><option value="false">Pasif</option></select></div>
-            <div><button type="submit" class="btn-primary btn-full">Yıl Kaydet</button></div>
-          </form>
-        </div>
-        <div class="card">
-          <div class="card-header"><h3>Kayıtlı Eğitim Öğretim Yılları</h3><button id="btnRefreshYears" type="button" class="btn-ghost btn-sm">Yenile</button></div>
-          <div class="table-wrap"><table><thead><tr><th>Dönem</th><th>Durum</th><th>İşlem</th></tr></thead><tbody id="yearsBody"></tbody></table></div>
-        </div>
-      </section>
+        <!-- KULLANICILAR -->
+        <section id="tab-users" class="hidden space-y-5">
+          <div id="createUserCard" class="panel rounded-2xl p-4 sm:p-5 shadow-md space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base sm:text-lg font-semibold">Yeni Kullanıcı Ekle</h2>
+                <p class="text-xs" style="color: var(--muted);">Kullanıcı adı role göre otomatik oluşur · Şifre varsayılan <span class="font-mono">123456</span></p>
+              </div>
+              <span class="rounded-full bg-emerald-500/15 px-3 py-0.5 text-xs font-semibold text-emerald-400 border border-emerald-500/30">Super Yetkisi</span>
+            </div>
 
-      <section id="tab-exams" class="hidden">
-        <div id="createExamCard" class="card">
-          <div class="card-header">
-            <div><h2>Yeni Sınav Ekle</h2><p class="subtitle" style="margin-bottom:0;"><code>public.exams</code> tablosuna kaydedilir</p></div>
-            <span class="badge">Super Yetkisi</span>
-          </div>
-          <div id="examMsg" class="alert hidden"></div>
-          <form id="createExamForm">
-            <div class="grid-4">
-              <div class="field"><label for="examYearSelect">Eğitim Öğretim Yılı</label><select id="examYearSelect" required></select></div>
-              <div class="field"><label for="examTypeSelect">Sınav Türü</label><select id="examTypeSelect" required><option value="TYT">TYT</option><option value="AYT">AYT</option></select></div>
-              <div class="field"><label for="examDateInput">Sınav Tarihi</label><input id="examDateInput" type="date" required /></div>
-              <div class="field"><label for="examNameInput">Sınav Adı</label><input id="examNameInput" type="text" placeholder="örn: TYT Deneme 1" required /></div>
-            </div>
-            <div style="display:flex; justify-content:flex-end;"><button id="btnCreateExam" type="submit" class="btn-primary">Sınav Kaydet</button></div>
-          </form>
-        </div>
-        <div class="card">
-          <div class="card-header">
-            <h3>Kayıtlı Sınavlar</h3>
-            <div class="toolbar"><select id="examYearFilter" style="width:auto;"></select><button id="btnRefreshExams" type="button" class="btn-ghost btn-sm">Yenile</button></div>
-          </div>
-          <div class="table-wrap"><table><thead><tr><th>Sınav Adı</th><th>Tür</th><th>Eğitim Öğretim Yılı</th><th>Tarih</th><th>İşlem</th></tr></thead><tbody id="examsBody"></tbody></table></div>
-        </div>
-      </section>
+            <div id="userFormMsg" class="hidden rounded-xl border px-3.5 py-2.5 text-xs font-medium"></div>
 
-      <!-- SONUÇLAR & ANALİZ -->
-      <section id="tab-results" class="hidden">
-        <div id="uploadResultsCard" class="card">
-          <div class="card-header">
-            <div>
-              <h2>Excel Sonuç Yükleme</h2>
-              <p class="subtitle" style="margin-bottom:0;"><code>public.exam_results</code> tablosuna kaydedilir · 4 yanlış 1 doğruyu götürür</p>
-            </div>
-            <span class="badge">Super Yetkisi</span>
-          </div>
-          <div id="resultMsg" class="alert hidden"></div>
-          <div class="grid-4" style="align-items:end;">
-            <div class="field" style="margin-bottom:0;">
-              <label for="resultUploadExamSelect">Yüklenecek Sınav</label>
-              <select id="resultUploadExamSelect"></select>
-            </div>
-            <div class="field" style="margin-bottom:0;">
-              <label for="excelFileInput">Excel Dosyası (.xlsx / .xls / .csv)</label>
-              <input id="excelFileInput" type="file" accept=".xlsx,.xls,.csv" />
-            </div>
-            <div>
-              <button id="btnDownloadTemplate" type="button" class="btn-ghost btn-full">Örnek Excel İndir</button>
-            </div>
-            <div>
-              <button id="btnUploadResults" type="button" class="btn-primary btn-full">Sonuçları Yükle</button>
-            </div>
-          </div>
-        </div>
+            <form id="createUserForm" class="space-y-3">
+              <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div>
+                  <label for="newRole" class="block text-xs mb-1" style="color: var(--muted);">Rol</label>
+                  <select id="newRole" class="field w-full rounded-xl px-3.5 py-2.5 text-sm">
+                    <option value="il">il</option>
+                    <option value="ilce">ilce</option>
+                    <option value="okul" selected>okul</option>
+                    <option value="ogrenci">ogrenci</option>
+                    <option value="super">super</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="newUsername" class="block text-xs mb-1" style="color: var(--muted);">Kullanıcı Adı (Otomatik)</label>
+                  <input id="newUsername" type="text" readonly placeholder="Otomatik oluşturulur"
+                    class="field w-full rounded-xl border-dashed px-3.5 py-2.5 text-sm font-mono opacity-80 cursor-not-allowed" />
+                </div>
+                <div>
+                  <label for="newFullName" class="block text-xs mb-1" style="color: var(--muted);">Ad Soyad / Kurum Adı</label>
+                  <input id="newFullName" type="text" placeholder="örn: Rize Anadolu Lisesi" class="field w-full rounded-xl px-3.5 py-2.5 text-sm" />
+                </div>
+                <div>
+                  <label for="newPass" class="block text-xs mb-1" style="color: var(--muted);">Şifre (varsayılan: 123456)</label>
+                  <input id="newPass" type="text" value="123456" placeholder="En az 6 karakter" class="field w-full rounded-xl px-3.5 py-2.5 text-sm" />
+                </div>
+              </div>
 
-        <div class="card">
-          <div class="card-header">
-            <div>
-              <h2>Sonuçlar &amp; Analiz</h2>
-              <p class="subtitle" style="margin-bottom:0;">Seçili sınava ait doğru, yanlış, net ve puan ortalamaları</p>
-            </div>
-            <div class="toolbar">
-              <select id="resultFilterExamSelect" style="width:auto;"></select>
-              <button id="btnRefreshResults" type="button" class="btn-ghost btn-sm">Yenile</button>
-              <button id="btnDeleteExamResults" type="button" class="btn-danger btn-sm hidden">Sınav Sonuçlarını Sil</button>
-            </div>
+              <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div>
+                  <label for="newIl" class="block text-xs mb-1" style="color: var(--muted);">İl</label>
+                  <input id="newIl" type="text" value="Rize" placeholder="örn: Rize" class="field w-full rounded-xl px-3.5 py-2.5 text-sm" />
+                </div>
+                <div>
+                  <label for="newIlce" class="block text-xs mb-1" style="color: var(--muted);">İlçe</label>
+                  <input id="newIlce" type="text" placeholder="örn: Merkez" class="field w-full rounded-xl px-3.5 py-2.5 text-sm" />
+                </div>
+                <div>
+                  <label for="newKurum" class="block text-xs mb-1" style="color: var(--muted);">Kurum Kodu</label>
+                  <input id="newKurum" type="text" placeholder="örn: 965412" class="field w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
+                </div>
+                <div>
+                  <label for="newOgrenciNo" class="block text-xs mb-1" style="color: var(--muted);">Öğrenci No</label>
+                  <input id="newOgrenciNo" type="text" placeholder="örn: 1042" class="field w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
+                </div>
+              </div>
+
+              <div class="flex justify-end pt-1">
+                <button id="btnCreateUser" type="submit" class="btn-accent rounded-xl px-4 py-2.5 text-sm font-semibold hover:opacity-95 transition cursor-pointer">
+                  Kullanıcı Kaydet
+                </button>
+              </div>
+            </form>
           </div>
 
-          <div class="stats-grid">
-            <div class="stat-card"><span>Katılımcı Sayısı</span><strong id="statCount">0</strong></div>
-            <div class="stat-card"><span>Doğru Ortalaması</span><strong id="statAvgDogru">0.00</strong></div>
-            <div class="stat-card"><span>Yanlış Ortalaması</span><strong id="statAvgYanlis">0.00</strong></div>
-            <div class="stat-card"><span>Net Ortalaması</span><strong id="statAvgNet">0.00</strong></div>
-            <div class="stat-card"><span>Puan Ortalaması</span><strong id="statAvgPuan">0.00</strong></div>
+          <div class="panel rounded-2xl p-4 sm:p-5 shadow-md space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 id="profilesCardTitle" class="text-sm sm:text-base font-semibold">Kullanıcı Profilleri</h3>
+                <p id="profilesCardSubtitle" class="hidden text-xs" style="color: var(--muted);">Kendi okulunuzdaki öğrencilerin ad soyad ve şifre bilgilerini güncelleyebilirsiniz</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <select id="roleFilter" class="field rounded-xl px-3 py-1.5 text-xs sm:text-sm">
+                  <option value="all">Tüm Roller</option>
+                  <option value="super">super</option>
+                  <option value="il">il</option>
+                  <option value="ilce">ilce</option>
+                  <option value="okul">okul</option>
+                  <option value="ogrenci">ogrenci</option>
+                </select>
+                <span id="profileCount" class="text-xs" style="color: var(--muted);">0 kayıt</span>
+                <button id="btnRefreshProfiles" type="button" class="field rounded-xl px-3 py-1.5 text-xs font-medium hover:opacity-90 transition cursor-pointer">
+                  Yenile
+                </button>
+              </div>
+            </div>
+
+            <div id="schoolActionMsg" class="hidden rounded-xl border px-3.5 py-2.5 text-xs font-medium"></div>
+
+            <div class="scroll-5-rows rounded-xl border" style="border-color: var(--border);">
+              <table class="w-full min-w-[820px] text-left text-sm">
+                <thead class="text-xs uppercase tracking-wider" style="color: var(--muted);">
+                  <tr>
+                    <th class="py-2.5 px-3.5">Ad Soyad</th>
+                    <th class="py-2.5 px-3.5">Kullanıcı</th>
+                    <th class="py-2.5 px-3.5">Rol</th>
+                    <th class="py-2.5 px-3.5">İl / İlçe</th>
+                    <th class="py-2.5 px-3.5">Kurum Kodu</th>
+                    <th class="py-2.5 px-3.5">Öğrenci No</th>
+                    <th class="py-2.5 px-3.5">Durum</th>
+                    <th class="py-2.5 px-3.5 text-right">İşlem</th>
+                  </tr>
+                </thead>
+                <tbody id="profilesBody" class="divide-y" style="border-color: var(--border);"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- EĞİTİM ÖĞRETİM YILI -->
+        <section id="tab-years" class="hidden space-y-5">
+          <div id="createYearCard" class="panel rounded-2xl p-4 sm:p-5 shadow-md space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base sm:text-lg font-semibold">Yeni Eğitim Öğretim Yılı Ekle</h2>
+                <p class="text-xs" style="color: var(--muted);">Doğrudan <span class="font-mono">public.academic_years</span> tablosuna kaydedilir</p>
+              </div>
+              <span class="rounded-full bg-emerald-500/15 px-3 py-0.5 text-xs font-semibold text-emerald-400 border border-emerald-500/30">Super Yetkisi</span>
+            </div>
+
+            <div id="yearFormMsg" class="hidden rounded-xl border px-3.5 py-2.5 text-xs font-medium"></div>
+
+            <form id="createYearForm" class="flex flex-col sm:flex-row sm:items-end gap-3">
+              <div class="flex-1 min-w-0">
+                <label for="newYearName" class="block text-xs mb-1" style="color: var(--muted);">Eğitim Öğretim Yılı</label>
+                <input id="newYearName" type="text" placeholder="örn: 2027-2028" class="field w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" required />
+              </div>
+              <label class="inline-flex items-center gap-2 text-xs px-3 py-2.5 rounded-xl subpanel cursor-pointer shrink-0 select-none">
+                <input id="newYearActive" type="checkbox" class="rounded accent-sky-500 w-4 h-4" />
+                <span>Aktif olarak ayarla</span>
+              </label>
+              <button id="btnCreateYear" type="submit" class="btn-accent rounded-xl px-5 py-2.5 text-sm font-semibold hover:opacity-95 transition cursor-pointer shrink-0">
+                Ekle
+              </button>
+            </form>
           </div>
 
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Sıra</th><th>Öğrenci</th><th>Kurum / Okul</th><th>İl / İlçe</th>
-                  <th>Sınıf</th><th>Doğru</th><th>Yanlış</th><th>Net</th><th>Puan</th>
-                </tr>
-              </thead>
-              <tbody id="resultsBody"></tbody>
-            </table>
+          <div class="panel rounded-2xl p-4 sm:p-5 shadow-md space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm sm:text-base font-semibold">Eğitim Öğretim Yılları</h3>
+                <p id="yearsCardSubtitle" class="text-xs" style="color: var(--muted);">Sistemde tanımlı tüm dönemler ve aktif çalışma yılı</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <span id="yearsCount" class="text-xs" style="color: var(--muted);">0 kayıt</span>
+                <button id="btnRefreshYears" type="button" class="field rounded-xl px-3 py-1.5 text-xs font-medium hover:opacity-90 transition cursor-pointer">
+                  Yenile
+                </button>
+              </div>
+            </div>
+
+            <div class="scroll-5-rows rounded-xl border" style="border-color: var(--border);">
+              <table class="w-full min-w-[480px] text-left text-sm">
+                <thead class="text-xs uppercase tracking-wider" style="color: var(--muted);">
+                  <tr>
+                    <th class="py-2.5 px-3.5">Yıl</th>
+                    <th class="py-2.5 px-3.5">Durum</th>
+                    <th id="yearsActionHeader" class="py-2.5 px-3.5 text-right">İşlem</th>
+                  </tr>
+                </thead>
+                <tbody id="yearsBody" class="divide-y" style="border-color: var(--border);"></tbody>
+              </table>
+            </div>
           </div>
-        </div>
-      </section>
-    </main>
+        </section>
+
+        <!-- SINAVLAR -->
+        <section id="tab-exams" class="hidden space-y-5">
+          <div id="createExamCard" class="panel rounded-2xl p-4 sm:p-5 shadow-md space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base sm:text-lg font-semibold">Yeni Sınav Ekle</h2>
+                <p class="text-xs" style="color: var(--muted);">Sınav Bilgileri — Eğitim öğretim yılı, sınav türü, tarihi ve adını girin</p>
+              </div>
+              <span class="rounded-full bg-emerald-500/15 px-3 py-0.5 text-xs font-semibold text-emerald-400 border border-emerald-500/30">Super Yetkisi</span>
+            </div>
+
+            <div id="examFormMsg" class="hidden rounded-xl border px-3.5 py-2.5 text-xs font-medium"></div>
+
+            <form id="createExamForm" class="space-y-3">
+              <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div>
+                  <label for="examYearSelect" class="block text-xs mb-1" style="color: var(--muted);">Eğitim Öğretim Yılı</label>
+                  <select id="examYearSelect" class="field w-full rounded-xl px-3.5 py-2.5 text-sm font-mono"></select>
+                </div>
+                <div>
+                  <label for="examTypeSelect" class="block text-xs mb-1" style="color: var(--muted);">Sınav Türü</label>
+                  <select id="examTypeSelect" class="field w-full rounded-xl px-3.5 py-2.5 text-sm">
+                    <option value="TYT" selected>TYT</option>
+                    <option value="AYT">AYT</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="examDateInput" class="block text-xs mb-1" style="color: var(--muted);">Sınav Tarihi</label>
+                  <input id="examDateInput" type="date" value="2026-12-27" class="field w-full rounded-xl px-3.5 py-2.5 text-sm" required />
+                </div>
+                <div>
+                  <label for="examNameInput" class="block text-xs mb-1" style="color: var(--muted);">Sınav Adı</label>
+                  <input id="examNameInput" type="text" placeholder="örn: TYT Deneme 2" class="field w-full rounded-xl px-3.5 py-2.5 text-sm" required />
+                </div>
+              </div>
+
+              <div class="flex justify-end pt-1">
+                <button id="btnCreateExam" type="submit" class="btn-accent rounded-xl px-5 py-2.5 text-sm font-semibold hover:opacity-95 transition cursor-pointer">
+                  Sınav Kaydet
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <div class="panel rounded-2xl p-4 sm:p-5 shadow-md space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm sm:text-base font-semibold">Kayıtlı Sınavlar</h3>
+                <p id="examsCardSubtitle" class="text-xs" style="color: var(--muted);">Sistemde tanımlı TYT / AYT deneme sınavları</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <select id="examYearFilter" class="field rounded-xl px-3 py-1.5 text-xs sm:text-sm font-mono">
+                  <option value="all">Tüm Yıllar</option>
+                </select>
+                <span id="examsCount" class="text-xs" style="color: var(--muted);">0 kayıt</span>
+                <button id="btnRefreshExams" type="button" class="field rounded-xl px-3 py-1.5 text-xs font-medium hover:opacity-90 transition cursor-pointer">
+                  Yenile
+                </button>
+              </div>
+            </div>
+
+            <div class="scroll-5-rows rounded-xl border" style="border-color: var(--border);">
+              <table class="w-full min-w-[640px] text-left text-sm">
+                <thead class="text-xs uppercase tracking-wider" style="color: var(--muted);">
+                  <tr>
+                    <th class="py-2.5 px-3.5">Sınav Adı</th>
+                    <th class="py-2.5 px-3.5">Sınav Türü</th>
+                    <th class="py-2.5 px-3.5">Eğitim Öğretim Yılı</th>
+                    <th class="py-2.5 px-3.5">Sınav Tarihi</th>
+                    <th id="examsActionHeader" class="py-2.5 px-3.5 text-right">İşlem</th>
+                  </tr>
+                </thead>
+                <tbody id="examsBody" class="divide-y" style="border-color: var(--border);"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- SONUÇLAR & ANALİZ -->
+        <section id="tab-results" class="hidden space-y-5">
+          <div id="uploadResultsCard" class="panel rounded-2xl p-4 sm:p-5 shadow-md space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base sm:text-lg font-semibold">Excel Sonuç Yükleme</h2>
+                <p class="text-xs" style="color: var(--muted);">
+                  Doğrudan <span class="font-mono">public.exam_results</span> tablosuna kaydedilir · 4 yanlış 1 doğruyu götürür
+                </p>
+              </div>
+              <span class="rounded-full bg-emerald-500/15 px-3 py-0.5 text-xs font-semibold text-emerald-400 border border-emerald-500/30">Super Yetkisi</span>
+            </div>
+
+            <div id="resultMsg" class="hidden rounded-xl border px-3.5 py-2.5 text-xs font-medium"></div>
+
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 items-end">
+              <div>
+                <label for="resultUploadExamSelect" class="block text-xs mb-1" style="color: var(--muted);">Yüklenecek Sınav</label>
+                <select id="resultUploadExamSelect" class="field w-full rounded-xl px-3.5 py-2.5 text-sm"></select>
+              </div>
+              <div>
+                <label for="excelFileInput" class="block text-xs mb-1" style="color: var(--muted);">Excel Dosyası (.xlsx / .xls / .csv)</label>
+                <input id="excelFileInput" type="file" accept=".xlsx,.xls,.csv" class="field w-full rounded-xl px-3 py-2 text-xs" />
+              </div>
+              <button id="btnDownloadTemplate" type="button" class="field rounded-xl px-4 py-2.5 text-sm font-semibold hover:opacity-90 transition cursor-pointer">
+                Örnek Excel İndir
+              </button>
+              <button id="btnUploadResults" type="button" class="btn-accent rounded-xl px-4 py-2.5 text-sm font-semibold hover:opacity-95 transition cursor-pointer">
+                Sonuçları Yükle
+              </button>
+            </div>
+          </div>
+
+          <div class="panel rounded-2xl p-4 sm:p-5 shadow-md space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base sm:text-lg font-semibold">Sonuçlar &amp; Analiz</h2>
+                <p class="text-xs sm:text-sm" style="color: var(--muted);">
+                  İl, ilçe, okul ve öğrenci bazlı sınav sonuçları ile net/puan analiz özeti
+                </p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <select id="resultFilterExamSelect" class="field rounded-xl px-3 py-1.5 text-xs sm:text-sm">
+                  <option value="all">Tüm Sınavlar</option>
+                </select>
+                <button id="btnRefreshResults" type="button" class="field rounded-xl px-3 py-1.5 text-xs font-medium hover:opacity-90 transition cursor-pointer">
+                  Yenile
+                </button>
+                <button id="btnDeleteExamResults" type="button" class="hidden rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-xs font-semibold text-rose-400 hover:bg-rose-500/20 transition cursor-pointer">
+                  Sınav Sonuçlarını Sil
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+              <div class="subpanel rounded-xl p-4">
+                <div class="text-xs" style="color: var(--muted);">Katılımcı Sayısı</div>
+                <div id="statCount" class="text-xl font-mono font-bold mt-1">0</div>
+              </div>
+              <div class="subpanel rounded-xl p-4">
+                <div class="text-xs" style="color: var(--muted);">Doğru Ortalaması</div>
+                <div id="statAvgDogru" class="text-xl font-mono font-bold text-emerald-400 mt-1">0.00</div>
+              </div>
+              <div class="subpanel rounded-xl p-4">
+                <div class="text-xs" style="color: var(--muted);">Yanlış Ortalaması</div>
+                <div id="statAvgYanlis" class="text-xl font-mono font-bold text-rose-400 mt-1">0.00</div>
+              </div>
+              <div class="subpanel rounded-xl p-4">
+                <div class="text-xs" style="color: var(--muted);">Net Ortalaması</div>
+                <div id="statAvgNet" class="text-xl font-mono font-bold text-sky-400 mt-1">0.00</div>
+              </div>
+              <div class="subpanel rounded-xl p-4">
+                <div class="text-xs" style="color: var(--muted);">Puan Ortalaması</div>
+                <div id="statAvgPuan" class="text-xl font-mono font-bold mt-1">0.00</div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div class="subpanel rounded-xl p-4">
+                <div class="text-xs" style="color: var(--muted);">Aktif Eğitim Öğretim Yılı</div>
+                <div id="resActiveYear" class="text-xl font-mono font-bold text-emerald-400 mt-1">-</div>
+              </div>
+              <div class="subpanel rounded-xl p-4">
+                <div class="text-xs" style="color: var(--muted);">Tanımlı Sınav Sayısı</div>
+                <div id="resExamCount" class="text-xl font-mono font-bold text-sky-400 mt-1">0</div>
+              </div>
+              <div class="subpanel rounded-xl p-4">
+                <div class="text-xs" style="color: var(--muted);">Kapsam Rolü</div>
+                <div id="resRoleScope" class="text-xl font-mono font-bold mt-1 uppercase">-</div>
+              </div>
+            </div>
+
+            <div class="scroll-5-rows rounded-xl border" style="border-color: var(--border);">
+              <table class="w-full min-w-[780px] text-left text-sm">
+                <thead class="text-xs uppercase tracking-wider" style="color: var(--muted);">
+                  <tr>
+                    <th class="py-2.5 px-3.5">Sıra</th>
+                    <th class="py-2.5 px-3.5">Öğrenci</th>
+                    <th class="py-2.5 px-3.5">Kurum / Okul</th>
+                    <th class="py-2.5 px-3.5">İl / İlçe</th>
+                    <th class="py-2.5 px-3.5">Sınıf</th>
+                    <th class="py-2.5 px-3.5">Doğru</th>
+                    <th class="py-2.5 px-3.5">Yanlış</th>
+                    <th class="py-2.5 px-3.5">Net</th>
+                    <th class="py-2.5 px-3.5">Puan</th>
+                  </tr>
+                </thead>
+                <tbody id="resultsBody" class="divide-y" style="border-color: var(--border);"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
   </div>
 
-  <div id="editModal" class="modal-backdrop hidden">
-    <div class="modal">
-      <div class="modal-head"><div><h3>Kullanıcı Profili Düzenle</h3><div id="editMeta" class="modal-meta"></div></div><button id="btnCloseEdit" class="btn-ghost btn-sm" type="button">Kapat</button></div>
-      <div id="editMsg" class="alert hidden"></div>
-      <div class="grid-2">
-        <div class="field"><label for="editFullName">Ad Soyad</label><input id="editFullName" type="text" /></div>
-        <div class="field"><label for="editRole">Rol</label><select id="editRole"><option value="super">super</option><option value="il">il</option><option value="ilce">ilce</option><option value="okul">okul</option><option value="ogrenci">ogrenci</option></select></div>
+  <!-- 3. KULLANICI DÜZENLE MODALI -->
+  <div id="editModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3">
+    <div class="panel w-full max-w-lg rounded-2xl p-5 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h3 class="text-base font-semibold">Kullanıcı Profili Düzenle</h3>
+          <div id="editMeta" class="text-xs font-mono mt-0.5 break-all" style="color: var(--muted);"></div>
+        </div>
+        <button id="btnCloseEdit" type="button" class="field rounded-lg px-2.5 py-1 text-xs cursor-pointer">Kapat</button>
       </div>
-      <div class="grid-2">
-        <div class="field"><label for="editIl">İl</label><input id="editIl" type="text" /></div>
-        <div class="field"><label for="editIlce">İlçe</label><input id="editIlce" type="text" /></div>
+
+      <div id="editMsg" class="hidden rounded-xl border border-rose-500/40 bg-rose-500/10 px-3.5 py-2 text-xs font-medium text-rose-400"></div>
+
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div>
+          <label for="editFullName" class="block text-xs mb-1" style="color: var(--muted);">Ad Soyad</label>
+          <input id="editFullName" type="text" class="field w-full rounded-xl px-3.5 py-2 text-sm" />
+        </div>
+        <div>
+          <label for="editRole" class="block text-xs mb-1" style="color: var(--muted);">Rol</label>
+          <select id="editRole" class="field w-full rounded-xl px-3.5 py-2 text-sm">
+            <option value="super">super</option>
+            <option value="il">il</option>
+            <option value="ilce">ilce</option>
+            <option value="okul">okul</option>
+            <option value="ogrenci">ogrenci</option>
+          </select>
+        </div>
+        <div>
+          <label for="editIl" class="block text-xs mb-1" style="color: var(--muted);">İl</label>
+          <input id="editIl" type="text" class="field w-full rounded-xl px-3.5 py-2 text-sm" />
+        </div>
+        <div>
+          <label for="editIlce" class="block text-xs mb-1" style="color: var(--muted);">İlçe</label>
+          <input id="editIlce" type="text" class="field w-full rounded-xl px-3.5 py-2 text-sm" />
+        </div>
+        <div>
+          <label for="editKurum" class="block text-xs mb-1" style="color: var(--muted);">Kurum Kodu</label>
+          <input id="editKurum" type="text" class="field w-full rounded-xl px-3.5 py-2 text-sm font-mono" />
+        </div>
+        <div>
+          <label for="editOgrenciNo" class="block text-xs mb-1" style="color: var(--muted);">Öğrenci No</label>
+          <input id="editOgrenciNo" type="text" class="field w-full rounded-xl px-3.5 py-2 text-sm font-mono" />
+        </div>
+        <div>
+          <label for="editIsActive" class="block text-xs mb-1" style="color: var(--muted);">Durum</label>
+          <select id="editIsActive" class="field w-full rounded-xl px-3.5 py-2 text-sm">
+            <option value="true">Aktif</option>
+            <option value="false">Pasif</option>
+          </select>
+        </div>
+        <div>
+          <label for="editNewPass" class="block text-xs mb-1" style="color: var(--muted);">Yeni Şifre (isteğe bağlı)</label>
+          <input id="editNewPass" type="text" placeholder="Boş bırakılırsa değişmez" class="field w-full rounded-xl px-3.5 py-2 text-sm" />
+        </div>
       </div>
-      <div class="grid-2">
-        <div class="field"><label for="editKurum">Kurum Kodu</label><input id="editKurum" type="text" /></div>
-        <div class="field"><label for="editOgrenciNo">Öğrenci No</label><input id="editOgrenciNo" type="text" /></div>
+
+      <div class="flex justify-end gap-2 pt-1">
+        <button id="btnCancelEdit" type="button" class="field rounded-xl px-4 py-2 text-sm font-medium cursor-pointer">İptal</button>
+        <button id="btnSaveEdit" type="button" class="btn-accent rounded-xl px-4 py-2 text-sm font-semibold cursor-pointer">Kaydet</button>
       </div>
-      <div class="grid-2">
-        <div class="field"><label for="editIsActive">Durum</label><select id="editIsActive"><option value="true">Aktif</option><option value="false">Pasif</option></select></div>
-        <div class="field"><label for="editNewPass">Yeni Şifre (isteğe bağlı)</label><input id="editNewPass" type="text" placeholder="Boş bırakılırsa değişmez" /></div>
+    </div>
+  </div>
+
+  <!-- 4. KULLANICI SİLME MODALI -->
+  <div id="deleteModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3">
+    <div class="panel w-full max-w-md rounded-2xl p-5 shadow-2xl space-y-4">
+      <div>
+        <h3 class="text-base font-semibold text-rose-400">Profili Sil</h3>
+        <div id="deleteMeta" class="text-xs font-mono mt-0.5" style="color: var(--muted);"></div>
       </div>
-      <div class="modal-foot"><button id="btnCancelEdit" class="btn-ghost" type="button">İptal</button><button id="btnSaveEdit" class="btn-primary" type="button">Kaydet</button></div>
+      <p class="text-sm" style="color: var(--muted);">
+        Bu işlem kullanıcının <code class="font-mono">public.profiles</code> kaydını siler. Emin misiniz?
+      </p>
+      <div class="flex justify-end gap-2 pt-1">
+        <button id="btnCancelDelete" type="button" class="field rounded-xl px-4 py-2 text-sm font-medium cursor-pointer">Vazgeç</button>
+        <button id="btnConfirmDelete" type="button" class="rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-500 transition cursor-pointer">
+          Evet, Sil
+        </button>
+      </div>
     </div>
   </div>
 
   <script type="module">
     import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
     const SUPABASE_URL = "https://ahiwvrqmwrcgxmavksys.supabase.co";
     const SUPABASE_KEY = "sb_publishable_ZkE4mxQMrbtnf6bvqoDqzQ_-LnuHbiA";
     const SESSION_KEY = "portal_profile_session";
+
     const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
     const $ = (id) => document.getElementById(id);
 
-    let currentProfile = null, allProfiles = [], academicYears = [], exams = [], examResults = [], editingId = null;
+    let currentProfile = null;
+    let allProfiles = [];
+    let academicYears = [];
+    let exams = [];
+    let examResults = [];
+    let editingId = null;
+    let deletingId = null;
+
+    const TAB_META = {
+      overview: { title: "Genel Bakış", subtitle: "Oturum kapsamınız ve aktif dönem bilgisi" },
+      users: { title: "Kullanıcılar", subtitle: "Yeni kullanıcı ekleme ve profil yönetimi" },
+      years: { title: "Eğitim Öğretim Yılı", subtitle: "Doğrudan Supabase kayıt ve aktif dönem yönetimi" },
+      exams: { title: "Sınavlar", subtitle: "TYT / AYT sınav tanımları ve listesi" },
+      results: { title: "Sonuçlar & Analiz", subtitle: "Net/puan ve kapsam bazlı özet" }
+    };
 
     function normalizeSlug(str) {
-      const map = { ç:"c", Ç:"c", ğ:"g", Ğ:"g", ı:"i", İ:"i", ö:"o", Ö:"o", ş:"s", Ş:"s", ü:"u", Ü:"u" };
-      return String(str || "").trim().replace(/[çÇğĞıİöÖşŞüÜ]/g, (c) => map[c] || c).toLowerCase().replace(/[^a-z0-9_]/g, "");
+      const map = { ç: "c", Ç: "c", ğ: "g", Ğ: "g", ı: "i", İ: "i", ö: "o", Ö: "o", ş: "s", Ş: "s", ü: "u", Ü: "u" };
+      return String(str || "")
+        .trim()
+        .replace(/[çÇğĞıİöÖşŞüÜ]/g, (ch) => map[ch] || ch)
+        .toLowerCase()
+        .replace(/[^a-z0-9_]/g, "");
     }
-    function escapeHtml(s) { return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+
+    function escapeHtml(s) {
+      return String(s ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
     function toNum(v) {
       const s = String(v ?? "").replace(",", ".").trim();
       const n = parseFloat(s);
       return Number.isFinite(n) ? n : 0;
     }
-    function showAlert(el, msg, type = "err") { if (!el) return; el.textContent = msg; el.classList.remove("hidden", "alert-err", "alert-ok", "alert-warn"); el.classList.add(type === "ok" ? "alert-ok" : type === "warn" ? "alert-warn" : "alert-err"); }
-    function hideAlert(el) { if (el) { el.classList.add("hidden"); el.textContent = ""; } }
 
-    function applyTheme(theme) {
-      document.documentElement.setAttribute("data-theme", theme);
-      localStorage.setItem("portal_theme", theme);
-      $("themeToggleAuth").textContent = theme === "dark" ? "Açık Tema" : "Koyu Tema";
-      $("themeToggleApp").textContent = theme === "dark" ? "Açık" : "Koyu";
-    }
-    applyTheme(localStorage.getItem("portal_theme") || "dark");
-    ["themeToggleAuth", "themeToggleApp"].forEach((id) => $(id).addEventListener("click", () => applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark")));
-
-    function syncLoginRoleUI() {
-      const role = $("loginRole").value, isStudent = role === "ogrenci";
-      $("singleUserWrap").classList.toggle("hidden", isStudent);
-      $("studentUserWrap").classList.toggle("hidden", !isStudent);
-      if (!isStudent) {
-        const map = { super: ["Kullanıcı Adı", "superadmin"], il: ["İl Adı", "örn: rize"], ilce: ["İlçe Adı", "örn: merkez"], okul: ["Kurum Kodu", "örn: 123456"] };
-        const [lbl, ph] = map[role] || ["Kullanıcı Adı", ""];
-        $("loginUserLabel").textContent = lbl; $("loginUsername").placeholder = ph;
+    function showAlert(el, msg, isOk = false) {
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove(
+        "hidden",
+        "border-rose-500/40", "bg-rose-500/10", "text-rose-400",
+        "border-emerald-500/40", "bg-emerald-500/10", "text-emerald-400"
+      );
+      if (isOk) {
+        el.classList.add("border-emerald-500/40", "bg-emerald-500/10", "text-emerald-400");
+      } else {
+        el.classList.add("border-rose-500/40", "bg-rose-500/10", "text-rose-400");
       }
     }
-    $("loginRole").addEventListener("change", syncLoginRoleUI);
-    ["loginKurumKodu", "loginOgrenciNo"].forEach((id) => $(id).addEventListener("input", () => {
-      const k = normalizeSlug($("loginKurumKodu").value), o = normalizeSlug($("loginOgrenciNo").value);
-      $("studentPreview").textContent = k && o ? `Giriş yapılacak kullanıcı: ${k}_${o}` : "Giriş yapılacak kullanıcı: kurumkodu_ogrencino";
-    }));
-    syncLoginRoleUI();
 
-    $("loginForm").addEventListener("submit", async (e) => {
-      e.preventDefault(); hideAlert($("loginMsg"));
-      const role = $("loginRole").value, password = $("loginPassword").value;
-      const username = role === "ogrenci" ? `${normalizeSlug($("loginKurumKodu").value)}_${normalizeSlug($("loginOgrenciNo").value)}` : normalizeSlug($("loginUsername").value);
-      if (!username || username === "_") { showAlert($("loginMsg"), "Lütfen giriş bilgilerini eksiksiz girin."); return; }
-      $("btnLogin").disabled = true;
-      try {
-        const { data: rows, error } = await supabase.rpc("login_with_profile", { p_role: role, p_username: username, p_password: password });
-        if (error) { showAlert($("loginMsg"), "Giriş hatası: " + error.message); return; }
-        if (!rows || !rows.length) { showAlert($("loginMsg"), "Rol, kullanıcı adı veya şifre hatalı."); return; }
-        currentProfile = rows[0]; sessionStorage.setItem(SESSION_KEY, JSON.stringify(currentProfile));
-        await enterApp();
-      } finally { $("btnLogin").disabled = false; }
+    function hideAlert(el) {
+      if (!el) return;
+      el.classList.add("hidden");
+      el.textContent = "";
+    }
+
+    function saveSessionProfile(profile) {
+      try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(profile)); } catch {}
+    }
+
+    function loadSessionProfile() {
+      try { return JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null"); } catch { return null; }
+    }
+
+    function clearSessionProfile() {
+      try { sessionStorage.removeItem(SESSION_KEY); } catch {}
+    }
+
+    // Tema yönetimi (yalnızca görünüm tercihi)
+    function applyTheme(theme) {
+      document.documentElement.setAttribute("data-theme", theme);
+      const label = theme === "dark" ? "Açık Tema" : "Koyu Tema";
+      if ($("themeToggleAuth")) $("themeToggleAuth").textContent = label;
+      if ($("themeToggleApp")) $("themeToggleApp").textContent = label;
+    }
+
+    applyTheme("dark");
+
+    ["themeToggleAuth", "themeToggleApp"].forEach((id) => {
+      $(id)?.addEventListener("click", () => {
+        const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        applyTheme(next);
+      });
     });
 
-    function switchTab(name) {
-      document.querySelectorAll(".nav button").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
-      ["overview", "users", "years", "exams", "results"].forEach((t) => { const el = $(`tab-${t}`); if (el) el.classList.toggle("hidden", t !== name); });
-      if (name === "users") renderProfiles();
-      if (name === "results") loadResults();
+    // Mobil Sidebar
+    function openSidebar() {
+      $("sidebar")?.classList.remove("-translate-x-full");
+      $("sidebarOverlay")?.classList.remove("hidden");
     }
-    document.querySelectorAll(".nav button").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
-    $("btnLogout").addEventListener("click", () => { sessionStorage.removeItem(SESSION_KEY); currentProfile = null; $("appScreen").classList.add("hidden"); $("authScreen").classList.remove("hidden"); });
+    function closeSidebar() {
+      $("sidebar")?.classList.add("-translate-x-full");
+      $("sidebarOverlay")?.classList.add("hidden");
+    }
+    $("btnOpenSidebar")?.addEventListener("click", openSidebar);
+    $("btnCloseSidebar")?.addEventListener("click", closeSidebar);
+    $("sidebarOverlay")?.addEventListener("click", closeSidebar);
+
+    // Giriş ekranı rol değişimi
+    function syncLoginRoleUI() {
+      const role = $("loginRole")?.value;
+      if (role === "ogrenci") {
+        $("singleUserWrap")?.classList.add("hidden");
+        $("studentUserWrap")?.classList.remove("hidden");
+        syncStudentPreview();
+      } else {
+        $("singleUserWrap")?.classList.remove("hidden");
+        $("studentUserWrap")?.classList.add("hidden");
+        const labels = {
+          super: ["Kullanıcı Adı", "superadmin"],
+          il: ["İl Adı", "örn: rize"],
+          ilce: ["İlçe Adı", "örn: merkez"],
+          okul: ["Kurum Kodu", "örn: 123456"]
+        };
+        const [lbl, ph] = labels[role] || ["Kullanıcı Adı", ""];
+        if ($("loginUserLabel")) $("loginUserLabel").textContent = lbl;
+        if ($("loginUsername")) $("loginUsername").placeholder = ph;
+      }
+    }
+
+    function syncStudentPreview() {
+      const k = normalizeSlug($("loginKurumKodu")?.value);
+      const o = normalizeSlug($("loginOgrenciNo")?.value);
+      if ($("studentPreview")) {
+        $("studentPreview").textContent =
+          k && o ? `Giriş yapılacak kullanıcı: ${k}_${o}` : "Giriş yapılacak kullanıcı: kurumkodu_ogrencino";
+      }
+    }
+
+    $("loginRole")?.addEventListener("change", syncLoginRoleUI);
+    $("loginKurumKodu")?.addEventListener("input", syncStudentPreview);
+    $("loginOgrenciNo")?.addEventListener("input", syncStudentPreview);
+    syncLoginRoleUI();
+
+    $("loginForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      hideAlert($("loginMsg"));
+
+      const role = $("loginRole").value;
+      const password = $("loginPassword").value;
+      const username = role === "ogrenci"
+        ? `${normalizeSlug($("loginKurumKodu").value)}_${normalizeSlug($("loginOgrenciNo").value)}`
+        : normalizeSlug($("loginUsername").value);
+
+      if (!username || username === "_") {
+        showAlert($("loginMsg"), "Lütfen giriş bilgilerini eksiksiz girin.");
+        return;
+      }
+
+      $("btnLogin").disabled = true;
+      try {
+        const { data: rows, error } = await supabase.rpc("login_with_profile", {
+          p_role: role,
+          p_username: username,
+          p_password: password
+        });
+
+        if (error) {
+          showAlert($("loginMsg"), "Supabase giriş hatası: " + error.message);
+          return;
+        }
+        if (!rows || !rows.length) {
+          showAlert($("loginMsg"), "Rol, kullanıcı adı veya şifre hatalı.");
+          return;
+        }
+
+        currentProfile = rows[0];
+        saveSessionProfile(currentProfile);
+        await enterApp();
+      } finally {
+        $("btnLogin").disabled = false;
+      }
+    });
+
+    function getActiveAcademicYear() {
+      return academicYears.find((y) => y.is_active) || null;
+    }
+
+    function syncActiveYearUI() {
+      const active = getActiveAcademicYear();
+      const label = active ? active.name : "-";
+      if ($("sidebarActiveYearBadge")) $("sidebarActiveYearBadge").textContent = label;
+      if ($("ovActiveYear")) $("ovActiveYear").textContent = label;
+      if ($("resActiveYear")) $("resActiveYear").textContent = label;
+    }
 
     async function enterApp() {
-      $("authScreen").classList.add("hidden"); $("appScreen").classList.remove("hidden");
-      const isSuper = currentProfile.role === "super", isOkul = currentProfile.role === "okul";
-      $("sidebarUserName").textContent = currentProfile.full_name || currentProfile.username;
-      $("sidebarUserMeta").textContent = `${currentProfile.role} · ${currentProfile.username}`;
-      $("overviewRoleBadge").textContent = currentProfile.role;
-      $("ovUsername").textContent = currentProfile.username || "-";
-      $("ovLocation").textContent = [currentProfile.il, currentProfile.ilce].filter(Boolean).join(" / ") || "-";
-      $("ovKurum").textContent = currentProfile.kurum_kodu || "-";
-      $("navUsersBtn").classList.toggle("hidden", !(isSuper || isOkul));
-      $("createUserCard").classList.toggle("hidden", !isSuper);
-      $("roleFilter").classList.toggle("hidden", !isSuper);
-      $("profilesTableTitle").textContent = isSuper ? "Kullanıcı Profilleri" : "Okul Öğrencileri";
-      $("createYearCard").classList.toggle("hidden", !isSuper);
-      $("createExamCard").classList.toggle("hidden", !isSuper);
-      $("uploadResultsCard").classList.toggle("hidden", !isSuper);
-      $("btnDeleteExamResults").classList.toggle("hidden", !isSuper);
-      await Promise.allSettled([loadAcademicYears(), loadExams(), ...(isSuper || isOkul ? [loadProfiles()] : [])]);
+      $("authScreen")?.classList.add("hidden");
+      $("appScreen")?.classList.remove("hidden");
+
+      const isSuper = currentProfile?.role === "super";
+      const isOkul = currentProfile?.role === "okul";
+
+      if ($("sidebarUserName")) $("sidebarUserName").textContent = currentProfile.full_name || currentProfile.username;
+      if ($("sidebarUserMeta")) $("sidebarUserMeta").textContent = currentProfile.username;
+      if ($("sidebarRoleBadge")) $("sidebarRoleBadge").textContent = currentProfile.role;
+
+      if ($("overviewRoleBadge")) $("overviewRoleBadge").textContent = currentProfile.role;
+      if ($("ovUsername")) $("ovUsername").textContent = currentProfile.username || "-";
+      if ($("ovLocation")) $("ovLocation").textContent = [currentProfile.il, currentProfile.ilce].filter(Boolean).join(" / ") || "-";
+      if ($("ovKurum")) $("ovKurum").textContent = currentProfile.kurum_kodu || "-";
+      if ($("ovOgrenciNo")) $("ovOgrenciNo").textContent = currentProfile.ogrenci_no || "-";
+      if ($("resRoleScope")) $("resRoleScope").textContent = currentProfile.role || "-";
+
+      if ($("navUsersBtn")) $("navUsersBtn").classList.toggle("hidden", !(isSuper || isOkul));
+      if ($("createUserCard")) $("createUserCard").classList.toggle("hidden", !isSuper);
+      if ($("roleFilter")) $("roleFilter").classList.toggle("hidden", !isSuper);
+      if ($("profilesCardTitle")) $("profilesCardTitle").textContent = isOkul ? "Okul Öğrencileri" : "Kullanıcı Profilleri";
+      if ($("profilesCardSubtitle")) $("profilesCardSubtitle").classList.toggle("hidden", !isOkul);
+
+      if ($("createYearCard")) $("createYearCard").classList.toggle("hidden", !isSuper);
+      if ($("yearsActionHeader")) $("yearsActionHeader").classList.toggle("hidden", !isSuper);
+
+      if ($("createExamCard")) $("createExamCard").classList.toggle("hidden", !isSuper);
+      if ($("examsActionHeader")) $("examsActionHeader").classList.toggle("hidden", !isSuper);
+      if ($("uploadResultsCard")) $("uploadResultsCard").classList.toggle("hidden", !isSuper);
+      if ($("btnDeleteExamResults")) $("btnDeleteExamResults").classList.toggle("hidden", !isSuper);
+
+      const tasks = [loadAcademicYears(), loadExams()];
+      if (isSuper || isOkul) tasks.push(loadProfiles());
+      await Promise.allSettled(tasks);
+
       switchTab("overview");
     }
 
-    function renderAcademicYearsTable(rows) {
-      academicYears = Array.isArray(rows) ? rows : [];
-      const active = academicYears.find((y) => y.is_active);
-      $("navActiveYearBadge").textContent = active ? active.name : "Yok";
-      $("ovActiveYear").textContent = active ? active.name : "-";
-      const opts = academicYears.map((y) => `<option value="${escapeHtml(y.id)}" ${y.is_active ? "selected" : ""}>${escapeHtml(y.name)}${y.is_active ? " (Aktif)" : ""}</option>`).join("");
-      $("examYearSelect").innerHTML = opts;
-      $("examYearFilter").innerHTML = `<option value="all">Tüm Yıllar</option>` + academicYears.map((y) => `<option value="${escapeHtml(y.id)}">${escapeHtml(y.name)}</option>`).join("");
-      const isSuper = currentProfile?.role === "super";
-      $("yearsBody").innerHTML = academicYears.map((y) => `
-        <tr><td><strong>${escapeHtml(y.name)}</strong></td><td><span class="badge ${y.is_active ? "badge-ok" : "badge-off"}">${y.is_active ? "Aktif" : "Pasif"}</span></td>
-        <td><div class="actions">${isSuper && !y.is_active ? `<button class="btn-primary btn-sm" data-activate="${escapeHtml(y.id)}">Aktif Yap</button><button class="btn-danger btn-sm" data-delyear="${escapeHtml(y.id)}">Sil</button>` : ""}</div></td></tr>
-      `).join("") || `<tr><td colspan="3" style="text-align:center;color:var(--muted);">Kayıt bulunamadı.</td></tr>`;
-      $("yearsBody").querySelectorAll("[data-activate]").forEach((b) => b.addEventListener("click", async () => {
-        const { error: e1 } = await supabase.from("academic_years").update({ is_active: false }).eq("is_active", true);
-        if (e1) { showAlert($("yearMsg"), "Supabase güncelleme hatası: " + e1.message); return; }
-        const { error: e2 } = await supabase.from("academic_years").update({ is_active: true }).eq("id", b.dataset.activate);
-        if (e2) { showAlert($("yearMsg"), "Supabase güncelleme hatası: " + e2.message); return; }
-        await loadAcademicYears();
-      }));
-      $("yearsBody").querySelectorAll("[data-delyear]").forEach((b) => b.addEventListener("click", async () => {
-        const { error } = await supabase.from("academic_years").delete().eq("id", b.dataset.delyear);
-        if (error) { showAlert($("yearMsg"), "Supabase silme hatası: " + error.message); return; }
-        await loadAcademicYears(); await loadExams();
-      }));
-    }
+    function switchTab(name) {
+      const tabs = ["overview", "users", "years", "exams", "results"];
+      const canAccessUsers = currentProfile?.role === "super" || currentProfile?.role === "okul";
+      const target = name === "users" && !canAccessUsers ? "overview" : name;
 
-    async function loadAcademicYears() {
-      const { data, error } = await supabase.from("academic_years").select("*").order("name", { ascending: false });
-      if (error) { showAlert($("yearMsg"), "Supabase okuma hatası (academic_years): " + error.message); renderAcademicYearsTable([]); return; }
-      renderAcademicYearsTable(data || []);
-    }
+      document.querySelectorAll("nav button[data-tab]").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.tab === target);
+      });
 
-    $("createYearForm").addEventListener("submit", async (e) => {
-      e.preventDefault(); hideAlert($("yearMsg"));
-      const name = $("newYearName").value.trim(), isActive = $("newYearActive").value === "true";
-      if (isActive) {
-        const { error: uErr } = await supabase.from("academic_years").update({ is_active: false }).eq("is_active", true);
-        if (uErr) { showAlert($("yearMsg"), "Supabase güncelleme hatası: " + uErr.message); return; }
+      tabs.forEach((t) => {
+        const el = $(`tab-${t}`);
+        if (el) el.classList.toggle("hidden", t !== target);
+      });
+
+      const meta = TAB_META[target] || TAB_META.overview;
+      if ($("pageTitle")) $("pageTitle").textContent = meta.title;
+      if ($("pageSubtitle")) $("pageSubtitle").textContent = meta.subtitle;
+
+      if (target === "users") {
+        renderProfiles();
+      } else if (target === "years") {
+        renderAcademicYears();
+      } else if (target === "exams") {
+        syncExamYearDropdowns();
+        renderExams();
+      } else if (target === "results") {
+        syncActiveYearUI();
+        syncExamResultDropdowns();
+        if ($("resExamCount")) $("resExamCount").textContent = String(exams.length);
+        loadResults();
       }
-      const { error } = await supabase.from("academic_years").upsert({ name, is_active: isActive }, { onConflict: "name" });
-      if (error) { showAlert($("yearMsg"), "Supabase kayıt hatası: " + error.message); return; }
-      $("newYearName").value = ""; showAlert($("yearMsg"), `"${name}" Supabase'e kaydedildi.`, "ok");
-      await loadAcademicYears();
-    });
-    $("btnRefreshYears").addEventListener("click", loadAcademicYears);
 
-    function syncExamDropdowns() {
-      const opts = exams.map((x) => {
-        const name = x.sinav_adi || x.name || "-";
-        const type = x.tur || x.sinav_turu || x.exam_type || "";
-        const yr = academicYears.find((y) => String(y.id) === String(x.academic_year_id))?.name || x.akademik_yil || "";
-        return `<option value="${escapeHtml(x.id)}">${escapeHtml(name)} (${escapeHtml(type)}${yr ? " · " + escapeHtml(yr) : ""})</option>`;
+      closeSidebar();
+    }
+
+    document.querySelectorAll("nav button[data-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
+    $("btnLogout")?.addEventListener("click", () => {
+      clearSessionProfile();
+      currentProfile = null;
+      $("appScreen")?.classList.add("hidden");
+      $("authScreen")?.classList.remove("hidden");
+      hideAlert($("loginMsg"));
+    });
+
+    // --- EĞİTİM ÖĞRETİM YILI (DOĞRUDAN SUPABASE) ---
+    async function loadAcademicYears() {
+      const { data, error } = await supabase
+        .from("academic_years")
+        .select("*")
+        .order("name", { ascending: false });
+
+      if (error) {
+        showAlert($("yearFormMsg"), "Supabase okuma hatası (academic_years): " + error.message);
+        academicYears = [];
+        renderAcademicYears();
+        return;
+      }
+
+      academicYears = Array.isArray(data) ? data : [];
+      renderAcademicYears();
+    }
+
+    async function saveAcademicYearDirect(name, isActive) {
+      const cleanName = String(name || "").trim();
+      if (!cleanName) return { ok: false, message: "Dönem adı boş olamaz." };
+
+      if (isActive) {
+        const { error: clearErr } = await supabase
+          .from("academic_years")
+          .update({ is_active: false })
+          .eq("is_active", true);
+        if (clearErr) {
+          return { ok: false, message: "Supabase aktif yıl sıfırlama hatası: " + clearErr.message };
+        }
+      }
+
+      const { error } = await supabase
+        .from("academic_years")
+        .upsert({ name: cleanName, is_active: isActive }, { onConflict: "name" });
+
+      if (error) {
+        return { ok: false, message: "Supabase kayıt hatası (academic_years): " + error.message };
+      }
+      return { ok: true };
+    }
+
+    function renderAcademicYears() {
+      const isSuper = currentProfile?.role === "super";
+      if ($("createYearCard")) $("createYearCard").classList.toggle("hidden", !isSuper);
+      if ($("yearsActionHeader")) $("yearsActionHeader").classList.toggle("hidden", !isSuper);
+      if ($("yearsCount")) $("yearsCount").textContent = `${academicYears.length} kayıt`;
+
+      syncActiveYearUI();
+      syncExamYearDropdowns();
+
+      const tbody = $("yearsBody");
+      if (!tbody) return;
+
+      if (!academicYears.length) {
+        tbody.innerHTML = `<tr><td colspan="${isSuper ? 3 : 2}" class="py-6 px-3.5 text-center text-xs" style="color: var(--muted);">Kayıt bulunamadı.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = academicYears.map((y) => {
+        const badge = y.is_active
+          ? `<span class="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-400 border border-emerald-500/30">Aktif</span>`
+          : `<span class="rounded-full px-2.5 py-0.5 text-xs font-medium" style="background: var(--surface-2); color: var(--muted);">Pasif</span>`;
+
+        const actionCell = isSuper
+          ? `<td class="py-2.5 px-3.5 text-right whitespace-nowrap space-x-1.5">
+              ${!y.is_active ? `<button type="button" data-yr-activate="${escapeHtml(y.id)}" class="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-400 hover:bg-emerald-500/20 transition cursor-pointer">Aktif Yap</button>` : ""}
+              ${!y.is_active ? `<button type="button" data-yr-del="${escapeHtml(y.id)}" class="rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-1 text-xs font-semibold text-rose-400 hover:bg-rose-500/20 transition cursor-pointer">Sil</button>` : ""}
+            </td>`
+          : "";
+
+        return `
+          <tr class="hover:bg-sky-500/5 transition">
+            <td class="py-2.5 px-3.5 font-mono font-semibold">${escapeHtml(y.name)}</td>
+            <td class="py-2.5 px-3.5">${badge}</td>
+            ${actionCell}
+          </tr>
+        `;
       }).join("");
-      $("resultUploadExamSelect").innerHTML = opts || `<option value="">Önce sınav ekleyin</option>`;
-      $("resultFilterExamSelect").innerHTML = `<option value="all">Tüm Sınavlar</option>` + opts;
+
+      if (isSuper) {
+        tbody.querySelectorAll("[data-yr-activate]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const id = btn.dataset.yrActivate;
+            const target = academicYears.find((y) => y.id === id);
+            hideAlert($("yearFormMsg"));
+
+            const { error: e1 } = await supabase
+              .from("academic_years")
+              .update({ is_active: false })
+              .eq("is_active", true);
+            if (e1) {
+              showAlert($("yearFormMsg"), "Supabase güncelleme hatası: " + e1.message);
+              return;
+            }
+
+            const { error: e2 } = await supabase
+              .from("academic_years")
+              .update({ is_active: true })
+              .eq("id", id);
+            if (e2) {
+              showAlert($("yearFormMsg"), "Supabase güncelleme hatası: " + e2.message);
+              return;
+            }
+
+            showAlert($("yearFormMsg"), `"${target?.name || id}" aktif yapıldı.`, true);
+            await loadAcademicYears();
+          });
+        });
+
+        tbody.querySelectorAll("[data-yr-del]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const target = academicYears.find((y) => y.id === btn.dataset.yrDel);
+            if (!target || target.is_active) {
+              showAlert($("yearFormMsg"), "Aktif eğitim öğretim yılı silinemez.");
+              return;
+            }
+            hideAlert($("yearFormMsg"));
+
+            const { error } = await supabase
+              .from("academic_years")
+              .delete()
+              .eq("id", target.id);
+            if (error) {
+              showAlert($("yearFormMsg"), "Supabase silme hatası: " + error.message);
+              return;
+            }
+
+            showAlert($("yearFormMsg"), `"${target.name}" silindi.`, true);
+            await loadAcademicYears();
+            await loadExams();
+          });
+        });
+      }
+    }
+
+    $("createYearForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      hideAlert($("yearFormMsg"));
+      if (currentProfile?.role !== "super") return;
+
+      const name = $("newYearName").value.trim();
+      const isActive = $("newYearActive").checked;
+      $("btnCreateYear").disabled = true;
+      try {
+        const res = await saveAcademicYearDirect(name, isActive);
+        if (!res.ok) {
+          showAlert($("yearFormMsg"), res.message);
+          return;
+        }
+        $("newYearName").value = "";
+        $("newYearActive").checked = false;
+        showAlert($("yearFormMsg"), `"${name}" eğitim öğretim yılı Supabase'e kaydedildi.`, true);
+        await loadAcademicYears();
+      } finally {
+        $("btnCreateYear").disabled = false;
+      }
+    });
+
+    $("btnRefreshYears")?.addEventListener("click", loadAcademicYears);
+
+    // --- SINAVLAR (DOĞRUDAN SUPABASE) ---
+    function formatDateTR(isoDate) {
+      if (!isoDate) return "-";
+      const parts = String(isoDate).split("-");
+      return parts.length === 3 ? `${parts[2]}.${parts[1]}.${parts[0]}` : isoDate;
+    }
+
+    function getAcademicYearNameById(id, fallbackName = null) {
+      if (fallbackName) return fallbackName;
+      return academicYears.find((y) => String(y.id) === String(id))?.name || "-";
+    }
+
+    function syncExamYearDropdowns() {
+      const activeYear = getActiveAcademicYear();
+      const createSel = $("examYearSelect");
+      const filterSel = $("examYearFilter");
+
+      if (createSel) {
+        const prev = createSel.value;
+        createSel.innerHTML = academicYears
+          .map((y) => `<option value="${escapeHtml(y.id)}">${escapeHtml(y.name)}${y.is_active ? " (Aktif)" : ""}</option>`)
+          .join("");
+        if (prev && academicYears.some((y) => String(y.id) === String(prev))) {
+          createSel.value = prev;
+        } else if (activeYear) {
+          createSel.value = activeYear.id;
+        }
+      }
+
+      if (filterSel) {
+        const prev = filterSel.value || "all";
+        filterSel.innerHTML =
+          `<option value="all">Tüm Yıllar</option>` +
+          academicYears.map((y) => `<option value="${escapeHtml(y.id)}">${escapeHtml(y.name)}</option>`).join("");
+        filterSel.value = prev === "all" || academicYears.some((y) => String(y.id) === String(prev)) ? prev : "all";
+      }
+
+      syncExamResultDropdowns();
+    }
+
+    function syncExamResultDropdowns() {
+      const opts = exams.map((ex) => {
+        const eName = ex.sinav_adi || ex.name || "-";
+        const eType = ex.tur || ex.sinav_turu || ex.exam_type || "";
+        const yr = getAcademicYearNameById(ex.academic_year_id, ex.akademik_yil);
+        return `<option value="${escapeHtml(ex.id)}">${escapeHtml(eName)}${eType ? ` (${escapeHtml(eType)})` : ""}${yr !== "-" ? ` · ${escapeHtml(yr)}` : ""}</option>`;
+      }).join("");
+
+      const uploadSel = $("resultUploadExamSelect");
+      if (uploadSel) {
+        const prev = uploadSel.value;
+        uploadSel.innerHTML = opts || `<option value="">Önce sınav ekleyin</option>`;
+        if (prev && exams.some((ex) => String(ex.id) === String(prev))) uploadSel.value = prev;
+      }
+
+      const filterSel = $("resultFilterExamSelect");
+      if (filterSel) {
+        const prev = filterSel.value || "all";
+        filterSel.innerHTML = `<option value="all">Tüm Sınavlar</option>` + opts;
+        filterSel.value = prev === "all" || exams.some((ex) => String(ex.id) === String(prev)) ? prev : "all";
+      }
     }
 
     async function loadExams() {
-      const { data, error } = await supabase.from("exams").select("*").order("id", { ascending: false });
-      if (error) { showAlert($("examMsg"), "Supabase okuma hatası (exams): " + error.message); exams = []; $("navExamsCount").textContent = "0"; renderExams(); syncExamDropdowns(); return; }
-      exams = data || []; $("navExamsCount").textContent = String(exams.length); renderExams(); syncExamDropdowns();
+      const { data, error } = await supabase
+        .from("exams")
+        .select("*")
+        .order("id", { ascending: false });
+
+      if (error) {
+        showAlert($("examFormMsg"), "Supabase okuma hatası (exams): " + error.message);
+        exams = [];
+        renderExams();
+        return;
+      }
+
+      exams = Array.isArray(data) ? data : [];
+      renderExams();
+      syncExamResultDropdowns();
     }
 
     function renderExams() {
-      const filter = $("examYearFilter").value || "all";
-      const rows = filter === "all" ? exams : exams.filter((x) => {
-        const yrObj = academicYears.find((y) => String(y.id) === String(filter));
-        return String(x.academic_year_id) === String(filter) || (yrObj && x.akademik_yil === yrObj.name);
-      });
       const isSuper = currentProfile?.role === "super";
-      $("examsBody").innerHTML = rows.map((x) => {
-        const yr = academicYears.find((y) => String(y.id) === String(x.academic_year_id))?.name || x.akademik_yil || "-";
-        return `<tr><td><strong>${escapeHtml(x.sinav_adi || x.name || "-")}</strong></td><td><span class="badge">${escapeHtml(x.tur || x.sinav_turu || x.exam_type || "-")}</span></td><td>${escapeHtml(yr)}</td><td>${escapeHtml(x.tarih || x.sinav_tarihi || x.exam_date || "-")}</td><td>${isSuper ? `<button class="btn-danger btn-sm" data-delexam="${x.id}">Sil</button>` : "-"}</td></tr>`;
-      }).join("") || `<tr><td colspan="5" style="text-align:center;color:var(--muted);">Sınav kaydı yok.</td></tr>`;
-      $("examsBody").querySelectorAll("[data-delexam]").forEach((b) => b.addEventListener("click", async () => {
-        const { error } = await supabase.from("exams").delete().eq("id", b.dataset.delexam);
-        if (error) { showAlert($("examMsg"), "Supabase silme hatası: " + error.message); return; }
-        await loadExams();
-      }));
+      if ($("createExamCard")) $("createExamCard").classList.toggle("hidden", !isSuper);
+      if ($("examsActionHeader")) $("examsActionHeader").classList.toggle("hidden", !isSuper);
+      if ($("sidebarExamsCount")) $("sidebarExamsCount").textContent = String(exams.length);
+      if ($("resExamCount")) $("resExamCount").textContent = String(exams.length);
+
+      const filterVal = $("examYearFilter")?.value || "all";
+      const filterYear = filterVal === "all" ? null : academicYears.find((y) => String(y.id) === String(filterVal));
+      const rows = filterVal === "all"
+        ? exams
+        : exams.filter((ex) => {
+            const idMatch = ex.academic_year_id != null && String(ex.academic_year_id) === String(filterVal);
+            const nameMatch = Boolean(filterYear && ex.akademik_yil && String(ex.akademik_yil) === String(filterYear.name));
+            return idMatch || nameMatch;
+          });
+
+      if ($("examsCount")) {
+        $("examsCount").textContent = filterVal === "all" ? `${rows.length} kayıt` : `${rows.length} / ${exams.length} kayıt`;
+      }
+
+      const tbody = $("examsBody");
+      if (!tbody) return;
+
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="${isSuper ? 5 : 4}" class="py-6 px-3.5 text-center text-xs" style="color: var(--muted);">Kayıtlı sınav bulunamadı.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map((ex) => {
+        const eType = ex.tur || ex.sinav_turu || ex.exam_type || "TYT";
+        const badge = eType === "TYT"
+          ? `<span class="rounded-full bg-sky-500/15 px-2.5 py-0.5 text-xs font-semibold text-sky-400 border border-sky-500/30">TYT</span>`
+          : `<span class="rounded-full bg-violet-500/15 px-2.5 py-0.5 text-xs font-semibold text-violet-400 border border-violet-500/30">AYT</span>`;
+
+        const actionCell = isSuper
+          ? `<td class="py-2.5 px-3.5 text-right whitespace-nowrap">
+              <button type="button" data-ex-del="${escapeHtml(ex.id)}" class="rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-1 text-xs font-semibold text-rose-400 hover:bg-rose-500/20 transition cursor-pointer">Sil</button>
+            </td>`
+          : "";
+
+        return `
+          <tr class="hover:bg-sky-500/5 transition">
+            <td class="py-2.5 px-3.5 font-medium">${escapeHtml(ex.sinav_adi || ex.name || "-")}</td>
+            <td class="py-2.5 px-3.5">${badge}</td>
+            <td class="py-2.5 px-3.5 font-mono text-xs">${escapeHtml(getAcademicYearNameById(ex.academic_year_id, ex.akademik_yil))}</td>
+            <td class="py-2.5 px-3.5 font-mono text-xs">${escapeHtml(formatDateTR(ex.tarih || ex.sinav_tarihi || ex.exam_date))}</td>
+            ${actionCell}
+          </tr>
+        `;
+      }).join("");
+
+      if (isSuper) {
+        tbody.querySelectorAll("[data-ex-del]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const id = btn.dataset.exDel;
+            hideAlert($("examFormMsg"));
+
+            const { error } = await supabase.from("exams").delete().eq("id", id);
+            if (error) {
+              showAlert($("examFormMsg"), "Supabase silme hatası: " + error.message);
+              return;
+            }
+
+            showAlert($("examFormMsg"), "Sınav silindi.", true);
+            await loadExams();
+          });
+        });
+      }
     }
 
-    $("createExamForm").addEventListener("submit", async (e) => {
-      e.preventDefault(); hideAlert($("examMsg"));
-      const examName = $("examNameInput").value.trim(), examType = $("examTypeSelect").value, examDate = $("examDateInput").value, yearId = $("examYearSelect").value || null;
-      const selectedYear = academicYears.find((y) => String(y.id) === String(yearId));
-      const yearName = selectedYear?.name || $("examYearSelect").selectedOptions?.[0]?.textContent?.replace(/\s*\(.*?\)\s*$/, "").trim() || null;
-      const { error } = await supabase.from("exams").insert({ name: examName, sinav_adi: examName, exam_type: examType, tur: examType, exam_date: examDate, academic_year_id: yearId, akademik_yil: yearName });
-      if (error) { showAlert($("examMsg"), "Supabase kayıt hatası: " + error.message); return; }
-      $("examNameInput").value = ""; showAlert($("examMsg"), "Sınav kaydedildi.", "ok");
-      await loadExams();
-    });
-    $("examYearFilter").addEventListener("change", renderExams);
-    $("btnRefreshExams").addEventListener("click", loadExams);
+    $("createExamForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      hideAlert($("examFormMsg"));
+      if (currentProfile?.role !== "super") return;
 
-    // SONUÇLAR & EXCEL YÜKLEME
+      const yearId = $("examYearSelect").value || null;
+      const selectedYear = yearId ? academicYears.find((y) => String(y.id) === String(yearId)) : null;
+      const yearName =
+        selectedYear?.name ||
+        $("examYearSelect").selectedOptions?.[0]?.textContent?.replace(/\s*\(.*?\)\s*$/, "").trim() ||
+        getActiveAcademicYear()?.name ||
+        null;
+
+      const payload = {
+        academic_year_id: yearId,
+        akademik_yil: yearName,
+        exam_type: $("examTypeSelect").value,
+        tur: $("examTypeSelect").value,
+        exam_date: $("examDateInput").value,
+        name: $("examNameInput").value.trim(),
+        sinav_adi: $("examNameInput").value.trim()
+      };
+
+      if (!payload.exam_date || !payload.name) {
+        showAlert($("examFormMsg"), "Lütfen sınav tarihi ve adını doldurun.");
+        return;
+      }
+
+      $("btnCreateExam").disabled = true;
+      try {
+        const { error } = await supabase.from("exams").insert(payload);
+        if (error) {
+          showAlert($("examFormMsg"), "Supabase kayıt hatası: " + error.message);
+          return;
+        }
+        $("examNameInput").value = "";
+        showAlert($("examFormMsg"), `"${payload.name}" sınavı Supabase'e kaydedildi.`, true);
+        await loadExams();
+      } finally {
+        $("btnCreateExam").disabled = false;
+      }
+    });
+
+    $("examYearFilter")?.addEventListener("change", renderExams);
+    $("btnRefreshExams")?.addEventListener("click", loadExams);
+
+    // --- SONUÇLAR & ANALİZ (DOĞRUDAN SUPABASE) ---
     const TYT_SUBJECTS = ["Türkçe", "Sosyal", "Matematik", "Fen"];
     const AYT_SUBJECTS = ["Matematik", "Fen", "Edebiyat-Sosyal1", "Sosyal2"];
 
@@ -535,16 +1413,28 @@
       return "";
     }
 
-    $("btnDownloadTemplate").addEventListener("click", () => {
-      const examId = $("resultUploadExamSelect").value;
+    $("btnDownloadTemplate")?.addEventListener("click", () => {
+      if (typeof XLSX === "undefined") {
+        showAlert($("resultMsg"), "Excel kütüphanesi yüklenemedi.");
+        return;
+      }
+      const examId = $("resultUploadExamSelect")?.value;
       const exam = exams.find((x) => String(x.id) === String(examId));
       const type = String(exam?.tur || exam?.sinav_turu || exam?.exam_type || "TYT").toUpperCase();
       const subjects = type === "AYT" ? AYT_SUBJECTS : TYT_SUBJECTS;
       const sample = {
-        "Kurum Kodu": "123456", "Öğrenci No": "101", "Ad Soyad": "Ali Yılmaz",
-        "Sınıf": "12A", "İl": "Rize", "İlçe": "Merkez", "Okul Adı": "Rize Anadolu Lisesi"
+        "Kurum Kodu": "123456",
+        "Öğrenci No": "101",
+        "Ad Soyad": "Ali Yılmaz",
+        "Sınıf": "12A",
+        "İl": "Rize",
+        "İlçe": "Merkez",
+        "Okul Adı": "Rize Anadolu Lisesi"
       };
-      subjects.forEach((s) => { sample[`${s} D`] = 0; sample[`${s} Y`] = 0; });
+      subjects.forEach((s) => {
+        sample[`${s} D`] = 0;
+        sample[`${s} Y`] = 0;
+      });
       sample["Puan"] = 350.25;
       const ws = XLSX.utils.json_to_sheet([sample]);
       const wb = XLSX.utils.book_new();
@@ -552,12 +1442,23 @@
       XLSX.writeFile(wb, `${type}_ornek_sonuc_sablonu.xlsx`);
     });
 
-    $("btnUploadResults").addEventListener("click", async () => {
+    $("btnUploadResults")?.addEventListener("click", async () => {
       hideAlert($("resultMsg"));
-      const examId = $("resultUploadExamSelect").value;
-      const file = $("excelFileInput").files?.[0];
-      if (!examId) { showAlert($("resultMsg"), "Lütfen önce bir sınav seçin."); return; }
-      if (!file) { showAlert($("resultMsg"), "Lütfen bir Excel dosyası seçin."); return; }
+      if (currentProfile?.role !== "super") return;
+      if (typeof XLSX === "undefined") {
+        showAlert($("resultMsg"), "Excel kütüphanesi yüklenemedi.");
+        return;
+      }
+      const examId = $("resultUploadExamSelect")?.value;
+      const file = $("excelFileInput")?.files?.[0];
+      if (!examId) {
+        showAlert($("resultMsg"), "Lütfen önce bir sınav seçin.");
+        return;
+      }
+      if (!file) {
+        showAlert($("resultMsg"), "Lütfen bir Excel dosyası seçin.");
+        return;
+      }
       const exam = exams.find((x) => String(x.id) === String(examId));
       const type = String(exam?.tur || exam?.sinav_turu || exam?.exam_type || "TYT").toUpperCase();
       const subjects = type === "AYT" ? AYT_SUBJECTS : TYT_SUBJECTS;
@@ -568,7 +1469,10 @@
         const wb = XLSX.read(buf, { type: "array" });
         const ws = wb.Sheets[wb.SheetNames[0]];
         const rawRows = XLSX.utils.sheet_to_json(ws, { defval: "" });
-        if (!rawRows.length) { showAlert($("resultMsg"), "Excel dosyası boş."); return; }
+        if (!rawRows.length) {
+          showAlert($("resultMsg"), "Excel dosyası boş.");
+          return;
+        }
 
         const payload = rawRows.map((r) => {
           const kurumKodu = String(getField(r, ["Kurum Kodu", "kurum_kodu", "kurum"]) || "").trim();
@@ -576,13 +1480,15 @@
           if (!kurumKodu || !ogrenciNo) return null;
 
           const detail = {};
-          let totD = 0, totY = 0;
+          let totD = 0;
+          let totY = 0;
           subjects.forEach((s) => {
             const d = toNum(getField(r, [`${s} D`, `${s}_d`, `${s} Dogru`, `${s} Doğru`]));
             const y = toNum(getField(r, [`${s} Y`, `${s}_y`, `${s} Yanlis`, `${s} Yanlış`]));
             const n = Number((d - y / 4).toFixed(2));
             detail[s] = { d, y, net: n };
-            totD += d; totY += y;
+            totD += d;
+            totY += y;
           });
 
           const totalNet = Number((totD - totY / 4).toFixed(2));
@@ -590,7 +1496,7 @@
           return {
             exam_id: String(examId),
             academic_year_id: exam?.academic_year_id ? String(exam.academic_year_id) : null,
-            akademik_yil: exam?.akademik_yil || academicYears.find((y) => String(y.id) === String(exam?.academic_year_id))?.name || null,
+            akademik_yil: exam?.akademik_yil || getAcademicYearNameById(exam?.academic_year_id, null),
             sinav_turu: type,
             il: String(getField(r, ["İl", "il"]) || "Rize").trim(),
             ilce: String(getField(r, ["İlçe", "ilce"]) || "").trim() || null,
@@ -608,17 +1514,26 @@
           };
         }).filter(Boolean);
 
-        if (!payload.length) { showAlert($("resultMsg"), "Geçerli satır bulunamadı (Kurum Kodu ve Öğrenci No zorunlu)."); return; }
+        if (!payload.length) {
+          showAlert($("resultMsg"), "Geçerli satır bulunamadı (Kurum Kodu ve Öğrenci No zorunlu).");
+          return;
+        }
 
-        const { error } = await supabase.from("exam_results").upsert(payload, { onConflict: "exam_id,kurum_kodu,ogrenci_no" });
-        if (error) { showAlert($("resultMsg"), "Supabase kayıt hatası: " + error.message); return; }
+        const { error } = await supabase
+          .from("exam_results")
+          .upsert(payload, { onConflict: "exam_id,kurum_kodu,ogrenci_no" });
+
+        if (error) {
+          showAlert($("resultMsg"), "Supabase kayıt hatası: " + error.message);
+          return;
+        }
 
         $("excelFileInput").value = "";
-        showAlert($("resultMsg"), `${payload.length} öğrenci sonucu başarıyla yüklendi.`, "ok");
-        $("resultFilterExamSelect").value = String(examId);
+        showAlert($("resultMsg"), `${payload.length} öğrenci sonucu Supabase'e yüklendi.`, true);
+        if ($("resultFilterExamSelect")) $("resultFilterExamSelect").value = String(examId);
         await loadResults();
       } catch (err) {
-        showAlert($("resultMsg"), "Excel okuma hatası: " + err.message);
+        showAlert($("resultMsg"), "Excel okuma hatası: " + (err?.message || err));
       } finally {
         $("btnUploadResults").disabled = false;
       }
@@ -626,8 +1541,9 @@
 
     async function loadResults() {
       if (!currentProfile) return;
-      let q = supabase.from("exam_results").select("*").order("puan", { ascending: false });
-      const filterExam = $("resultFilterExamSelect").value;
+
+      let q = supabase.from("exam_results").select("*");
+      const filterExam = $("resultFilterExamSelect")?.value;
       if (filterExam && filterExam !== "all") q = q.eq("exam_id", filterExam);
 
       if (currentProfile.role === "il" && currentProfile.il) q = q.eq("il", currentProfile.il);
@@ -644,123 +1560,357 @@
         renderResults();
         return;
       }
-      examResults = data || [];
+
+      examResults = (Array.isArray(data) ? data : []).sort(
+        (a, b) => toNum(b.puan ?? b.toplam_net) - toNum(a.puan ?? a.toplam_net)
+      );
       renderResults();
     }
 
     function renderResults() {
       const n = examResults.length;
-      const sumD = examResults.reduce((a, r) => a + toNum(r.toplam_dogru), 0);
-      const sumY = examResults.reduce((a, r) => a + toNum(r.toplam_yanlis), 0);
-      const sumNet = examResults.reduce((a, r) => a + toNum(r.toplam_net), 0);
-      const sumP = examResults.reduce((a, r) => a + toNum(r.puan), 0);
+      const sumD = examResults.reduce((acc, r) => acc + toNum(r.toplam_dogru), 0);
+      const sumY = examResults.reduce((acc, r) => acc + toNum(r.toplam_yanlis), 0);
+      const sumNet = examResults.reduce((acc, r) => acc + toNum(r.toplam_net), 0);
+      const sumP = examResults.reduce((acc, r) => acc + toNum(r.puan ?? r.toplam_net), 0);
 
-      $("statCount").textContent = String(n);
-      $("statAvgDogru").textContent = n ? (sumD / n).toFixed(2) : "0.00";
-      $("statAvgYanlis").textContent = n ? (sumY / n).toFixed(2) : "0.00";
-      $("statAvgNet").textContent = n ? (sumNet / n).toFixed(2) : "0.00";
-      $("statAvgPuan").textContent = n ? (sumP / n).toFixed(2) : "0.00";
+      if ($("statCount")) $("statCount").textContent = String(n);
+      if ($("statAvgDogru")) $("statAvgDogru").textContent = n ? (sumD / n).toFixed(2) : "0.00";
+      if ($("statAvgYanlis")) $("statAvgYanlis").textContent = n ? (sumY / n).toFixed(2) : "0.00";
+      if ($("statAvgNet")) $("statAvgNet").textContent = n ? (sumNet / n).toFixed(2) : "0.00";
+      if ($("statAvgPuan")) $("statAvgPuan").textContent = n ? (sumP / n).toFixed(2) : "0.00";
 
-      $("resultsBody").innerHTML = examResults.map((r, i) => `
-        <tr>
-          <td><strong>${i + 1}</strong></td>
-          <td><strong>${escapeHtml(r.ad_soyad || "-")}</strong><div style="font-size:11px;color:var(--muted);">No: ${escapeHtml(r.ogrenci_no)}</div></td>
-          <td>${escapeHtml(r.okul_adi || "-")}<div style="font-size:11px;color:var(--muted);">Kod: ${escapeHtml(r.kurum_kodu)}</div></td>
-          <td>${escapeHtml([r.il, r.ilce].filter(Boolean).join(" / ") || "-")}</td>
-          <td>${escapeHtml(r.sinif || "-")}</td>
-          <td>${toNum(r.toplam_dogru)}</td>
-          <td>${toNum(r.toplam_yanlis)}</td>
-          <td><strong>${toNum(r.toplam_net).toFixed(2)}</strong></td>
-          <td><strong>${toNum(r.puan).toFixed(2)}</strong></td>
-        </tr>
-      `).join("") || `<tr><td colspan="9" style="text-align:center;color:var(--muted);">Sonuç kaydı bulunamadı.</td></tr>`;
+      const tbody = $("resultsBody");
+      if (!tbody) return;
+
+      if (!n) {
+        tbody.innerHTML = `<tr><td colspan="9" class="py-6 px-3.5 text-center text-xs" style="color: var(--muted);">Sonuç kaydı bulunamadı.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = examResults.map((r, i) => {
+        const puanVal = r.puan ?? r.toplam_net;
+        return `
+          <tr class="hover:bg-sky-500/5 transition">
+            <td class="py-2 px-3.5 font-mono font-bold">${i + 1}</td>
+            <td class="py-2 px-3.5">
+              <div class="font-medium">${escapeHtml(r.ad_soyad || "-")}</div>
+              <div class="text-[11px] font-mono" style="color: var(--muted);">No: ${escapeHtml(r.ogrenci_no || "-")}</div>
+            </td>
+            <td class="py-2 px-3.5">
+              <div>${escapeHtml(r.okul_adi || "-")}</div>
+              <div class="text-[11px] font-mono" style="color: var(--muted);">Kod: ${escapeHtml(r.kurum_kodu || "-")}</div>
+            </td>
+            <td class="py-2 px-3.5 text-xs">${escapeHtml([r.il, r.ilce].filter(Boolean).join(" / ") || "-")}</td>
+            <td class="py-2 px-3.5 font-mono text-xs">${escapeHtml(r.sinif || "-")}</td>
+            <td class="py-2 px-3.5 font-mono text-xs">${toNum(r.toplam_dogru)}</td>
+            <td class="py-2 px-3.5 font-mono text-xs">${toNum(r.toplam_yanlis)}</td>
+            <td class="py-2 px-3.5 font-mono font-semibold text-sky-400">${toNum(r.toplam_net).toFixed(2)}</td>
+            <td class="py-2 px-3.5 font-mono font-semibold">${toNum(puanVal).toFixed(2)}</td>
+          </tr>
+        `;
+      }).join("");
     }
 
-    $("resultFilterExamSelect").addEventListener("change", loadResults);
-    $("btnRefreshResults").addEventListener("click", loadResults);
-    $("btnDeleteExamResults").addEventListener("click", async () => {
-      const examId = $("resultFilterExamSelect").value;
-      if (!examId || examId === "all") { showAlert($("resultMsg"), "Silmek için önce belirli bir sınav seçin.", "warn"); return; }
+    $("resultFilterExamSelect")?.addEventListener("change", loadResults);
+    $("btnRefreshResults")?.addEventListener("click", loadResults);
+    $("btnDeleteExamResults")?.addEventListener("click", async () => {
+      if (currentProfile?.role !== "super") return;
+      hideAlert($("resultMsg"));
+      const examId = $("resultFilterExamSelect")?.value;
+      if (!examId || examId === "all") {
+        showAlert($("resultMsg"), "Silmek için önce belirli bir sınav seçin.");
+        return;
+      }
       const { error } = await supabase.from("exam_results").delete().eq("exam_id", examId);
-      if (error) { showAlert($("resultMsg"), "Silme hatası: " + error.message); return; }
-      showAlert($("resultMsg"), "Seçili sınavın sonuçları silindi.", "ok");
+      if (error) {
+        showAlert($("resultMsg"), "Supabase silme hatası: " + error.message);
+        return;
+      }
+      showAlert($("resultMsg"), "Seçili sınavın sonuçları silindi.", true);
       await loadResults();
     });
 
+    // --- KULLANICILAR (DOĞRUDAN SUPABASE) ---
     function syncNewUserForm() {
-      const role = $("newRole").value, il = normalizeSlug($("newIl").value), ilce = normalizeSlug($("newIlce").value), kurum = normalizeSlug($("newKurum").value), ogrenci = normalizeSlug($("newOgrenciNo").value);
-      $("newIlce").disabled = role === "il" || role === "super";
-      $("newKurum").disabled = role === "il" || role === "ilce" || role === "super";
-      $("newOgrenciNo").disabled = role !== "ogrenci";
-      $("newUsername").value = role === "super" ? "superadmin" : role === "il" ? il : role === "ilce" ? ilce : role === "okul" ? kurum : (kurum && ogrenci ? `${kurum}_${ogrenci}` : "");
-    }
-    ["newRole","newIl","newIlce","newKurum","newOgrenciNo"].forEach((id) => $(id).addEventListener("input", syncNewUserForm));
-    $("newRole").addEventListener("change", syncNewUserForm); syncNewUserForm();
+      const role = $("newRole")?.value;
+      const il = normalizeSlug($("newIl")?.value);
+      const ilce = normalizeSlug($("newIlce")?.value);
+      const kurum = normalizeSlug($("newKurum")?.value);
+      const ogrenci = normalizeSlug($("newOgrenciNo")?.value);
 
-    $("createUserForm").addEventListener("submit", async (e) => {
-      e.preventDefault(); hideAlert($("userFormMsg"));
-      const role = $("newRole").value, username = $("newUsername").value.trim(), password = $("newPass").value.trim() || "123456";
-      const il = $("newIl").value.trim() || "Rize", ilce = $("newIlce").disabled ? null : ($("newIlce").value.trim() || null);
-      const kurum = $("newKurum").disabled ? null : ($("newKurum").value.trim() || null), ogrenci = $("newOgrenciNo").disabled ? null : ($("newOgrenciNo").value.trim() || null);
+      if ($("newIlce")) $("newIlce").disabled = role === "il" || role === "super";
+      if ($("newKurum")) $("newKurum").disabled = role === "il" || role === "ilce" || role === "super";
+      if ($("newOgrenciNo")) $("newOgrenciNo").disabled = role !== "ogrenci";
+
+      let u = "";
+      if (role === "super") u = "superadmin";
+      else if (role === "il") u = il;
+      else if (role === "ilce") u = ilce;
+      else if (role === "okul") u = kurum;
+      else if (role === "ogrenci") u = kurum && ogrenci ? `${kurum}_${ogrenci}` : "";
+
+      if ($("newUsername")) $("newUsername").value = u;
+    }
+
+    ["newRole", "newIl", "newIlce", "newKurum", "newOgrenciNo"].forEach((id) => {
+      $(id)?.addEventListener("input", syncNewUserForm);
+      $(id)?.addEventListener("change", syncNewUserForm);
+    });
+    syncNewUserForm();
+
+    $("createUserForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      hideAlert($("userFormMsg"));
+      if (currentProfile?.role !== "super") return;
+
+      const role = $("newRole").value;
+      const username = $("newUsername").value.trim();
       const fullName = $("newFullName").value.trim() || username;
-      if (kurum) await supabase.from("institutions").upsert({ kurum_kodu: kurum, il, ilce: ilce || "Merkez", okul_adi: fullName }, { onConflict: "kurum_kodu", ignoreDuplicates: true });
-      const { error } = await supabase.from("profiles").insert({ role, username, full_name: fullName, password, il, ilce, kurum_kodu: kurum, ogrenci_no: ogrenci, is_active: true });
-      if (error) { showAlert($("userFormMsg"), error.message); return; }
-      $("newFullName").value = ""; $("newOgrenciNo").value = ""; $("newPass").value = "123456"; syncNewUserForm();
-      showAlert($("userFormMsg"), `Kullanıcı kaydedildi: ${username}`, "ok"); await loadProfiles();
+      const password = $("newPass").value.trim() || "123456";
+      const il = $("newIl").value.trim() || "Rize";
+      const ilce = $("newIlce").disabled ? null : ($("newIlce").value.trim() || null);
+      const kurumKodu = $("newKurum").disabled ? null : ($("newKurum").value.trim() || null);
+      const ogrenciNo = $("newOgrenciNo").disabled ? null : ($("newOgrenciNo").value.trim() || null);
+
+      if (!username) {
+        showAlert($("userFormMsg"), "Kullanıcı adı üretilemedi.");
+        return;
+      }
+      if (password.length < 6) {
+        showAlert($("userFormMsg"), "Şifre en az 6 karakter olmalıdır.");
+        return;
+      }
+
+      $("btnCreateUser").disabled = true;
+      try {
+        if (kurumKodu) {
+          const { error: instErr } = await supabase.from("institutions").upsert(
+            { kurum_kodu: kurumKodu, il, ilce: ilce || "Merkez", okul_adi: fullName },
+            { onConflict: "kurum_kodu", ignoreDuplicates: true }
+          );
+          if (instErr) {
+            showAlert($("userFormMsg"), "Kurum kaydı hatası: " + instErr.message);
+            return;
+          }
+        }
+
+        const { error } = await supabase.from("profiles").insert({
+          role,
+          username,
+          full_name: fullName,
+          password,
+          il,
+          ilce,
+          kurum_kodu: kurumKodu,
+          ogrenci_no: ogrenciNo,
+          is_active: true
+        });
+
+        if (error) {
+          showAlert($("userFormMsg"), "Supabase kayıt hatası: " + error.message);
+          return;
+        }
+
+        $("newFullName").value = "";
+        $("newOgrenciNo").value = "";
+        $("newPass").value = "123456";
+        syncNewUserForm();
+        showAlert($("userFormMsg"), `Kullanıcı kaydedildi: ${username}`, true);
+        await loadProfiles();
+      } finally {
+        $("btnCreateUser").disabled = false;
+      }
     });
 
     async function loadProfiles() {
       if (!currentProfile) return;
-      const isSuper = currentProfile.role === "super", isOkul = currentProfile.role === "okul";
-      if (!isSuper && !isOkul) { allProfiles = []; return; }
+      const isSuper = currentProfile.role === "super";
+      const isOkul = currentProfile.role === "okul";
+      if (!isSuper && !isOkul) return;
+
       let q = supabase.from("profiles").select("*").order("created_at", { ascending: false });
-      if (isOkul) q = q.eq("role", "ogrenci").eq("kurum_kodu", String(currentProfile.kurum_kodu || ""));
+      if (isOkul) {
+        q = q.eq("role", "ogrenci").eq("kurum_kodu", String(currentProfile.kurum_kodu || ""));
+      }
+
       const { data, error } = await q;
-      if (error) { showAlert(isSuper ? $("userFormMsg") : $("schoolActionMsg"), "Kullanıcılar yüklenemedi: " + error.message); allProfiles = []; $("navUsersCount").textContent = "0"; renderProfiles(); return; }
-      allProfiles = data || []; $("navUsersCount").textContent = String(allProfiles.length); renderProfiles();
+      if (error) {
+        const msgBox = isSuper ? $("userFormMsg") : $("schoolActionMsg");
+        showAlert(msgBox, "Supabase okuma hatası (profiles): " + error.message);
+        allProfiles = [];
+        renderProfiles();
+        return;
+      }
+
+      allProfiles = Array.isArray(data) ? data : [];
+      renderProfiles();
     }
 
     function renderProfiles() {
-      const isSuper = currentProfile.role === "super", f = isSuper ? $("roleFilter").value : "all";
-      const rows = f === "all" ? allProfiles : allProfiles.filter((p) => p.role === f);
-      $("profileCount").textContent = `${rows.length} kayıt`;
-      $("profilesBody").innerHTML = rows.map((p) => `<tr><td><strong>${escapeHtml(p.full_name || "-")}</strong></td><td><code>${escapeHtml(p.username)}</code></td><td><span class="badge badge-role">${escapeHtml(p.role)}</span></td><td>${escapeHtml([p.il, p.ilce].filter(Boolean).join(" / ") || "-")}</td><td>${escapeHtml(p.kurum_kodu || "-")}</td><td>${escapeHtml(p.ogrenci_no || "-")}</td><td><span class="badge ${p.is_active ? "badge-ok" : "badge-off"}">${p.is_active ? "Aktif" : "Pasif"}</span></td><td><div class="actions"><button class="btn-ghost btn-sm" data-edit="${p.id}">Düzenle</button>${isSuper ? `<button class="btn-danger btn-sm" data-del="${p.id}">Sil</button>` : ""}</div></td></tr>`).join("") || `<tr><td colspan="8" style="text-align:center;color:var(--muted);">Kayıt bulunamadı.</td></tr>`;
-      $("profilesBody").querySelectorAll("[data-edit]").forEach((b) => b.addEventListener("click", () => openEditModal(b.dataset.edit)));
-      $("profilesBody").querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", async () => {
-        const { error } = await supabase.from("profiles").delete().eq("id", b.dataset.del);
-        if (error) { showAlert($("userFormMsg"), "Silme hatası: " + error.message); return; }
-        showAlert($("userFormMsg"), "Kullanıcı silindi.", "ok"); await loadProfiles();
-      }));
+      const tbody = $("profilesBody");
+      if (!tbody || !currentProfile) return;
+
+      const isOkul = currentProfile.role === "okul";
+      const baseRows = isOkul
+        ? allProfiles.filter((p) => p.role === "ogrenci" && p.kurum_kodu === currentProfile.kurum_kodu)
+        : allProfiles;
+
+      const filter = !isOkul && $("roleFilter") ? $("roleFilter").value : "all";
+      const rows = filter === "all" ? baseRows : baseRows.filter((p) => p.role === filter);
+
+      if ($("profileCount")) $("profileCount").textContent = `${rows.length} kayıt`;
+      if ($("sidebarUsersCount")) $("sidebarUsersCount").textContent = String(baseRows.length);
+
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-6 px-3.5 text-center text-xs" style="color: var(--muted);">Kayıt bulunamadı.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map((p) => {
+        const loc = [p.il, p.ilce].filter(Boolean).join(" / ") || "-";
+        const deleteBtnHtml = isOkul
+          ? ""
+          : `<button type="button" data-del="${escapeHtml(p.id)}" class="rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-1 text-xs font-semibold text-rose-400 hover:bg-rose-500/20 transition cursor-pointer">Sil</button>`;
+        return `
+          <tr class="hover:bg-sky-500/5 transition">
+            <td class="py-2 px-3.5 font-medium">${escapeHtml(p.full_name || "-")}</td>
+            <td class="py-2 px-3.5 font-mono text-xs">${escapeHtml(p.username || "-")}</td>
+            <td class="py-2 px-3.5"><span class="rounded-full bg-sky-500/15 px-2.5 py-0.5 text-xs font-semibold text-sky-400 uppercase">${escapeHtml(p.role)}</span></td>
+            <td class="py-2 px-3.5">${escapeHtml(loc)}</td>
+            <td class="py-2 px-3.5 font-mono text-xs">${escapeHtml(p.kurum_kodu || "-")}</td>
+            <td class="py-2 px-3.5 font-mono text-xs">${escapeHtml(p.ogrenci_no || "-")}</td>
+            <td class="py-2 px-3.5"><span class="rounded-full px-2 py-0.5 text-xs ${p.is_active ? "bg-emerald-500/15 text-emerald-400" : "bg-rose-500/15 text-rose-400"}">${p.is_active ? "Aktif" : "Pasif"}</span></td>
+            <td class="py-2 px-3.5 text-right whitespace-nowrap space-x-1.5">
+              <button type="button" data-edit="${escapeHtml(p.id)}" class="rounded-lg border border-sky-500/40 bg-sky-500/10 px-2.5 py-1 text-xs font-semibold text-sky-400 hover:bg-sky-500/20 transition cursor-pointer">Düzenle</button>
+              ${deleteBtnHtml}
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      tbody.querySelectorAll("[data-edit]").forEach((btn) => btn.addEventListener("click", () => openEditModal(btn.dataset.edit)));
+      if (!isOkul) {
+        tbody.querySelectorAll("[data-del]").forEach((btn) => btn.addEventListener("click", () => openDeleteModal(btn.dataset.del)));
+      }
     }
-    $("roleFilter").addEventListener("change", renderProfiles); $("btnRefreshProfiles").addEventListener("click", loadProfiles);
+
+    $("roleFilter")?.addEventListener("change", renderProfiles);
+    $("btnRefreshProfiles")?.addEventListener("click", loadProfiles);
 
     function openEditModal(id) {
-      const p = allProfiles.find((x) => x.id === id); if (!p) return; editingId = id;
-      const isSuper = currentProfile.role === "super"; hideAlert($("editMsg"));
-      $("editMeta").textContent = `${p.username} · ${p.id}`; $("editFullName").value = p.full_name || ""; $("editRole").value = p.role;
-      $("editIl").value = p.il || ""; $("editIlce").value = p.ilce || ""; $("editKurum").value = p.kurum_kodu || ""; $("editOgrenciNo").value = p.ogrenci_no || "";
-      $("editIsActive").value = p.is_active ? "true" : "false"; $("editNewPass").value = "";
-      ["editRole","editIl","editIlce","editKurum","editOgrenciNo","editIsActive"].forEach((k) => $(k).disabled = !isSuper);
-      $("editModal").classList.remove("hidden");
+      const p = allProfiles.find((x) => x.id === id);
+      if (!p) return;
+      const isOkul = currentProfile?.role === "okul";
+      editingId = id;
+      hideAlert($("editMsg"));
+      $("editMeta").textContent = `kullanıcı: ${p.username} · id: ${p.id}`;
+      $("editFullName").value = p.full_name || "";
+      $("editRole").value = p.role;
+      $("editIl").value = p.il || "";
+      $("editIlce").value = p.ilce || "";
+      $("editKurum").value = p.kurum_kodu || "";
+      $("editOgrenciNo").value = p.ogrenci_no || "";
+      $("editIsActive").value = p.is_active ? "true" : "false";
+      $("editNewPass").value = "";
+
+      ["editRole", "editIl", "editIlce", "editKurum", "editOgrenciNo", "editIsActive"].forEach((fieldId) => {
+        const el = $(fieldId);
+        if (el) el.disabled = isOkul;
+      });
+
+      $("editModal")?.classList.remove("hidden");
     }
-    $("btnCloseEdit").addEventListener("click", () => $("editModal").classList.add("hidden"));
-    $("btnCancelEdit").addEventListener("click", () => $("editModal").classList.add("hidden"));
-    $("btnSaveEdit").addEventListener("click", async () => {
+
+    function closeEditModal() {
+      editingId = null;
+      $("editModal")?.classList.add("hidden");
+    }
+    $("btnCloseEdit")?.addEventListener("click", closeEditModal);
+    $("btnCancelEdit")?.addEventListener("click", closeEditModal);
+
+    $("btnSaveEdit")?.addEventListener("click", async () => {
       if (!editingId) return;
-      const isSuper = currentProfile.role === "super", pass = $("editNewPass").value.trim();
-      if (pass.length > 0 && pass.length < 6) { showAlert($("editMsg"), "Şifre en az 6 karakter olmalıdır."); return; }
-      const patch = isSuper ? { full_name: $("editFullName").value.trim() || null, role: $("editRole").value, il: $("editIl").value.trim() || null, ilce: $("editIlce").value.trim() || null, kurum_kodu: $("editKurum").value.trim() || null, ogrenci_no: $("editOgrenciNo").value.trim() || null, is_active: $("editIsActive").value === "true" } : { full_name: $("editFullName").value.trim() || null };
+      hideAlert($("editMsg"));
+
+      const isOkul = currentProfile?.role === "okul";
+      const pass = $("editNewPass").value.trim();
+      if (pass.length > 0 && pass.length < 6) {
+        showAlert($("editMsg"), "Şifre en az 6 karakter olmalıdır.");
+        return;
+      }
+
+      const patch = isOkul
+        ? { full_name: $("editFullName").value.trim() || null }
+        : {
+            full_name: $("editFullName").value.trim() || null,
+            role: $("editRole").value,
+            il: $("editIl").value.trim() || null,
+            ilce: $("editIlce").value.trim() || null,
+            kurum_kodu: $("editKurum").value.trim() || null,
+            ogrenci_no: $("editOgrenciNo").value.trim() || null,
+            is_active: $("editIsActive").value === "true"
+          };
       if (pass.length >= 6) patch.password = pass;
-      let q = supabase.from("profiles").update(patch).eq("id", editingId);
-      if (!isSuper) q = q.eq("role", "ogrenci").eq("kurum_kodu", currentProfile.kurum_kodu || "");
-      const { error } = await q;
-      if (error) { showAlert($("editMsg"), error.message); return; }
-      $("editModal").classList.add("hidden"); showAlert(isSuper ? $("userFormMsg") : $("schoolActionMsg"), "Güncellendi.", "ok"); await loadProfiles();
+
+      $("btnSaveEdit").disabled = true;
+      try {
+        let q = supabase.from("profiles").update(patch).eq("id", editingId);
+        if (isOkul) q = q.eq("role", "ogrenci").eq("kurum_kodu", currentProfile.kurum_kodu || "");
+        const { error } = await q;
+        if (error) {
+          showAlert($("editMsg"), "Supabase güncelleme hatası: " + error.message);
+          return;
+        }
+        closeEditModal();
+        showAlert(isOkul ? $("schoolActionMsg") : $("userFormMsg"), "Profil güncellendi.", true);
+        await loadProfiles();
+      } finally {
+        $("btnSaveEdit").disabled = false;
+      }
     });
 
-    const saved = sessionStorage.getItem(SESSION_KEY);
-    if (saved) { try { const p = JSON.parse(saved); if (p?.is_active) { currentProfile = p; enterApp(); } } catch {} }
+    function openDeleteModal(id) {
+      if (currentProfile?.role !== "super") return;
+      const p = allProfiles.find((x) => x.id === id);
+      if (!p) return;
+      deletingId = id;
+      if ($("deleteMeta")) $("deleteMeta").textContent = `${p.username} (${p.role})`;
+      $("deleteModal")?.classList.remove("hidden");
+    }
+
+    function closeDeleteModal() {
+      deletingId = null;
+      $("deleteModal")?.classList.add("hidden");
+    }
+    $("btnCancelDelete")?.addEventListener("click", closeDeleteModal);
+
+    $("btnConfirmDelete")?.addEventListener("click", async () => {
+      if (!deletingId || currentProfile?.role !== "super") return;
+      const id = deletingId;
+
+      $("btnConfirmDelete").disabled = true;
+      try {
+        const { error } = await supabase.from("profiles").delete().eq("id", id);
+        if (error) {
+          closeDeleteModal();
+          showAlert($("userFormMsg"), "Supabase silme hatası: " + error.message);
+          return;
+        }
+        closeDeleteModal();
+        showAlert($("userFormMsg"), "Kullanıcı silindi.", true);
+        await loadProfiles();
+      } finally {
+        $("btnConfirmDelete").disabled = false;
+      }
+    });
+
+    // Oturum geri yükleme (sessionStorage)
+    const saved = loadSessionProfile();
+    if (saved?.is_active) {
+      currentProfile = saved;
+      await enterApp();
+    }
   </script>
 </body>
 </html>
