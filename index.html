@@ -1711,7 +1711,7 @@
         const { data: insertedExam, error } = await supabase
           .from("exams")
           .insert(payload)
-          .select("id, tur, sinav_turu, exam_type")
+          .select("id, tur, exam_type")
           .single();
         if (error) { showAlert($("examFormMsg"), "Supabase kayıt hatası: " + error.message); return; }
 
