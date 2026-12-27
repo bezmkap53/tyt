@@ -2055,26 +2055,57 @@
       }
 
       const existingSet = new Set((existingRows || []).map((r) => String(r.username)));
-      const toInsert = usernames
-        .filter((u) => !existingSet.has(u))
-        .map((u) => ({
-          id: (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function")
-            ? crypto.randomUUID()
-            : `stu_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`,
-          ...candidateMap.get(u)
-        }));
+      const missingUsernames = usernames.filter((u) => !existingSet.has(u));
+      if (!missingUsernames.length) return { created: 0, error: null };
 
-      if (!toInsert.length) return { created: 0, error: null };
+      // Önce veritabanında varsa RPC ile Auth + Profile oluşturmayı dene
+      let createdCount = 0;
+      const rpcFailures = [];
+      for (const u of missingUsernames) {
+        const rec = candidateMap.get(u);
+        const { error: rpcErr } = await supabase.rpc("create_student_profile", {
+          p_username: rec.username,
+          p_full_name: rec.full_name,
+          p_password: rec.password,
+          p_il: rec.il,
+          p_ilce: rec.ilce,
+          p_kurum_kodu: rec.kurum_kodu,
+          p_ogrenci_no: rec.ogrenci_no
+        });
+        if (!rpcErr) {
+          createdCount++;
+        } else {
+          rpcFailures.push({ u, rec, rpcErr });
+        }
+      }
+
+      if (!rpcFailures.length) {
+        return { created: createdCount, error: null };
+      }
+
+      const toInsert = rpcFailures.map(({ rec }) => ({
+        id: (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function")
+          ? crypto.randomUUID()
+          : `stu_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`,
+        ...rec
+      }));
 
       const { error: insErr } = await supabase
         .from("profiles")
         .insert(toInsert);
 
       if (insErr) {
-        return { created: 0, error: insErr.message };
+        const isAuthFk = String(insErr.message || "").includes("profiles_id_fkey");
+        if (isAuthFk) {
+          return {
+            created: createdCount,
+            error: "profiles_id_fkey kısıtı nedeniyle tarayıcıdan doğrudan öğrenci profili eklenemedi (Supabase SQL'de auth.users bağlantılı RPC/trigger gerekli)."
+          };
+        }
+        return { created: createdCount, error: insErr.message };
       }
 
-      return { created: toInsert.length, error: null };
+      return { created: createdCount + toInsert.length, error: null };
     }
 
     async function loadResults() {
