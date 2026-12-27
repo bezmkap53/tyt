@@ -232,8 +232,9 @@
             </select>
           </div>
           <div>
-            <label for="newUsername" class="block text-xs mb-1" style="color: var(--muted);">Kullanıcı Adı</label>
-            <input id="newUsername" type="text" placeholder="ör: 965412_1042" class="field w-full rounded-xl px-3.5 py-2.5 text-sm" />
+            <label for="newUsername" class="block text-xs mb-1" style="color: var(--muted);">Kullanıcı Adı (Otomatik)</label>
+            <input id="newUsername" type="text" readonly tabindex="-1" placeholder="Otomatik oluşturulur"
+              class="field w-full rounded-xl border-dashed px-3.5 py-2.5 text-sm font-mono opacity-85 cursor-not-allowed select-all" />
           </div>
           <div>
             <label for="newFullName" class="block text-xs mb-1" style="color: var(--muted);">Ad Soyad / Kurum Adı</label>
@@ -246,11 +247,11 @@
         </div>
 
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div>
+          <div id="ilFieldWrap">
             <label for="newIl" class="block text-xs mb-1" style="color: var(--muted);">İl</label>
             <input id="newIl" type="text" value="Rize" placeholder="İl" class="field w-full rounded-xl px-3.5 py-2.5 text-sm" />
           </div>
-          <div>
+          <div id="ilceFieldWrap">
             <label for="newIlce" class="block text-xs mb-1" style="color: var(--muted);">İlçe</label>
             <input id="newIlce" type="text" value="Merkez" placeholder="İlçe" class="field w-full rounded-xl px-3.5 py-2.5 text-sm" />
           </div>
@@ -429,6 +430,43 @@
       return clean.includes("@") ? clean : `${clean}@kurum.local`;
     };
 
+    const normalizeTurkishSlug = (v) =>
+      String(v ?? "")
+        .trim()
+        .toLocaleLowerCase("tr-TR")
+        .replace(/ç/g, "c")
+        .replace(/ğ/g, "g")
+        .replace(/ı/g, "i")
+        .replace(/ö/g, "o")
+        .replace(/ş/g, "s")
+        .replace(/ü/g, "u")
+        .replace(/\s+/g, "")
+        .replace(/[^a-z0-9_-]/g, "");
+
+    function computeAutoUsername() {
+      const role = $("newRole").value;
+      const il = $("newIl").value.trim();
+      const ilce = $("newIlce").value.trim();
+      const kurumKodu = $("newKurumKodu").value.trim();
+      const ogrenciNo = $("newOgrenciNo").value.trim();
+
+      let username = "";
+      if (role === "super") {
+        username = "superadmin";
+      } else if (role === "il") {
+        username = normalizeTurkishSlug(il);
+      } else if (role === "ilce") {
+        username = normalizeTurkishSlug(ilce);
+      } else if (role === "okul") {
+        username = kurumKodu;
+      } else if (role === "ogrenci") {
+        username = kurumKodu && ogrenciNo ? `${kurumKodu}_${ogrenciNo}` : "";
+      }
+
+      $("newUsername").value = username;
+      return username;
+    }
+
     function showBanner(message, type = "info") {
       const el = $("globalBanner");
       if (!message) {
@@ -453,15 +491,26 @@
 
     function syncNewRoleFields() {
       const role = $("newRole").value;
-      const isStudent = role === "ogrenci";
+      const needsIl = role === "il" || role === "ilce" || role === "okul" || role === "ogrenci";
+      const needsIlce = role === "ilce" || role === "okul" || role === "ogrenci";
       const needsKurum = role === "okul" || role === "ogrenci";
+      const isStudent = role === "ogrenci";
+
+      $("ilFieldWrap").classList.toggle("opacity-50", !needsIl);
+      $("newIl").disabled = !needsIl;
+
+      $("ilceFieldWrap").classList.toggle("opacity-50", !needsIlce);
+      $("newIlce").disabled = !needsIlce;
+
+      $("kurumFieldWrap").classList.toggle("opacity-50", !needsKurum);
+      $("newKurumKodu").disabled = !needsKurum;
+      if (!needsKurum) $("newKurumKodu").value = "";
 
       $("ogrenciNoFieldWrap").classList.toggle("opacity-50", !isStudent);
       $("newOgrenciNo").disabled = !isStudent;
       if (!isStudent) $("newOgrenciNo").value = "";
 
-      $("kurumFieldWrap").classList.toggle("opacity-50", !needsKurum);
-      $("newKurumKodu").disabled = !needsKurum;
+      computeAutoUsername();
     }
 
     function renderScopeCard() {
@@ -683,19 +732,38 @@
     });
 
     $("newRole").addEventListener("change", syncNewRoleFields);
+    ["newIl", "newIlce", "newKurumKodu", "newOgrenciNo"].forEach((id) => {
+      $(id).addEventListener("input", computeAutoUsername);
+    });
 
     $("btnGenerateSql").addEventListener("click", () => {
       const role = $("newRole").value;
-      const ogrenciNo = role === "ogrenci" ? $("newOgrenciNo").value.trim() : "";
+      const il = $("newIl").value.trim();
+      const ilce = $("newIlce").value.trim();
       const kurumKodu = (role === "okul" || role === "ogrenci") ? $("newKurumKodu").value.trim() : "";
-      const rawUser = $("newUsername").value.trim() || (role === "ogrenci" && kurumKodu && ogrenciNo ? `${kurumKodu}_${ogrenciNo}` : "");
+      const ogrenciNo = role === "ogrenci" ? $("newOgrenciNo").value.trim() : "";
+      const rawUser = computeAutoUsername();
       const fullName = $("newFullName").value.trim() || rawUser;
       const password = $("newPassword").value.trim() || "123456";
-      const il = $("newIl").value.trim() || "Rize";
-      const ilce = $("newIlce").value.trim();
 
+      if (role === "il" && !il) {
+        $("adminMsg").textContent = "il rolü için İl alanı zorunludur.";
+        return;
+      }
+      if (role === "ilce" && !ilce) {
+        $("adminMsg").textContent = "ilce rolü için İlçe alanı zorunludur.";
+        return;
+      }
+      if (role === "okul" && !kurumKodu) {
+        $("adminMsg").textContent = "okul rolü için Kurum Kodu alanı zorunludur.";
+        return;
+      }
+      if (role === "ogrenci" && (!kurumKodu || !ogrenciNo)) {
+        $("adminMsg").textContent = "ogrenci rolü için Kurum Kodu ve Öğrenci No alanları zorunludur.";
+        return;
+      }
       if (!rawUser) {
-        $("adminMsg").textContent = "Kullanıcı Adı (veya öğrenci için Kurum Kodu + Öğrenci No) zorunludur.";
+        $("adminMsg").textContent = "Kullanıcı adı otomatik oluşturulamadı. Lütfen gerekli alanları doldurun.";
         return;
       }
 
@@ -723,8 +791,8 @@ select
   '${escapeSql(role)}',
   '${escapeSql(rawUser)}',
   '${escapeSql(fullName)}',
-  '${escapeSql(il)}',
-  ${ilce ? `'${escapeSql(ilce)}'` : "null"},
+  ${il ? `'${escapeSql(il)}'` : "null"},
+  ${ilce && role !== "il" && role !== "super" ? `'${escapeSql(ilce)}'` : "null"},
   ${kurumKodu ? `'${escapeSql(kurumKodu)}'` : "null"},
   ${ogrenciNo ? `'${escapeSql(ogrenciNo)}'` : "null"},
   true
@@ -732,7 +800,7 @@ from new_user;`;
 
       $("sqlOutput").value = sql;
       $("sqlOutputWrap").classList.remove("hidden");
-      $("adminMsg").textContent = `SQL hazır (${role} · şifre: ${password}). Supabase SQL Editor'de çalıştırdıktan sonra Yenile'ye basın.`;
+      $("adminMsg").textContent = `SQL hazır (${role} · kullanıcı: ${rawUser} · şifre: ${password}). Supabase SQL Editor'de çalıştırdıktan sonra Yenile'ye basın.`;
     });
 
     $("btnCopySql").addEventListener("click", () => {
