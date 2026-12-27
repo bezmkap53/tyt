@@ -1644,13 +1644,35 @@
         tbody.querySelectorAll("[data-ex-del]").forEach((btn) => {
           btn.addEventListener("click", async () => {
             const id = btn.dataset.exDel;
+            const targetExam = exams.find((x) => String(x.id) === String(id));
+            const examName = targetExam ? (targetExam.sinav_adi || targetExam.name || "Seçili sınav") : "Seçili sınav";
+            if (!confirm(`"${examName}" sınavı ile bu sınava ait tüm öğrenci sonuçları ve cevap anahtarı silinecek. Emin misiniz?`)) {
+              return;
+            }
             hideAlert($("examFormMsg"));
+
+            const delPromises = [
+              supabase.from("tyt_results").delete().eq("exam_id", String(id)),
+              supabase.from("ayt_results").delete().eq("exam_id", String(id)),
+              supabase.from("exam_answer_keys").delete().eq("exam_id", String(id))
+            ];
+            const [tytRes, aytRes, keyRes] = await Promise.all(delPromises);
+            const subErrors = [];
+            if (tytRes.error) subErrors.push("tyt_results: " + tytRes.error.message);
+            if (aytRes.error) subErrors.push("ayt_results: " + aytRes.error.message);
+            if (keyRes.error) subErrors.push("exam_answer_keys: " + keyRes.error.message);
+            if (subErrors.length) {
+              showAlert($("examFormMsg"), "İlişkili kayıt silme hatası: " + subErrors.join(" | "));
+              return;
+            }
 
             const { error } = await supabase.from("exams").delete().eq("id", id);
             if (error) { showAlert($("examFormMsg"), "Supabase silme hatası: " + error.message); return; }
 
-            showAlert($("examFormMsg"), "Sınav silindi.", true);
+            showAlert($("examFormMsg"), "Sınav, bu sınava ait öğrenci sonuçları ve cevap anahtarı silindi.", true);
             await loadExams();
+            await loadResults();
+            await loadAnalysis();
           });
         });
       }
