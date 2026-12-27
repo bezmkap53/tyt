@@ -696,39 +696,106 @@
     const SUPABASE_URL = "https://ahiwvrqmwrcgxmavksys.supabase.co";
     const SUPABASE_KEY = "sb_publishable_ZkE4mxQMrbtnf6bvqoDqzQ_-LnuHbiA";
     const SESSION_KEY = "portal_profile_session";
+    const YEARS_FALLBACK_KEY = "portal_academic_years_fallback";
 
     const $ = (id) => document.getElementById(id);
+    // --- EĞİTİM ÖĞRETİM YILI (SQL KOPYA YOK, DOĞRUDAN KAYIT + LOCALSTORAGE YEDEĞİ) ---
+    function readFallbackYears() {
+      try {
+        const raw = localStorage.getItem(YEARS_FALLBACK_KEY);
+        const parsed = raw ? JSON.parse(raw) : null;
+        return Array.isArray(parsed) ? parsed : null;
+      } catch {
+        return null;
+      }
+    }
 
-    // Yerel bellek (in-memory) yedek verileri — Supabase erişilemezse veya hata verirse devreye girer
-    let memoryProfiles = [
-      { id: "5d0c32c7-c855-4527-b7ab-2780b89d4564", role: "super", username: "superadmin", full_name: "Sistem Yöneticisi", password: "123456", il: "Rize", ilce: null, kurum_kodu: null, ogrenci_no: null, is_active: true },
-      { id: "397bb564-6ece-4ccc-a1ae-dc03ca593611", role: "il", username: "rize", full_name: "Rize İl MEM", password: "123456", il: "Rize", ilce: null, kurum_kodu: null, ogrenci_no: null, is_active: true },
-      { id: "d2c9a34f-2129-474d-a62e-cf8a01b2c3d4", role: "ilce", username: "merkez", full_name: "Merkez İlçe MEM", password: "123456", il: "Rize", ilce: "Merkez", kurum_kodu: null, ogrenci_no: null, is_active: true },
-      { id: "4f8bdd0c-2638-4668-bd5c-e8a1b2c3d4e5", role: "ilce", username: "ardesen", full_name: "Ardeşen İlçe MEM", password: "123456", il: "Rize", ilce: "Ardeşen", kurum_kodu: null, ogrenci_no: null, is_active: true },
-      { id: "6bc4b435-03e4-4ba9-8839-8c1a2b3c4d5e", role: "okul", username: "123456", full_name: "Rize Merkez Anadolu Lisesi", password: "123456", il: "Rize", ilce: "Merkez", kurum_kodu: "123456", ogrenci_no: null, is_active: true },
-      { id: "ea4390c5-584e-4717-9543-55a1b2c3d4e5", role: "okul", username: "456789", full_name: "Ardeşen Fen Lisesi", password: "123456", il: "Rize", ilce: "Ardeşen", kurum_kodu: "456789", ogrenci_no: null, is_active: true },
-      { id: "30fa7b2b-dc31-45df-b967-9ce1a2b3c4d5", role: "ogrenci", username: "123456_123", full_name: "Ahmet Yılmaz", password: "123456", il: "Rize", ilce: "Merkez", kurum_kodu: "123456", ogrenci_no: "123", is_active: true },
-      { id: "f138cee8-9b4d-46bb-b517-4141a2b3c4d5", role: "ogrenci", username: "456789_123", full_name: "Elif Demir", password: "123456", il: "Rize", ilce: "Ardeşen", kurum_kodu: "456789", ogrenci_no: "123", is_active: true }
-    ];
+    function writeFallbackYears(rows) {
+      try {
+        localStorage.setItem(YEARS_FALLBACK_KEY, JSON.stringify(rows));
+      } catch {}
+    }
 
-    let memoryYears = [
-      { id: "yr-2025-2026", name: "2025-2026", is_active: false },
-      { id: "yr-2026-2027", name: "2026-2027", is_active: true }
-    ];
+    function syncYearsStore(rows) {
+      memoryYears = rows.map((y) => ({ ...y }));
+      academicYears = [...memoryYears].sort((a, b) => String(b.name).localeCompare(String(a.name)));
+      writeFallbackYears(memoryYears);
+    }
 
-    let memoryExams = [
-      { id: "ex-tyt-1", academic_year_id: "yr-2026-2027", exam_type: "TYT", exam_date: "2026-11-15", name: "TYT Deneme 1" },
-      { id: "ex-ayt-1", academic_year_id: "yr-2026-2027", exam_type: "AYT", exam_date: "2026-12-10", name: "AYT Deneme 1" }
-    ];
+    async function loadAcademicYears() {
+      const cached = readFallbackYears();
+      if (cached && cached.length) {
+        memoryYears = cached;
+      }
 
-    let supabase = null;
-    let usingMemoryFallback = false;
+      if (supabase && !usingMemoryFallback) {
+        try {
+          const { data, error } = await supabase.from("academic_years").select("*").order("name", { ascending: false });
+          if (!error && Array.isArray(data)) {
+            if (data.length > 0) {
+              syncYearsStore(data);
+            } else if (cached && cached.length > 0) {
+              academicYears = [...cached].sort((a, b) => String(b.name).localeCompare(String(a.name)));
+            } else {
+              academicYears = [];
+            }
+            renderAcademicYears();
+            return;
+          }
+          usingMemoryFallback = true;
+        } catch {
+          usingMemoryFallback = true;
+        }
+      }
+      academicYears = [...memoryYears].sort((a, b) => String(b.name).localeCompare(String(a.name)));
+      syncConnectionBadges();
+      renderAcademicYears();
+    }
 
-    try {
-      supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
-    } catch (err) {
-      console.warn("Supabase istemcisi başlatılamadı, bellek içi yedek aktif:", err);
-      usingMemoryFallback = true;
+    async function saveAcademicYearDirect(name, isActive) {
+      const cleanName = String(name || "").trim();
+      if (!cleanName) return { ok: false, message: "Dönem adı boş olamaz." };
+
+      const applyLocalFallbackYear = (via) => {
+        const base = isActive ? memoryYears.map((y) => ({ ...y, is_active: false })) : [...memoryYears];
+        const idx = base.findIndex((y) => y.name.toLowerCase() === cleanName.toLowerCase());
+        if (idx >= 0) {
+          base[idx] = { ...base[idx], name: cleanName, is_active: isActive };
+        } else {
+          base.push({ id: generateId(), name: cleanName, is_active: isActive || base.length === 0 });
+        }
+        syncYearsStore(base);
+        return { ok: true, via };
+      };
+
+      if (supabase && !usingMemoryFallback) {
+        try {
+          const { error: rpcErr } = await supabase.rpc("upsert_academic_year", {
+            p_name: cleanName,
+            p_is_active: isActive
+          });
+          if (!rpcErr) {
+            return applyLocalFallbackYear("rpc");
+          }
+
+          if (isActive) {
+            await supabase.from("academic_years").update({ is_active: false }).eq("is_active", true);
+          }
+          const { error: upsErr } = await supabase
+            .from("academic_years")
+            .upsert({ name: cleanName, is_active: isActive }, { onConflict: "name" });
+
+          if (!upsErr) {
+            return applyLocalFallbackYear("upsert");
+          }
+          usingMemoryFallback = true;
+        } catch {
+          usingMemoryFallback = true;
+        }
+      }
+
+      syncConnectionBadges();
+      return applyLocalFallbackYear("memory");
     }
 
     let currentProfile = null;
@@ -1184,7 +1251,7 @@
             }
 
             memoryYears = memoryYears.map((y) => ({ ...y, is_active: y.id === id }));
-            academicYears = [...memoryYears];
+            syncYearsStore(memoryYears);
             syncConnectionBadges();
             renderAcademicYears();
             showAlert($("yearFormMsg"), `"${target.name}" aktif yapıldı (bellek içi).`, true);
@@ -1202,6 +1269,7 @@
             if (supabase && !usingMemoryFallback) {
               try {
                 await supabase.from("academic_years").delete().eq("id", target.id);
+                syncYearsStore(memoryYears.filter((y) => y.id !== target.id));
                 await loadAcademicYears();
                 await loadExams();
                 showAlert($("yearFormMsg"), `"${target.name}" silindi.`, true);
@@ -1212,7 +1280,7 @@
             }
 
             memoryYears = memoryYears.filter((y) => y.id !== target.id);
-            academicYears = [...memoryYears];
+            syncYearsStore(memoryYears);
             syncConnectionBadges();
             renderAcademicYears();
             showAlert($("yearFormMsg"), `"${target.name}" silindi (bellek içi).`, true);
