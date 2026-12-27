@@ -120,8 +120,33 @@
 
         <form id="loginForm" class="space-y-3">
           <div>
-            <label for="loginUsername" class="block text-xs mb-1" style="color: var(--muted);">Kullanıcı Adı / Kurum Kodu</label>
-            <input id="loginUsername" type="text" autocomplete="username" value="superadmin" placeholder="ör: superadmin, rize, merkez, 965412" class="field w-full rounded-xl px-3.5 py-2.5 text-sm" required />
+            <label for="loginRole" class="block text-xs mb-1" style="color: var(--muted);">Rol</label>
+            <select id="loginRole" class="field w-full rounded-xl px-3.5 py-2.5 text-sm">
+              <option value="super" selected>super (Sistem Yöneticisi)</option>
+              <option value="il">il (İl MEM)</option>
+              <option value="ilce">ilce (İlçe MEM)</option>
+              <option value="okul">okul (Kurum)</option>
+              <option value="ogrenci">ogrenci (Öğrenci)</option>
+            </select>
+          </div>
+          <div id="loginUsernameWrap">
+            <label id="loginUsernameLabel" for="loginUsername" class="block text-xs mb-1" style="color: var(--muted);">Kullanıcı Adı</label>
+            <input id="loginUsername" type="text" autocomplete="username" value="superadmin" placeholder="superadmin" class="field w-full rounded-xl px-3.5 py-2.5 text-sm" />
+          </div>
+          <div id="loginStudentWrap" class="hidden space-y-1.5">
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label for="loginKurumKodu" class="block text-xs mb-1" style="color: var(--muted);">Kurum Kodu</label>
+                <input id="loginKurumKodu" type="text" inputmode="numeric" placeholder="örn: 965412" class="field w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
+              </div>
+              <div>
+                <label for="loginOgrenciNo" class="block text-xs mb-1" style="color: var(--muted);">Öğrenci No</label>
+                <input id="loginOgrenciNo" type="text" inputmode="numeric" placeholder="örn: 1042" class="field w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
+              </div>
+            </div>
+            <div id="loginStudentHint" class="text-[11px] font-mono px-1" style="color: var(--muted);">
+              Giriş yapılacak kullanıcı: <span class="text-sky-400">-</span>
+            </div>
           </div>
           <div>
             <label for="loginPassword" class="block text-xs mb-1" style="color: var(--muted);">Şifre</label>
@@ -136,11 +161,11 @@
         <div class="subpanel rounded-xl p-3 space-y-2">
           <div class="text-[11px] font-medium" style="color: var(--muted);">Hızlı Rol Ön İzleme (Şifre: <span class="font-mono">123456</span>)</div>
           <div class="flex flex-wrap gap-1.5">
-            <button type="button" data-quick="superadmin" class="field rounded-lg px-2.5 py-1 text-[11px] font-mono hover:border-sky-400 transition cursor-pointer">superadmin</button>
-            <button type="button" data-quick="rize" class="field rounded-lg px-2.5 py-1 text-[11px] font-mono hover:border-sky-400 transition cursor-pointer">rize</button>
-            <button type="button" data-quick="merkez" class="field rounded-lg px-2.5 py-1 text-[11px] font-mono hover:border-sky-400 transition cursor-pointer">merkez</button>
-            <button type="button" data-quick="965412" class="field rounded-lg px-2.5 py-1 text-[11px] font-mono hover:border-sky-400 transition cursor-pointer">965412</button>
-            <button type="button" data-quick="965412_1042" class="field rounded-lg px-2.5 py-1 text-[11px] font-mono hover:border-sky-400 transition cursor-pointer">965412_1042</button>
+            <button type="button" data-quick="superadmin" data-role="super" class="field rounded-lg px-2.5 py-1 text-[11px] font-mono hover:border-sky-400 transition cursor-pointer">superadmin</button>
+            <button type="button" data-quick="rize" data-role="il" class="field rounded-lg px-2.5 py-1 text-[11px] font-mono hover:border-sky-400 transition cursor-pointer">rize</button>
+            <button type="button" data-quick="merkez" data-role="ilce" class="field rounded-lg px-2.5 py-1 text-[11px] font-mono hover:border-sky-400 transition cursor-pointer">merkez</button>
+            <button type="button" data-quick="965412" data-role="okul" class="field rounded-lg px-2.5 py-1 text-[11px] font-mono hover:border-sky-400 transition cursor-pointer">965412</button>
+            <button type="button" data-quick="965412_1042" data-role="ogrenci" class="field rounded-lg px-2.5 py-1 text-[11px] font-mono hover:border-sky-400 transition cursor-pointer">965412_1042</button>
           </div>
         </div>
 
@@ -815,10 +840,72 @@
       btn.addEventListener("click", () => switchTab(btn.dataset.tab));
     });
 
+    const LOGIN_ROLE_META = {
+      super: { label: "Kullanıcı Adı", placeholder: "superadmin" },
+      il: { label: "İl Adı", placeholder: "İl adı (örn: rize)" },
+      ilce: { label: "İlçe Adı", placeholder: "İlçe adı (örn: merkez)" },
+      okul: { label: "Kurum Kodu", placeholder: "Kurum kodu (örn: 965412)" },
+      ogrenci: { label: "KurumKodu_ÖğrenciNo", placeholder: "KurumKodu_ÖğrenciNo (örn: 965412_1042)" }
+    };
+
+    function syncLoginRoleUI() {
+      const role = $("loginRole").value;
+      const meta = LOGIN_ROLE_META[role] || LOGIN_ROLE_META.super;
+      $("loginUsernameLabel").textContent = meta.label;
+      $("loginUsername").placeholder = meta.placeholder;
+    }
+
+    $("loginRole").addEventListener("change", syncLoginRoleUI);
+
     // Hızlı rol doldurma
+    function updateStudentLoginHint() {
+      const kurum = $("loginKurumKodu").value.trim();
+      const ogrNo = $("loginOgrenciNo").value.trim();
+      const combined = kurum && ogrNo ? `${kurum}_${ogrNo}`.toLowerCase() : "-";
+      $("loginStudentHint").innerHTML = `Giriş yapılacak kullanıcı: <span class="text-sky-400">${escapeHtml(combined)}</span>`;
+    }
+
+    function syncLoginRoleUI() {
+      const role = $("loginRole").value;
+      const isStudent = role === "ogrenci";
+
+      $("loginUsernameWrap").classList.toggle("hidden", isStudent);
+      $("loginStudentWrap").classList.toggle("hidden", !isStudent);
+
+      if (isStudent) {
+        updateStudentLoginHint();
+      } else {
+        const meta = {
+          super: { label: "Kullanıcı Adı", placeholder: "superadmin" },
+          il: { label: "İl Kullanıcı Adı", placeholder: "örn: rize" },
+          ilce: { label: "İlçe Kullanıcı Adı", placeholder: "örn: merkez" },
+          okul: { label: "Kurum Kodu", placeholder: "örn: 965412" }
+        }[role] || { label: "Kullanıcı Adı", placeholder: "Kullanıcı adı" };
+
+        $("loginUsernameLabel").textContent = meta.label;
+        $("loginUsername").placeholder = meta.placeholder;
+      }
+    }
+
+    $("loginRole").addEventListener("change", syncLoginRoleUI);
+    $("loginKurumKodu").addEventListener("input", updateStudentLoginHint);
+    $("loginOgrenciNo").addEventListener("input", updateStudentLoginHint);
+
     document.querySelectorAll("button[data-quick]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        $("loginUsername").value = btn.dataset.quick;
+        const role = btn.dataset.role || "super";
+        const quickVal = btn.dataset.quick || "";
+        $("loginRole").value = role;
+        syncLoginRoleUI();
+
+        if (role === "ogrenci") {
+          const [kurum = "", ogrNo = ""] = quickVal.split("_");
+          $("loginKurumKodu").value = kurum;
+          $("loginOgrenciNo").value = ogrNo;
+          updateStudentLoginHint();
+        } else {
+          $("loginUsername").value = quickVal;
+        }
         $("loginPassword").value = "123456";
       });
     });
@@ -826,14 +913,32 @@
     // Giriş işlemi
     $("loginForm").addEventListener("submit", (e) => {
       e.preventDefault();
-      const username = $("loginUsername").value.trim().toLowerCase();
+      const selectedRole = $("loginRole").value;
       const password = $("loginPassword").value;
-      const internalEmail = toInternalEmail(username); // Arka planda @kurum.com eşleştirmesi
+      let username = "";
 
-      if (!username || !password) {
-        showBanner("Lütfen kullanıcı adı ve şifre girin.", "error", "authBanner");
+      if (selectedRole === "ogrenci") {
+        const kurum = $("loginKurumKodu").value.trim();
+        const ogrNo = $("loginOgrenciNo").value.trim();
+        if (!kurum || !ogrNo) {
+          showBanner("Lütfen Kurum Kodu ve Öğrenci No alanlarını doldurun.", "error", "authBanner");
+          return;
+        }
+        username = `${kurum}_${ogrNo}`.toLowerCase();
+      } else {
+        username = $("loginUsername").value.trim().toLowerCase();
+        if (!username) {
+          showBanner("Lütfen kullanıcı adı girin.", "error", "authBanner");
+          return;
+        }
+      }
+
+      if (!password) {
+        showBanner("Lütfen şifre girin.", "error", "authBanner");
         return;
       }
+
+      const internalEmail = toInternalEmail(username); // Arka planda @kurum.com eşleştirmesi
 
       /*
        * CANLI SUPABASE BAĞLANTISI:
@@ -842,6 +947,10 @@
       const found = state.profiles.find((p) => toInternalEmail(p.username) === internalEmail);
       if (!found || found._pass !== password) {
         showBanner("Giriş başarısız: Kullanıcı adı veya şifre hatalı.", "error", "authBanner");
+        return;
+      }
+      if (found.role !== selectedRole) {
+        showBanner("Seçilen rol ile hesap rolü uyuşmuyor.", "error", "authBanner");
         return;
       }
       if (!found.is_active) {
@@ -1015,6 +1124,7 @@
     });
 
     applyTheme();
+    syncLoginRoleUI();
     syncNewRoleFields();
   </script>
 </body>
