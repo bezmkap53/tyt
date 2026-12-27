@@ -1987,21 +1987,28 @@
           }
 
           $("excelFileInput").value = "";
+          const autoRes = await ensureStudentProfilesExist(dedupedPayload);
+          const autoUserNote = autoRes.created > 0
+            ? ` · ${autoRes.created} yeni öğrenci hesabı oluşturuldu (şifre: 123456)`
+            : (autoRes.error ? ` · Öğrenci hesabı oluşturma hatası: ${autoRes.error}` : "");
           showAlert(
             $("resultMsg"),
-            `${currentPayload.length} öğrenci sonucu ${targetTable} tablosuna yüklendi (Tabloda olmayan sütunlar atlandı: ${removedCols.join(", ")})${warnSuffix}.`,
-            true
+            `${currentPayload.length} öğrenci sonucu ${targetTable} tablosuna yüklendi (Tabloda olmayan sütunlar atlandı: ${removedCols.join(", ")})${warnSuffix}${autoUserNote}.`,
+            !autoRes.error
           );
+          if (autoRes.created > 0) await loadProfiles();
           if ($("resultFilterExamSelect")) $("resultFilterExamSelect").value = String(examId);
           await loadResults();
           return;
         }
 
         $("excelFileInput").value = "";
-        const autoCreatedCount = await ensureStudentProfilesExist(dedupedPayload);
-        const autoUserNote = autoCreatedCount > 0 ? ` · ${autoCreatedCount} yeni öğrenci hesabı oluşturuldu (şifre: 123456)` : "";
-        showAlert($("resultMsg"), `${payload.length} öğrenci sonucu ${targetTable} tablosuna yüklendi${warnSuffix}${autoUserNote}.`, true);
-        if (autoCreatedCount > 0) await loadProfiles();
+        const autoRes = await ensureStudentProfilesExist(dedupedPayload);
+        const autoUserNote = autoRes.created > 0
+          ? ` · ${autoRes.created} yeni öğrenci hesabı oluşturuldu (şifre: 123456)`
+          : (autoRes.error ? ` · Öğrenci hesabı oluşturma hatası: ${autoRes.error}` : "");
+        showAlert($("resultMsg"), `${payload.length} öğrenci sonucu ${targetTable} tablosuna yüklendi${warnSuffix}${autoUserNote}.`, !autoRes.error);
+        if (autoRes.created > 0) await loadProfiles();
         if ($("resultFilterExamSelect")) $("resultFilterExamSelect").value = String(examId);
         await loadResults();
       } catch (err) {
@@ -2012,7 +2019,7 @@
     });
 
     async function ensureStudentProfilesExist(records) {
-      if (!Array.isArray(records) || !records.length) return 0;
+      if (!Array.isArray(records) || !records.length) return { created: 0, error: null };
 
       const candidateMap = new Map();
       records.forEach((rec) => {
@@ -2036,7 +2043,7 @@
       });
 
       const usernames = [...candidateMap.keys()];
-      if (!usernames.length) return 0;
+      if (!usernames.length) return { created: 0, error: null };
 
       const { data: existingRows, error: checkErr } = await supabase
         .from("profiles")
@@ -2044,8 +2051,7 @@
         .in("username", usernames);
 
       if (checkErr) {
-        console.warn("profiles kontrol hatası:", checkErr.message);
-        return 0;
+        return { created: 0, error: checkErr.message };
       }
 
       const existingSet = new Set((existingRows || []).map((r) => String(r.username)));
@@ -2053,18 +2059,17 @@
         .filter((u) => !existingSet.has(u))
         .map((u) => candidateMap.get(u));
 
-      if (!toInsert.length) return 0;
+      if (!toInsert.length) return { created: 0, error: null };
 
       const { error: insErr } = await supabase
         .from("profiles")
         .insert(toInsert);
 
       if (insErr) {
-        console.warn("Otomatik öğrenci oluşturma hatası:", insErr.message);
-        return 0;
+        return { created: 0, error: insErr.message };
       }
 
-      return toInsert.length;
+      return { created: toInsert.length, error: null };
     }
 
     async function loadResults() {
