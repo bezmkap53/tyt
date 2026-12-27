@@ -1507,6 +1507,46 @@
       return String(examType || "TYT").toUpperCase() === "AYT" ? "ayt_results" : "tyt_results";
     }
 
+    // TYT Puan Hesaplama Katsayıları (Taban + Ders Net Katsayıları)
+    const TYT_SCORE_CONFIG = {
+      baseScore: 145,
+      weights: {
+        "Türkçe": 2.841,
+        "Temel Matematik": 2.877,
+        "Tarih": 3.136,
+        "Coğrafya": 3.136,
+        "Felsefe": 3.136,
+        "Din Kültürü ve Ahlak Bilgisi": 3.136,
+        "Fizik": 3.128,
+        "Kimya": 3.128,
+        "Biyoloji": 3.128
+      }
+    };
+
+    function calculateTytScore(detail, fallbackTotalNet = 0) {
+      let weightedSum = 0;
+      let hasSubjectNet = false;
+
+      if (detail && typeof detail === "object") {
+        Object.entries(TYT_SCORE_CONFIG.weights).forEach(([label, coeff]) => {
+          const entry = detail[label];
+          if (entry && typeof entry === "object") {
+            const net = entry.net !== undefined && entry.net !== null && entry.net !== ""
+              ? toNum(entry.net)
+              : toNum(entry.d) - toNum(entry.y) / 4;
+            weightedSum += net * coeff;
+            hasSubjectNet = true;
+          }
+        });
+      }
+
+      if (!hasSubjectNet) {
+        weightedSum = toNum(fallbackTotalNet) * 3.0;
+      }
+
+      return Number((TYT_SCORE_CONFIG.baseScore + weightedSum).toFixed(2));
+    }
+
     // TYT Dersleri ve Soru Dağılımı (120 Soru) - alt dersler ve üst gruplar
     const TYT_SUBJECTS = [
       { key: "turkce", label: "Türkçe", group: "Türkçe", max: 40, aliases: ["turkce", "tr", "tur", "tyt turkce", "tyt_turkce"] },
@@ -1944,7 +1984,10 @@
 
           const totalNetRaw = useQuestionGrading ? "" : getField(r, ["Toplam Net", "toplam_net", "Net", "net", "Genel Net", "TYT Net", "AYT Net"]);
           const totalNet = totalNetRaw !== "" ? toNum(totalNetRaw) : Number((totD - totY / 4).toFixed(2));
-          const puan = toNum(getField(r, ["Puan", "puan", "TYT Puan", "TYT Puanı", "AYT Puan", "AYT Puanı", "Skor", "Toplam Puan", "Genel Puan"]));
+          const rawPuan = toNum(getField(r, ["Puan", "puan", "TYT Puan", "TYT Puanı", "AYT Puan", "AYT Puanı", "Skor", "Toplam Puan", "Genel Puan"]));
+          const puan = type === "TYT"
+            ? calculateTytScore(detail, totalNet)
+            : rawPuan;
 
           const schoolInfo = schoolMap.get(String(kurumKodu)) || {};
           const ilVal = matchedProfile?.il || schoolInfo.il || String(getField(r, ["İl", "il", "İl Adı", "il_adi", "Sehir", "Şehir", "İli"]) || "Rize").trim();
@@ -2318,7 +2361,8 @@
       }
 
       tbody.innerHTML = examResults.map((r, i) => {
-        const puanVal = r.puan ?? r.toplam_net;
+        const isTyt = String(r.sinav_turu || "").toUpperCase() === "TYT" || (!r.sinav_turu && r.ders_detay && typeof r.ders_detay === "object" && "Türkçe" in r.ders_detay);
+        const puanVal = isTyt ? calculateTytScore(r.ders_detay, r.toplam_net) : (r.puan ?? r.toplam_net);
         return `
           <tr class="hover:bg-sky-500/5 transition">
             <td class="py-2 px-3.5 font-mono font-bold">${i + 1}</td>
