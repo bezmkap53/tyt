@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Rize LGS &amp; TYT/AYT Sonuç ve Analiz Portalı</title>
+  <title>Kurumsal ve Öğrenci Kullanıcı Yönetim Portalı</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -13,10 +13,7 @@
       darkMode: ["selector", '[data-theme="dark"]'],
       theme: {
         extend: {
-          fontFamily: { sans: ["Inter", "system-ui", "sans-serif"] },
-          colors: {
-            navy: { 950: "#070d1b", 900: "#0f172a", 800: "#162238", 700: "#1e2f4d" }
-          }
+          fontFamily: { sans: ["Inter", "system-ui", "sans-serif"] }
         }
       }
     };
@@ -69,9 +66,9 @@
       background-color: var(--accent);
       color: var(--accent-ink);
     }
-    /* Sabit 5 satır yüksekliğinde kaydırılabilir tablo kapsayıcısı */
+    /* Sabit ~5 satır yüksekliğinde fare tekerleğiyle kaydırılabilir tablo */
     .scroll-5-rows {
-      max-height: 235px;
+      max-height: 238px;
       overflow-y: auto;
       overflow-x: auto;
       scrollbar-width: thin;
@@ -83,96 +80,63 @@
       z-index: 2;
       background-color: var(--surface-2);
     }
-    /* Tek sayfa yazdırma (Karne & Cevap Anahtarı) kuralları */
-    @media print {
-      @page { size: A4 portrait; margin: 10mm; }
-      body {
-        background: #ffffff !important;
-        color: #000000 !important;
-        font-size: 11px !important;
-      }
-      .no-print { display: none !important; }
-      .print-only { display: block !important; }
-      .panel, .subpanel {
-        background: #ffffff !important;
-        color: #000000 !important;
-        border: 1px solid #cbd5e1 !important;
-        box-shadow: none !important;
-      }
-      .print-page-break { page-break-after: always; }
-      body.print-karne-mode .print-hide-on-karne { display: none !important; }
-      body.print-key-mode .print-hide-on-key { display: none !important; }
-      .scroll-5-rows {
-        max-height: none !important;
-        overflow: visible !important;
-      }
-    }
   </style>
 </head>
 <body class="min-h-screen antialiased">
-  <div class="mx-auto max-w-7xl px-3 py-4 sm:px-6 sm:py-6 space-y-5">
+  <div class="mx-auto max-w-6xl px-3 py-4 sm:px-6 sm:py-6 space-y-5">
 
-    <!-- Üst Başlık ve Mod/Tema Çubuğu -->
-    <header class="panel rounded-2xl p-4 sm:p-5 shadow-lg no-print">
-      <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+    <!-- Üst Başlık ve Tema Çubuğu -->
+    <header class="panel rounded-2xl p-4 sm:p-5 shadow-lg">
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div class="space-y-1">
           <div class="flex flex-wrap items-center gap-2">
             <span class="rounded-full bg-sky-500/15 px-3 py-0.5 text-xs font-semibold text-sky-400 border border-sky-500/30">
-              Rize LGS · TYT / AYT
+              5 Rollü Kullanıcı Altyapısı
             </span>
             <span id="connBadge" class="rounded-full bg-emerald-500/15 px-3 py-0.5 text-xs font-medium text-emerald-400 border border-emerald-500/30">
-              Demo / Supabase Fallback Aktif
+              Demo / Supabase Fallback
             </span>
           </div>
-          <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Rize LGS &amp; TYT/AYT Sonuç ve Analiz Portalı</h1>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Kurumsal ve Öğrenci Kullanıcı Yönetim Portalı</h1>
           <p class="text-xs sm:text-sm" style="color: var(--muted);">
-            Kurum kodu ve öğrenci no ile sonuç sorgulama · 5 rollü (super, il, ilce, okul, ogrenci) yönetim altyapısı
+            Roller: <span class="font-mono">super, il, ilce, okul, ogrenci</span> · E-postasız giriş · Varsayılan şifre <span class="font-mono">123456</span>
           </p>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-          <!-- Sınav Modu Değiştirici -->
-          <div class="inline-flex rounded-xl p-1 subpanel" role="group" aria-label="Sınav Modu">
-            <button id="modeLGS" type="button" class="rounded-lg px-3 py-1.5 text-xs font-semibold transition cursor-pointer btn-accent">
-              LGS Modu
-            </button>
-            <button id="modeTYT" type="button" class="rounded-lg px-3 py-1.5 text-xs font-semibold transition cursor-pointer" style="color: var(--muted);">
-              TYT / AYT Modu
-            </button>
-          </div>
-
           <button id="btnTheme" type="button" class="field rounded-xl px-3.5 py-2 text-xs sm:text-sm font-medium hover:opacity-90 transition cursor-pointer">
             Açık Tema
           </button>
-          <button id="btnDemoToggle" type="button" class="field rounded-xl px-3.5 py-2 text-xs sm:text-sm font-medium hover:opacity-90 transition cursor-pointer">
-            Demo Veri: Açık
+          <button id="btnModeToggle" type="button" class="field rounded-xl px-3.5 py-2 text-xs sm:text-sm font-medium hover:opacity-90 transition cursor-pointer">
+            Demo Modu: Açık
           </button>
         </div>
       </div>
     </header>
 
-    <!-- 1. Kimlik Doğrulama (E-POSTA ALANI YOK) -->
-    <section class="panel rounded-2xl p-4 sm:p-5 shadow-md space-y-4 no-print">
-      <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+    <!-- 1. Giriş Paneli (E-POSTA ALANI YOK) -->
+    <section class="panel rounded-2xl p-4 sm:p-5 shadow-md space-y-4">
+      <div class="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <h2 class="text-base sm:text-lg font-semibold">1. Kurumsal &amp; Yönetici Girişi</h2>
+          <h2 class="text-base sm:text-lg font-semibold">1. Kullanıcı Girişi</h2>
           <p class="text-xs" style="color: var(--muted);">
-            Arka planda kullanıcı adına otomatik <span class="font-mono">@kurum.local</span> eklenir · Varsayılan şifre <span class="font-mono">123456</span>
+            Kullanıcı Adı / Kurum Kodu (veya öğrenci için Öğrenci No) girin · Arka planda <span class="font-mono">@kurum.local</span> eşlenir
           </p>
         </div>
-        <!-- Hızlı Rol Ön İzleme Butonları -->
+
+        <!-- Rol Ön İzleme / Demo Butonları -->
         <div class="flex flex-wrap items-center gap-1.5">
-          <span class="text-xs mr-1" style="color: var(--muted);">Hızlı Ön İzleme:</span>
-          <button type="button" data-quick-role="super" data-quick-user="superadmin" class="quick-role-btn subpanel rounded-lg px-2.5 py-1 text-xs font-medium hover:border-sky-400 transition cursor-pointer">super</button>
-          <button type="button" data-quick-role="il" data-quick-user="rize_il" class="quick-role-btn subpanel rounded-lg px-2.5 py-1 text-xs font-medium hover:border-sky-400 transition cursor-pointer">il</button>
-          <button type="button" data-quick-role="ilce" data-quick-user="rize_merkez" class="quick-role-btn subpanel rounded-lg px-2.5 py-1 text-xs font-medium hover:border-sky-400 transition cursor-pointer">ilce</button>
-          <button type="button" data-quick-role="okul" data-quick-user="965412" class="quick-role-btn subpanel rounded-lg px-2.5 py-1 text-xs font-medium hover:border-sky-400 transition cursor-pointer">okul</button>
-          <button type="button" data-quick-role="ogrenci" data-quick-user="1042" class="quick-role-btn subpanel rounded-lg px-2.5 py-1 text-xs font-medium hover:border-sky-400 transition cursor-pointer">ogrenci</button>
+          <span class="text-xs mr-1" style="color: var(--muted);">Ön İzleme:</span>
+          <button type="button" data-preview-role="super" data-preview-user="superadmin" class="preview-btn subpanel rounded-lg px-2.5 py-1 text-xs font-medium hover:border-sky-400 transition cursor-pointer">super</button>
+          <button type="button" data-preview-role="il" data-preview-user="rize_il" class="preview-btn subpanel rounded-lg px-2.5 py-1 text-xs font-medium hover:border-sky-400 transition cursor-pointer">il</button>
+          <button type="button" data-preview-role="ilce" data-preview-user="merkez" class="preview-btn subpanel rounded-lg px-2.5 py-1 text-xs font-medium hover:border-sky-400 transition cursor-pointer">ilce</button>
+          <button type="button" data-preview-role="okul" data-preview-user="965412" class="preview-btn subpanel rounded-lg px-2.5 py-1 text-xs font-medium hover:border-sky-400 transition cursor-pointer">okul</button>
+          <button type="button" data-preview-role="ogrenci" data-preview-user="1042" class="preview-btn subpanel rounded-lg px-2.5 py-1 text-xs font-medium hover:border-sky-400 transition cursor-pointer">ogrenci</button>
         </div>
       </div>
 
-      <div id="authForm" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <input id="loginUsername" type="text" value="superadmin" placeholder="Kullanıcı Adı / Kurum Kodu" class="field rounded-xl px-3.5 py-2.5 text-sm lg:col-span-2" />
+      <div id="loginForm" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <input id="loginUsername" type="text" value="superadmin" placeholder="Kullanıcı Adı / Kurum Kodu / Öğrenci No" class="field rounded-xl px-3.5 py-2.5 text-sm lg:col-span-2" />
         <input id="loginPassword" type="password" value="123456" placeholder="Şifre (varsayılan: 123456)" class="field rounded-xl px-3.5 py-2.5 text-sm" />
         <button id="btnLogin" type="button" class="btn-accent rounded-xl px-4 py-2.5 text-sm font-semibold hover:opacity-95 transition cursor-pointer">
           Giriş Yap
@@ -181,9 +145,8 @@
 
       <div id="sessionBar" class="hidden flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between subpanel rounded-xl px-4 py-3">
         <div class="flex flex-wrap items-center gap-2 text-sm">
-          <span id="whoamiText" class="font-semibold"></span>
-          <span id="activeRoleBadge" class="rounded-full bg-sky-500/20 px-2.5 py-0.5 text-xs font-semibold text-sky-400 border border-sky-500/30"></span>
-          <span id="scopeBadge" class="rounded-full bg-indigo-500/15 px-2.5 py-0.5 text-xs font-medium text-indigo-400 border border-indigo-500/30"></span>
+          <span id="whoamiLabel" class="font-semibold"></span>
+          <span id="roleBadge" class="rounded-full bg-sky-500/20 px-2.5 py-0.5 text-xs font-semibold text-sky-400 border border-sky-500/30"></span>
         </div>
         <button id="btnLogout" type="button" class="field rounded-xl px-3.5 py-2 text-xs sm:text-sm font-medium hover:opacity-90 transition cursor-pointer">
           Çıkış Yap
@@ -193,292 +156,141 @@
       <div id="authMsg" class="text-xs sm:text-sm" style="color: var(--muted);"></div>
     </section>
 
-    <!-- 2. Öğrenci Sonuç Sorgu ve Yazdırılabilir Karne -->
-    <section class="panel rounded-2xl p-4 sm:p-5 shadow-md space-y-4 print-hide-on-key">
-      <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between no-print">
+    <!-- 2. Salt-Okunur Kapsam Özet Kartı (il, ilce, okul, ogrenci) -->
+    <section id="scopeCard" class="panel rounded-2xl p-4 sm:p-5 shadow-md space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 class="text-base sm:text-lg font-semibold">2. Öğrenci Sonuç Sorgu &amp; Karne</h2>
-          <p class="text-xs" style="color: var(--muted);">
-            Kurum Kodu + Öğrenci No ile şifresiz sorgulama (<span class="font-mono">get_student_exam_result</span>)
-          </p>
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <button type="button" data-sample="965412|1042" class="sample-btn subpanel rounded-lg px-2.5 py-1 text-xs hover:border-sky-400 transition cursor-pointer">
-            Örnek: 965412 / 1042
-          </button>
-          <button type="button" data-sample="965412|2088" class="sample-btn subpanel rounded-lg px-2.5 py-1 text-xs hover:border-sky-400 transition cursor-pointer">
-            Örnek: 965412 / 2088
-          </button>
-          <button id="btnPrintKarne" type="button" class="btn-accent rounded-xl px-3.5 py-1.5 text-xs font-semibold hover:opacity-95 transition cursor-pointer">
-            Karne Yazdır
-          </button>
-        </div>
-      </div>
-
-      <!-- Sorgu Formu -->
-      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5 no-print">
-        <select id="examYearFilter" class="field rounded-xl px-3.5 py-2.5 text-sm">
-          <option value="2026-2027">2026-2027 Eğitim Yılı</option>
-          <option value="2025-2026">2025-2026 Eğitim Yılı</option>
-        </select>
-        <select id="lookupExamSelect" class="field rounded-xl px-3.5 py-2.5 text-sm lg:col-span-1"></select>
-        <input id="lookupKurum" type="text" value="965412" placeholder="Kurum Kodu" class="field rounded-xl px-3.5 py-2.5 text-sm" />
-        <input id="lookupOgrNo" type="text" value="1042" placeholder="Öğrenci No" class="field rounded-xl px-3.5 py-2.5 text-sm" />
-        <button id="btnLookup" type="button" class="btn-accent rounded-xl px-4 py-2.5 text-sm font-semibold hover:opacity-95 transition cursor-pointer">
-          Sorgula
-        </button>
-      </div>
-
-      <div id="lookupMsg" class="text-xs sm:text-sm no-print" style="color: var(--muted);"></div>
-
-      <!-- Tek Sayfa Yazdırılabilir Karne Alanı -->
-      <div id="karneCard" class="subpanel rounded-2xl p-4 sm:p-5 space-y-4">
-        <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between border-b pb-3" style="border-color: var(--border);">
-          <div class="space-y-1">
-            <div class="text-xs font-semibold uppercase tracking-wider text-sky-400" id="karneExamHeader">
-              2026-2027 · 1. Rize LGS Deneme Sınavı
-            </div>
-            <h3 id="karneStudentName" class="text-lg font-bold">Zeynep Yılmaz</h3>
-            <p id="karneStudentMeta" class="text-xs sm:text-sm" style="color: var(--muted);">
-              Rize / Merkez · Rize Merkez Anadolu Lisesi (965412) · Sınıf: 8/A · No: 1042 · Kitapçık: A
-            </p>
-          </div>
-          <div class="flex flex-wrap gap-2 text-xs">
-            <span id="karneParticipation" class="rounded-lg bg-slate-500/15 px-2.5 py-1.5 font-medium border" style="border-color: var(--border);">
-              Katılım: 1.420 öğrenci
-            </span>
-            <span id="karneSchoolRank" class="rounded-lg bg-sky-500/15 px-2.5 py-1.5 font-semibold text-sky-400">
-              Okul Sırası: 1.
-            </span>
-            <span id="karneDistrictRank" class="rounded-lg bg-indigo-500/15 px-2.5 py-1.5 font-semibold text-indigo-400">
-              İlçe Sırası: 4.
-            </span>
-          </div>
-        </div>
-
-        <!-- Puan Özeti Kutuları -->
-        <div id="karneScoreCards" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5"></div>
-
-        <!-- Ders Bazlı D / Y / B / Net Tablosu -->
-        <div class="overflow-x-auto rounded-xl border" style="border-color: var(--border);">
-          <table class="w-full min-w-[540px] text-left text-sm">
-            <thead class="text-xs uppercase tracking-wider" style="background-color: var(--surface); color: var(--muted);">
-              <tr>
-                <th class="py-2 px-3">Ders</th>
-                <th class="py-2 px-3">Soru</th>
-                <th class="py-2 px-3">Doğru</th>
-                <th class="py-2 px-3">Yanlış</th>
-                <th class="py-2 px-3">Boş</th>
-                <th class="py-2 px-3">Net</th>
-              </tr>
-            </thead>
-            <tbody id="karneSubjectsBody" class="divide-y" style="border-color: var(--border);"></tbody>
-          </table>
-        </div>
-
-        <!-- Soru & Kazanım Analiz Izgarası (Yeşil=Doğru, Mavi=Boş, Kırmızı=Yanlış) -->
-        <div class="space-y-2.5">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <h4 class="text-sm font-semibold">Soru ve Kazanım Analizi</h4>
-            <div class="flex flex-wrap items-center gap-3 text-xs">
-              <span class="inline-flex items-center gap-1.5"><span class="h-3 w-3 rounded bg-emerald-500 inline-block"></span> Doğru</span>
-              <span class="inline-flex items-center gap-1.5"><span class="h-3 w-3 rounded bg-sky-500 inline-block"></span> Boş</span>
-              <span class="inline-flex items-center gap-1.5"><span class="h-3 w-3 rounded bg-rose-500 inline-block"></span> Yanlış</span>
-              <span class="inline-flex items-center gap-1.5"><span class="h-3 w-3 rounded bg-amber-500 inline-block"></span> İptal (Doğru Sayılır)</span>
-            </div>
-          </div>
-          <div id="questionGrid" class="grid grid-cols-5 sm:grid-cols-10 gap-1.5"></div>
-          <p id="kazanimDetail" class="text-xs rounded-xl p-2.5 border" style="border-color: var(--border); color: var(--muted);">
-            Bir soru kutusuna tıklayarak B kitapçığı karşılığını ve kazanım açıklamasını görebilirsiniz.
-          </p>
-        </div>
-      </div>
-    </section>
-
-    <!-- 3. Cevap Anahtarı ve Kazanım Görünümü (Excel Yükleme YOK, İptal İşaretleme & Yazdırma Var) -->
-    <section class="panel rounded-2xl p-4 sm:p-5 shadow-md space-y-4 print-hide-on-karne">
-      <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 class="text-base sm:text-lg font-semibold">3. Cevap Anahtarı ve Kazanımlar</h2>
-          <p class="text-xs" style="color: var(--muted);">
-            A/B kitapçık eşleştirmesi · İptal edilen sorular tüm öğrencilere otomatik doğru olarak yansıtılır
-          </p>
-        </div>
-        <button id="btnPrintKey" type="button" class="btn-accent rounded-xl px-3.5 py-2 text-xs font-semibold hover:opacity-95 transition cursor-pointer no-print">
-          Cevap Anahtarı &amp; Kazanım Yazdır
-        </button>
-      </div>
-
-      <div class="scroll-5-rows rounded-xl border" style="border-color: var(--border);">
-        <table class="w-full min-w-[680px] text-left text-sm">
-          <thead class="text-xs uppercase tracking-wider" style="color: var(--muted);">
-            <tr>
-              <th class="py-2.5 px-3">Ders</th>
-              <th class="py-2.5 px-3">A No</th>
-              <th class="py-2.5 px-3">B Karş.</th>
-              <th class="py-2.5 px-3">Cevap</th>
-              <th class="py-2.5 px-3">Kazanım / Konu</th>
-              <th class="py-2.5 px-3 text-center">İptal</th>
-            </tr>
-          </thead>
-          <tbody id="answerKeyBody" class="divide-y" style="border-color: var(--border);"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- 4. Kurumsal Salt-Okunur Panel (il / ilce / okul / super) -->
-    <section id="institutionalPanel" class="panel rounded-2xl p-4 sm:p-5 shadow-md space-y-4 no-print">
-      <div class="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 class="text-base sm:text-lg font-semibold">4. Kurumsal Sıralama ve Ders Ortalamaları</h2>
-          <p class="text-xs" style="color: var(--muted);">
-            Yetki kapsamınıza göre (<span id="instScopeText" class="font-semibold">Rize / Tüm İlçeler</span>) filtrelenmiş okul ve ilçe tabloları
-          </p>
+          <h2 class="text-base sm:text-lg font-semibold">2. Yetki ve Kapsam Özeti</h2>
+          <p class="text-xs" style="color: var(--muted);">Salt-okunur kullanıcı kapsam bilgisi</p>
         </div>
         <span class="rounded-full bg-indigo-500/15 px-3 py-0.5 text-xs font-medium text-indigo-400 border border-indigo-500/30">
-          Salt-Okunur Görünüm
+          Salt-Okunur
         </span>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <!-- Sıralama Tablosu (5 satır sabit yükseklik) -->
-        <div class="space-y-2">
-          <h3 class="text-sm font-semibold">Okul &amp; İlçe Sıralamaları (5 satır kaydırılabilir)</h3>
-          <div class="scroll-5-rows rounded-xl border" style="border-color: var(--border);">
-            <table class="w-full min-w-[460px] text-left text-sm">
-              <thead class="text-xs uppercase tracking-wider" style="color: var(--muted);">
-                <tr>
-                  <th class="py-2 px-3">#</th>
-                  <th class="py-2 px-3">Okul</th>
-                  <th class="py-2 px-3">İlçe</th>
-                  <th class="py-2 px-3">Katılım</th>
-                  <th class="py-2 px-3">Ort. Puan</th>
-                </tr>
-              </thead>
-              <tbody id="schoolRankingBody" class="divide-y" style="border-color: var(--border);"></tbody>
-            </table>
-          </div>
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="subpanel rounded-xl p-3.5">
+          <div class="text-xs" style="color: var(--muted);">Rol</div>
+          <div id="scopeRole" class="text-base font-bold text-sky-400 mt-0.5">super</div>
         </div>
-
-        <!-- Sınav Listesi (5 satır sabit yükseklik) -->
-        <div class="space-y-2">
-          <h3 class="text-sm font-semibold">Sınav Listesi (5 satır kaydırılabilir)</h3>
-          <div class="scroll-5-rows rounded-xl border" style="border-color: var(--border);">
-            <table class="w-full min-w-[420px] text-left text-sm">
-              <thead class="text-xs uppercase tracking-wider" style="color: var(--muted);">
-                <tr>
-                  <th class="py-2 px-3">Yıl</th>
-                  <th class="py-2 px-3">Sınav Adı</th>
-                  <th class="py-2 px-3">Tür</th>
-                  <th class="py-2 px-3">Katılım</th>
-                </tr>
-              </thead>
-              <tbody id="examListBody" class="divide-y" style="border-color: var(--border);"></tbody>
-            </table>
-          </div>
+        <div class="subpanel rounded-xl p-3.5">
+          <div class="text-xs" style="color: var(--muted);">İl / İlçe</div>
+          <div id="scopeLocation" class="text-base font-bold mt-0.5">Rize / Tüm İlçeler</div>
+        </div>
+        <div class="subpanel rounded-xl p-3.5">
+          <div class="text-xs" style="color: var(--muted);">Kurum Kodu</div>
+          <div id="scopeKurum" class="text-base font-mono font-bold mt-0.5">-</div>
+        </div>
+        <div class="subpanel rounded-xl p-3.5">
+          <div class="text-xs" style="color: var(--muted);">Öğrenci No</div>
+          <div id="scopeOgrenciNo" class="text-base font-mono font-bold mt-0.5">-</div>
         </div>
       </div>
     </section>
 
-    <!-- 5. Super Admin Yönetim Paneli (SADECE 'super' rolüne görünür) -->
-    <section id="superAdminPanel" class="panel rounded-2xl p-4 sm:p-5 shadow-md space-y-5 no-print">
-      <div class="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+    <!-- 3. Super Admin: Kullanıcı Oluşturma, Rol Filtresi ve Profil Tablosu -->
+    <section id="superPanel" class="panel rounded-2xl p-4 sm:p-5 shadow-md space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 class="text-base sm:text-lg font-semibold">5. Super Admin Yönetim Merkezi</h2>
+          <h2 class="text-base sm:text-lg font-semibold">3. Super Admin: Kullanıcı Oluşturma &amp; Profiller</h2>
           <p class="text-xs" style="color: var(--muted);">
-            Sınav yönetimi, Excel toplu içe aktarma, kurum ekleme ve e-postasız kullanıcı SQL üretici
+            <span class="font-mono">auth.users</span> + <span class="font-mono">public.profiles</span> için tek tıkla kopyalanabilir SQL üretir
           </p>
         </div>
         <span class="rounded-full bg-emerald-500/15 px-3 py-0.5 text-xs font-semibold text-emerald-400 border border-emerald-500/30">
-          Super Yetkisi Aktif
+          Super Yetkisi
         </span>
       </div>
 
-      <!-- Akademik Yıl & Sınav Ekleme -->
+      <!-- Yeni Kullanıcı Formu -->
       <div class="subpanel rounded-xl p-4 space-y-3">
-        <h3 class="text-sm font-semibold">Sınav Ekle (LGS / TYT / AYT)</h3>
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          <input id="newExamYear" type="text" value="2026-2027" placeholder="Akademik Yıl" class="field rounded-xl px-3.5 py-2.5 text-sm" />
-          <input id="newExamName" type="text" placeholder="Sınav Adı (ör: 2. Rize Deneme)" class="field rounded-xl px-3.5 py-2.5 text-sm lg:col-span-2" />
-          <select id="newExamType" class="field rounded-xl px-3.5 py-2.5 text-sm">
-            <option value="LGS">LGS</option>
-            <option value="TYT+AYT">TYT+AYT</option>
-            <option value="TYT">TYT</option>
-            <option value="AYT">AYT</option>
-          </select>
-          <button id="btnAddExam" type="button" class="btn-accent rounded-xl px-4 py-2.5 text-sm font-semibold hover:opacity-95 transition cursor-pointer">
-            Sınav Ekle
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div>
+            <label for="newRole" class="block text-xs mb-1" style="color: var(--muted);">Rol</label>
+            <select id="newRole" class="field w-full rounded-xl px-3.5 py-2.5 text-sm">
+              <option value="super">super</option>
+              <option value="il">il</option>
+              <option value="ilce">ilce</option>
+              <option value="okul">okul</option>
+              <option value="ogrenci" selected>ogrenci</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="newUsername" class="block text-xs mb-1" style="color: var(--muted);">Kullanıcı Adı</label>
+            <input id="newUsername" type="text" placeholder="ör: 965412_1042 veya okul_kodu" class="field w-full rounded-xl px-3.5 py-2.5 text-sm" />
+          </div>
+
+          <div>
+            <label for="newFullName" class="block text-xs mb-1" style="color: var(--muted);">Ad Soyad / Kurum Adı</label>
+            <input id="newFullName" type="text" placeholder="Ad Soyad" class="field w-full rounded-xl px-3.5 py-2.5 text-sm" />
+          </div>
+
+          <div>
+            <label for="newPassword" class="block text-xs mb-1" style="color: var(--muted);">Şifre (varsayılan: 123456)</label>
+            <input id="newPassword" type="text" value="123456" placeholder="123456" class="field w-full rounded-xl px-3.5 py-2.5 text-sm" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div>
+            <label for="newIl" class="block text-xs mb-1" style="color: var(--muted);">İl</label>
+            <input id="newIl" type="text" value="Rize" placeholder="İl" class="field w-full rounded-xl px-3.5 py-2.5 text-sm" />
+          </div>
+
+          <div>
+            <label for="newIlce" class="block text-xs mb-1" style="color: var(--muted);">İlçe</label>
+            <input id="newIlce" type="text" value="Merkez" placeholder="İlçe" class="field w-full rounded-xl px-3.5 py-2.5 text-sm" />
+          </div>
+
+          <div id="kurumFieldWrap">
+            <label for="newKurumKodu" class="block text-xs mb-1" style="color: var(--muted);">Kurum Kodu</label>
+            <input id="newKurumKodu" type="text" placeholder="ör: 965412" class="field w-full rounded-xl px-3.5 py-2.5 text-sm" />
+          </div>
+
+          <div id="ogrenciNoFieldWrap">
+            <label for="newOgrenciNo" class="block text-xs mb-1" style="color: var(--muted);">Öğrenci No</label>
+            <input id="newOgrenciNo" type="text" placeholder="ör: 1042" class="field w-full rounded-xl px-3.5 py-2.5 text-sm" />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <div id="adminMsg" class="text-xs sm:text-sm" style="color: var(--muted);"></div>
+          <button id="btnGenerateSql" type="button" class="btn-accent rounded-xl px-4 py-2.5 text-sm font-semibold hover:opacity-95 transition cursor-pointer">
+            SQL Oluştur &amp; Ekle
           </button>
         </div>
-      </div>
 
-      <!-- Excel İçe Aktarma (Sadece Super) -->
-      <div class="subpanel rounded-xl p-4 space-y-3">
-        <div class="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-          <h3 class="text-sm font-semibold">Excel Sonuç Yükleme (Sadece Super)</h3>
-          <span class="text-xs font-mono" style="color: var(--muted);">Anahtar eşleştirme: kurum_kodu + ogrenci_no</span>
-        </div>
-        <div id="excelDropZone" class="rounded-xl border-2 border-dashed p-5 text-center transition cursor-pointer" style="border-color: var(--border);">
-          <p class="text-sm font-medium">Excel (.xlsx / .csv) dosyasını buraya sürükleyin veya seçin</p>
-          <p class="text-xs mt-1" style="color: var(--muted);">Beklenen sütunlar: kurum_kodu · ogrenci_no · ad_soyad · sinif · sube · kitapcik · ders D/Y/N</p>
-          <input id="excelFileInput" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
-        </div>
-        <div id="excelStatus" class="text-xs" style="color: var(--muted);"></div>
-      </div>
-
-      <!-- Kurum Ekleme -->
-      <div class="subpanel rounded-xl p-4 space-y-3">
-        <h3 class="text-sm font-semibold">Kurum Ekle / Güncelle</h3>
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          <input id="instCode" type="text" placeholder="Kurum Kodu (ör: 965412)" class="field rounded-xl px-3.5 py-2.5 text-sm" />
-          <input id="instCity" type="text" value="Rize" placeholder="İl" class="field rounded-xl px-3.5 py-2.5 text-sm" />
-          <input id="instDistrict" type="text" placeholder="İlçe (ör: Merkez)" class="field rounded-xl px-3.5 py-2.5 text-sm" />
-          <input id="instName" type="text" placeholder="Okul Adı" class="field rounded-xl px-3.5 py-2.5 text-sm" />
-          <button id="btnAddInst" type="button" class="btn-accent rounded-xl px-4 py-2.5 text-sm font-semibold hover:opacity-95 transition cursor-pointer">
-            Kurum Ekle
-          </button>
-        </div>
-      </div>
-
-      <!-- Kullanıcı SQL Üretici (E-POSTA ALANI YOK, Şifre varsayılan 123456) -->
-      <div class="subpanel rounded-xl p-4 space-y-3">
-        <h3 class="text-sm font-semibold">Yeni Kullanıcı Oluştur (E-postasız SQL Üretici)</h3>
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          <select id="userRole" class="field rounded-xl px-3.5 py-2.5 text-sm">
-            <option value="okul" selected>okul</option>
-            <option value="ilce">ilce</option>
-            <option value="il">il</option>
-            <option value="ogrenci">ogrenci</option>
-            <option value="super">super</option>
-          </select>
-          <input id="userName" type="text" placeholder="Kullanıcı Adı / Kurum Kodu" class="field rounded-xl px-3.5 py-2.5 text-sm" />
-          <input id="userFullName" type="text" placeholder="Ad Soyad / Okul Adı" class="field rounded-xl px-3.5 py-2.5 text-sm" />
-          <input id="userPass" type="text" value="123456" placeholder="Şifre (varsayılan: 123456)" class="field rounded-xl px-3.5 py-2.5 text-sm" />
-          <button id="btnGenSql" type="button" class="btn-accent rounded-xl px-4 py-2.5 text-sm font-semibold hover:opacity-95 transition cursor-pointer">
-            Kullanıcı SQL'i Oluştur
-          </button>
-        </div>
-        <div id="adminMsg" class="text-xs sm:text-sm" style="color: var(--muted);"></div>
-
-        <div id="sqlBox" class="hidden space-y-2 pt-1">
+        <div id="sqlOutputWrap" class="hidden space-y-2 pt-2">
           <div class="flex items-center justify-between">
             <span class="text-xs font-semibold uppercase tracking-wider" style="color: var(--muted);">Supabase SQL Editor Çıktısı</span>
             <button id="btnCopySql" type="button" class="field rounded-lg px-3 py-1.5 text-xs font-semibold hover:opacity-90 transition cursor-pointer">
               Kopyala
             </button>
           </div>
-          <textarea id="sqlOutput" rows="8" readonly class="field w-full rounded-xl p-3 font-mono text-xs leading-relaxed"></textarea>
+          <textarea id="sqlOutput" rows="9" readonly class="field w-full rounded-xl p-3 font-mono text-xs leading-relaxed"></textarea>
         </div>
       </div>
 
-      <!-- Profil Listesi (5 satır kaydırılabilir) -->
-      <div class="space-y-2">
-        <div class="flex items-center justify-between">
-          <h3 class="text-sm font-semibold">Profil Listesi (5 satır kaydırılabilir)</h3>
-          <span id="profileCount" class="text-xs" style="color: var(--muted);"></span>
+      <!-- Rol Filtresi ve Profil Tablosu (~5 satır sabit yükseklik) -->
+      <div class="space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-sm font-semibold">Kullanıcı Profilleri</h3>
+          <div class="flex items-center gap-2">
+            <select id="roleFilter" aria-label="Rol Filtresi" class="field rounded-xl px-3 py-1.5 text-xs sm:text-sm">
+              <option value="all">Tüm Roller</option>
+              <option value="super">super</option>
+              <option value="il">il</option>
+              <option value="ilce">ilce</option>
+              <option value="okul">okul</option>
+              <option value="ogrenci">ogrenci</option>
+            </select>
+            <span id="profileCountLabel" class="text-xs" style="color: var(--muted);"></span>
+          </div>
         </div>
+
         <div class="scroll-5-rows rounded-xl border" style="border-color: var(--border);">
-          <table class="w-full min-w-[680px] text-left text-sm">
+          <table class="w-full min-w-[760px] text-left text-sm">
             <thead class="text-xs uppercase tracking-wider" style="color: var(--muted);">
               <tr>
                 <th class="py-2.5 px-3.5">Ad Soyad</th>
@@ -486,10 +298,11 @@
                 <th class="py-2.5 px-3.5">Rol</th>
                 <th class="py-2.5 px-3.5">İl / İlçe</th>
                 <th class="py-2.5 px-3.5">Kurum Kodu</th>
-                <th class="py-2.5 px-3.5">Aktif</th>
+                <th class="py-2.5 px-3.5">Öğrenci No</th>
+                <th class="py-2.5 px-3.5">Durum</th>
               </tr>
             </thead>
-            <tbody id="profilesTableBody" class="divide-y" style="border-color: var(--border);"></tbody>
+            <tbody id="profilesBody" class="divide-y" style="border-color: var(--border);"></tbody>
           </table>
         </div>
       </div>
@@ -506,7 +319,7 @@
       const mod = await import("https://esm.sh/@supabase/supabase-js@2");
       supabaseClient = mod.createClient(SUPABASE_URL, SUPABASE_KEY);
     } catch (err) {
-      console.warn("Supabase SDK yüklenemedi, demo fallback aktif:", err);
+      console.warn("Supabase SDK yüklenemedi, demo mod aktif:", err);
     }
 
     const $ = (id) => document.getElementById(id);
@@ -514,113 +327,41 @@
     const state = {
       theme: "dark",
       demoMode: true,
-      examMode: "LGS", // 'LGS' | 'TYT'
       loggedIn: true,
-      sessionRole: "super",
-      sessionLabel: "Sistem Yöneticisi (superadmin)",
-      sessionIl: "Rize",
-      sessionIlce: "",
-      sessionKurum: "",
-      exams: [
-        { id: "lgs-2026-1", year: "2026-2027", name: "1. Rize LGS Deneme Sınavı", type: "LGS", participants: 1420 },
-        { id: "lgs-2026-2", year: "2026-2027", name: "2. Rize LGS Deneme Sınavı", type: "LGS", participants: 1405 },
-        { id: "tyt-2026-1", year: "2026-2027", name: "1. Rize TYT-AYT Deneme", type: "TYT+AYT", participants: 1180 },
-        { id: "tyt-2026-2", year: "2026-2027", name: "2. Rize TYT-AYT Deneme", type: "TYT+AYT", participants: 1152 },
-        { id: "lgs-2025-1", year: "2025-2026", name: "3. Rize LGS Final Deneme", type: "LGS", participants: 1390 },
-        { id: "tyt-2025-1", year: "2025-2026", name: "YKS Hazırlık TYT-1", type: "TYT", participants: 1110 }
-      ],
-      rankings: [
-        { okul: "Rize Merkez Anadolu Lisesi", ilce: "Merkez", kurum: "965412", katilim: 182, lgsOrt: 421.45, tytOrt: 389.20 },
-        { okul: "Çayeli Fen Lisesi", ilce: "Çayeli", kurum: "965880", katilim: 148, lgsOrt: 438.10, tytOrt: 405.60 },
-        { okul: "Pazar Fen Lisesi", ilce: "Pazar", kurum: "965901", katilim: 120, lgsOrt: 416.80, tytOrt: 382.15 },
-        { okul: "Ardeşen Anadolu Lisesi", ilce: "Ardeşen", kurum: "965744", katilim: 164, lgsOrt: 398.35, tytOrt: 361.40 },
-        { okul: "Fındıklı 15 Temmuz Şehitler AL", ilce: "Fındıklı", kurum: "965611", katilim: 95, lgsOrt: 391.20, tytOrt: 355.80 },
-        { okul: "Güneysu Şehit Kemal Mutlu AL", ilce: "Güneysu", kurum: "965520", katilim: 108, lgsOrt: 388.90, tytOrt: 349.10 }
-      ],
-      profiles: [
-        { full_name: "Sistem Yöneticisi", username: "superadmin", role: "super", il: "Rize", ilce: "-", kurum_kodu: "-", is_active: true },
-        { full_name: "Rize İl MEM", username: "rize_il", role: "il", il: "Rize", ilce: "-", kurum_kodu: "-", is_active: true },
-        { full_name: "Merkez İlçe MEM", username: "rize_merkez", role: "ilce", il: "Rize", ilce: "Merkez", kurum_kodu: "-", is_active: true },
-        { full_name: "Rize Merkez Anadolu Lisesi", username: "965412", role: "okul", il: "Rize", ilce: "Merkez", kurum_kodu: "965412", is_active: true },
-        { full_name: "Zeynep Yılmaz", username: "1042", role: "ogrenci", il: "Rize", ilce: "Merkez", kurum_kodu: "965412", is_active: true },
-        { full_name: "Çayeli Fen Lisesi", username: "965880", role: "okul", il: "Rize", ilce: "Çayeli", kurum_kodu: "965880", is_active: true }
-      ],
-      answerKeys: [
-        { ders: "Türkçe", no: 1, bNo: 4, ans: "A", status: "D", kazanim: "Metinde ana fikir belirler.", iptal: false },
-        { ders: "Türkçe", no: 2, bNo: 1, ans: "C", status: "D", kazanim: "Söz sanatlarını ayırt eder.", iptal: false },
-        { ders: "Türkçe", no: 3, bNo: 2, ans: "D", status: "Y", kazanim: "Paragrafta yapı bütünlüğünü analiz eder.", iptal: false },
-        { ders: "Türkçe", no: 4, bNo: 3, ans: "B", status: "B", kazanim: "Fiilimsilerin cümledeki görevini bulur.", iptal: false },
-        { ders: "Matematik", no: 5, bNo: 8, ans: "C", status: "D", kazanim: "Üslü ifadelerle temel işlemler yapar.", iptal: false },
-        { ders: "Matematik", no: 6, bNo: 5, ans: "A", status: "Y", kazanim: "Kareköklü ifadelerde sıralama yapar.", iptal: true },
-        { ders: "Matematik", no: 7, bNo: 6, ans: "D", status: "D", kazanim: "Veri analizi ve sütun grafiği yorumlar.", iptal: false },
-        { ders: "Fen Bilimleri", no: 8, bNo: 10, ans: "B", status: "D", kazanim: "Mevsimlerin oluşumunu açıklar.", iptal: false },
-        { ders: "Fen Bilimleri", no: 9, bNo: 7, ans: "A", status: "B", kazanim: "DNA ve genetik kod yapısını ilişkilendirir.", iptal: false },
-        { ders: "İnkılap Tarihi", no: 10, bNo: 9, ans: "C", status: "D", kazanim: "Millî Mücadele hazırlık sürecini özetler.", iptal: false }
-      ],
-      students: {
-        "965412|1042": {
-          ad_soyad: "Zeynep Yılmaz",
-          il: "Rize", ilce: "Merkez", okul: "Rize Merkez Anadolu Lisesi", kurum: "965412",
-          sinif: "8/A", no: "1042", kitapcik: "A", katilim: 1420, okulSira: 1, ilceSira: 4,
-          lgs: {
-            taban: 194.765,
-            subjects: [
-              { name: "Türkçe", q: 20, d: 18, y: 2, b: 0, coef: 4.34 },
-              { name: "T.C. İnkılap Tarihi", q: 10, d: 10, y: 0, b: 0, coef: 1.66 },
-              { name: "Din Kültürü", q: 10, d: 9, y: 1, b: 0, coef: 1.89 },
-              { name: "Yabancı Dil", q: 10, d: 9, y: 0, b: 1, coef: 1.50 },
-              { name: "Matematik", q: 20, d: 16, y: 3, b: 1, coef: 4.25 },
-              { name: "Fen Bilimleri", q: 20, d: 18, y: 2, b: 0, coef: 4.12 }
-            ]
-          },
-          tyt: {
-            scores: { TYT: "428.650", SAY: "442.120", EA: "398.400", SOZ: "372.150", DIL: "-" },
-            subjects: [
-              { name: "TYT Türkçe", q: 40, d: 34, y: 4, b: 2 },
-              { name: "TYT Sosyal Bilimler", q: 20, d: 16, y: 2, b: 2 },
-              { name: "TYT Temel Matematik", q: 40, d: 30, y: 4, b: 6 },
-              { name: "TYT Fen Bilimleri", q: 20, d: 17, y: 2, b: 1 },
-              { name: "AYT Matematik", q: 40, d: 31, y: 5, b: 4 },
-              { name: "AYT Fen Bilimleri", q: 40, d: 34, y: 3, b: 3 }
-            ]
-          }
-        },
-        "965412|2088": {
-          ad_soyad: "Mert Demir",
-          il: "Rize", ilce: "Merkez", okul: "Rize Merkez Anadolu Lisesi", kurum: "965412",
-          sinif: "8/C", no: "2088", kitapcik: "B", katilim: 1420, okulSira: 7, ilceSira: 29,
-          lgs: {
-            taban: 194.765,
-            subjects: [
-              { name: "Türkçe", q: 20, d: 15, y: 4, b: 1, coef: 4.34 },
-              { name: "T.C. İnkılap Tarihi", q: 10, d: 8, y: 1, b: 1, coef: 1.66 },
-              { name: "Din Kültürü", q: 10, d: 9, y: 1, b: 0, coef: 1.89 },
-              { name: "Yabancı Dil", q: 10, d: 7, y: 2, b: 1, coef: 1.50 },
-              { name: "Matematik", q: 20, d: 13, y: 5, b: 2, coef: 4.25 },
-              { name: "Fen Bilimleri", q: 20, d: 15, y: 3, b: 2, coef: 4.12 }
-            ]
-          },
-          tyt: {
-            scores: { TYT: "392.400", SAY: "340.100", EA: "415.800", SOZ: "388.250", DIL: "355.000" },
-            subjects: [
-              { name: "TYT Türkçe", q: 40, d: 30, y: 6, b: 4 },
-              { name: "TYT Sosyal Bilimler", q: 20, d: 15, y: 3, b: 2 },
-              { name: "TYT Temel Matematik", q: 40, d: 24, y: 6, b: 10 },
-              { name: "TYT Fen Bilimleri", q: 20, d: 12, y: 4, b: 4 },
-              { name: "AYT Matematik", q: 40, d: 25, y: 7, b: 8 },
-              { name: "AYT Edebiyat-Sosyal 1", q: 40, d: 32, y: 4, b: 4 }
-            ]
-          }
-        }
+      session: {
+        role: "super",
+        username: "superadmin",
+        full_name: "Sistem Yöneticisi",
+        il: "Rize",
+        ilce: "",
+        kurum_kodu: "",
+        ogrenci_no: ""
       },
-      activeStudentKey: "965412|1042"
+      roleFilter: "all",
+      profiles: [
+        { full_name: "Sistem Yöneticisi", username: "superadmin", role: "super", il: "Rize", ilce: "", kurum_kodu: "", ogrenci_no: "", is_active: true },
+        { full_name: "Rize İl MEM", username: "rize_il", role: "il", il: "Rize", ilce: "", kurum_kodu: "", ogrenci_no: "", is_active: true },
+        { full_name: "Merkez İlçe MEM", username: "merkez", role: "ilce", il: "Rize", ilce: "Merkez", kurum_kodu: "", ogrenci_no: "", is_active: true },
+        { full_name: "Rize Merkez Anadolu Lisesi", username: "965412", role: "okul", il: "Rize", ilce: "Merkez", kurum_kodu: "965412", ogrenci_no: "", is_active: true },
+        { full_name: "Zeynep Yılmaz", username: "965412_1042", role: "ogrenci", il: "Rize", ilce: "Merkez", kurum_kodu: "965412", ogrenci_no: "1042", is_active: true },
+        { full_name: "Mert Demir", username: "965412_2088", role: "ogrenci", il: "Rize", ilce: "Merkez", kurum_kodu: "965412", ogrenci_no: "2088", is_active: true },
+        { full_name: "Çayeli Fen Lisesi", username: "965880", role: "okul", il: "Rize", ilce: "Çayeli", kurum_kodu: "965880", ogrenci_no: "", is_active: true }
+      ]
     };
 
-    const escapeHtml = (v) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    const escapeHtml = (v) =>
+      String(v ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+
     const escapeSql = (v) => String(v ?? "").replace(/'/g, "''");
+
     const toInternalEmail = (u) => {
-      const c = String(u ?? "").trim().toLowerCase().replace(/\s+/g, "");
-      return !c ? "" : (c.includes("@") ? c : `${c}@kurum.local`);
+      const clean = String(u ?? "").trim().toLowerCase().replace(/\s+/g, "");
+      if (!clean) return "";
+      return clean.includes("@") ? clean : `${clean}@kurum.local`;
     };
 
     function applyTheme() {
@@ -628,236 +369,120 @@
       $("btnTheme").textContent = state.theme === "dark" ? "Açık Tema" : "Koyu Tema";
     }
 
-    function applyExamModeUI() {
-      if (state.examMode === "LGS") {
-        $("modeLGS").className = "rounded-lg px-3 py-1.5 text-xs font-semibold transition cursor-pointer btn-accent";
-        $("modeTYT").className = "rounded-lg px-3 py-1.5 text-xs font-semibold transition cursor-pointer";
-        $("modeTYT").style.color = "var(--muted)";
-      } else {
-        $("modeTYT").className = "rounded-lg px-3 py-1.5 text-xs font-semibold transition cursor-pointer btn-accent";
-        $("modeLGS").className = "rounded-lg px-3 py-1.5 text-xs font-semibold transition cursor-pointer";
-        $("modeLGS").style.color = "var(--muted)";
-      }
-      renderExamDropdown();
-      renderKarne();
-      renderRankings();
+    function syncRoleFields() {
+      const role = $("newRole").value;
+      const isStudent = role === "ogrenci";
+      const needsKurum = role === "okul" || role === "ogrenci";
+
+      $("ogrenciNoFieldWrap").classList.toggle("opacity-50", !isStudent);
+      $("newOgrenciNo").disabled = !isStudent;
+      if (!isStudent) $("newOgrenciNo").value = "";
+
+      $("kurumFieldWrap").classList.toggle("opacity-50", !needsKurum);
+      $("newKurumKodu").disabled = !needsKurum;
     }
 
-    function renderExamDropdown() {
-      const year = $("examYearFilter").value;
-      const filtered = state.exams.filter((e) => e.year === year);
-      $("lookupExamSelect").innerHTML = filtered.map((e) => `<option value="${e.id}">${escapeHtml(e.name)} (${e.type})</option>`).join("");
+    function renderScopeCard() {
+      const s = state.session;
+      $("scopeRole").textContent = s.role || "-";
+      $("scopeLocation").textContent = s.role === "super"
+        ? `${s.il || "Rize"} / Tüm İlçeler`
+        : [s.il, s.ilce].filter(Boolean).join(" / ") || "-";
+      $("scopeKurum").textContent = s.kurum_kodu || "-";
+      $("scopeOgrenciNo").textContent = s.ogrenci_no || "-";
     }
 
-    function renderKarne() {
-      const s = state.students[state.activeStudentKey];
-      if (!s) return;
-      const selectedExam = $("lookupExamSelect").options[$("lookupExamSelect").selectedIndex]?.text || "1. Deneme Sınavı";
-      $("karneExamHeader").textContent = `${$("examYearFilter").value} · ${selectedExam}`;
-      $("karneStudentName").textContent = s.ad_soyad;
-      $("karneStudentMeta").textContent = `${s.il} / ${s.ilce} · ${s.okul} (${s.kurum}) · Sınıf: ${s.sinif} · No: ${s.no} · Kitapçık: ${s.kitapcik}`;
-      $("karneParticipation").textContent = `Katılım: ${s.katilim.toLocaleString("tr-TR")} öğrenci`;
-      $("karneSchoolRank").textContent = `Okul Sırası: ${s.okulSira}.`;
-      $("karneDistrictRank").textContent = `İlçe Sırası: ${s.ilceSira}.`;
+    function renderProfiles() {
+      const rows = state.profiles.filter((p) =>
+        state.roleFilter === "all" ? true : p.role === state.roleFilter
+      );
 
-      if (state.examMode === "LGS") {
-        let weighted = 0;
-        let totalNet = 0;
-        const rowsHtml = s.lgs.subjects.map((sub) => {
-          const net = Math.max(0, sub.d - sub.y / 3);
-          totalNet += net;
-          weighted += net * sub.coef;
-          return `<tr>
-            <td class="py-2 px-3 font-medium">${escapeHtml(sub.name)}</td>
-            <td class="py-2 px-3">${sub.q}</td>
-            <td class="py-2 px-3 text-emerald-400 font-semibold">${sub.d}</td>
-            <td class="py-2 px-3 text-rose-400">${sub.y}</td>
-            <td class="py-2 px-3 text-sky-400">${sub.b}</td>
-            <td class="py-2 px-3 font-semibold">${net.toFixed(2)}</td>
-          </tr>`;
-        }).join("");
-        const lgsPuan = Math.min(500, s.lgs.taban + weighted).toFixed(3);
-        $("karneScoreCards").innerHTML = `
-          <div class="rounded-xl p-3 border" style="border-color: var(--border); background-color: var(--surface);">
-            <div class="text-xs" style="color: var(--muted);">LGS Puanı</div>
-            <div class="text-lg font-bold text-sky-400">${lgsPuan}</div>
-          </div>
-          <div class="rounded-xl p-3 border" style="border-color: var(--border); background-color: var(--surface);">
-            <div class="text-xs" style="color: var(--muted);">Taban Puan</div>
-            <div class="text-lg font-bold">${s.lgs.taban}</div>
-          </div>
-          <div class="rounded-xl p-3 border" style="border-color: var(--border); background-color: var(--surface);">
-            <div class="text-xs" style="color: var(--muted);">Toplam Net</div>
-            <div class="text-lg font-bold text-emerald-400">${totalNet.toFixed(2)}</div>
-          </div>
-          <div class="rounded-xl p-3 border" style="border-color: var(--border); background-color: var(--surface);">
-            <div class="text-xs" style="color: var(--muted);">İptal Soru</div>
-            <div class="text-lg font-bold text-amber-400">${state.answerKeys.filter((k) => k.iptal).length}</div>
-          </div>
-        `;
-        $("karneSubjectsBody").innerHTML = rowsHtml;
-      } else {
-        const sc = s.tyt.scores;
-        $("karneScoreCards").innerHTML = Object.entries(sc).map(([k, v]) => `
-          <div class="rounded-xl p-3 border" style="border-color: var(--border); background-color: var(--surface);">
-            <div class="text-xs" style="color: var(--muted);">${k} Puanı</div>
-            <div class="text-lg font-bold ${k === "TYT" ? "text-sky-400" : ""}">${v}</div>
-          </div>
-        `).join("") + `
-          <div class="rounded-xl p-3 border" style="border-color: var(--border); background-color: var(--surface);">
-            <div class="text-xs" style="color: var(--muted);">İptal Soru</div>
-            <div class="text-lg font-bold text-amber-400">${state.answerKeys.filter((k) => k.iptal).length}</div>
-          </div>
-        `;
-        $("karneSubjectsBody").innerHTML = s.tyt.subjects.map((sub) => {
-          const net = Math.max(0, sub.d - sub.y / 4);
-          return `<tr>
-            <td class="py-2 px-3 font-medium">${escapeHtml(sub.name)}</td>
-            <td class="py-2 px-3">${sub.q}</td>
-            <td class="py-2 px-3 text-emerald-400 font-semibold">${sub.d}</td>
-            <td class="py-2 px-3 text-rose-400">${sub.y}</td>
-            <td class="py-2 px-3 text-sky-400">${sub.b}</td>
-            <td class="py-2 px-3 font-semibold">${net.toFixed(2)}</td>
-          </tr>`;
-        }).join("");
-      }
-
-      renderQuestionGrid();
-    }
-
-    function renderQuestionGrid() {
-      $("questionGrid").innerHTML = state.answerKeys.map((k, idx) => {
-        const cls = k.iptal
-          ? "bg-amber-500/25 border-amber-400 text-amber-300"
-          : k.status === "D"
-            ? "bg-emerald-500/25 border-emerald-400 text-emerald-300"
-            : k.status === "B"
-              ? "bg-sky-500/25 border-sky-400 text-sky-300"
-              : "bg-rose-500/25 border-rose-400 text-rose-300";
-        return `<button type="button" data-qidx="${idx}" class="q-cell rounded-lg border px-2 py-2 text-center text-xs font-semibold transition hover:scale-105 cursor-pointer ${cls}">
-          <div>${k.no}</div>
-          <div class="text-[10px] opacity-80">B:${k.bNo}</div>
-        </button>`;
-      }).join("");
-
-      document.querySelectorAll(".q-cell").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const k = state.answerKeys[Number(btn.dataset.qidx)];
-          const st = k.iptal ? "İPTAL (Doğru Sayılır)" : k.status === "D" ? "Doğru" : k.status === "B" ? "Boş" : "Yanlış";
-          $("kazanimDetail").textContent = `${k.ders} · Soru A:${k.no} / B:${k.bNo} · Cevap: ${k.ans} · Durum: ${st} — Kazanım: ${k.kazanim}`;
-        });
-      });
-    }
-
-    function renderAnswerKeys() {
-      $("answerKeyBody").innerHTML = state.answerKeys.map((k, idx) => `
+      $("profilesBody").innerHTML = rows.map((p) => `
         <tr class="hover:bg-sky-500/5 transition">
-          <td class="py-2 px-3 font-medium">${escapeHtml(k.ders)}</td>
-          <td class="py-2 px-3 font-mono">${k.no}</td>
-          <td class="py-2 px-3 font-mono text-sky-400">${k.bNo}</td>
-          <td class="py-2 px-3 font-bold">${k.ans}</td>
-          <td class="py-2 px-3 text-xs">${escapeHtml(k.kazanim)}</td>
-          <td class="py-2 px-3 text-center">
-            <input type="checkbox" data-iptal-idx="${idx}" class="iptal-cb h-4 w-4 accent-amber-500 cursor-pointer" ${k.iptal ? "checked" : ""} />
+          <td class="py-2 px-3.5 font-medium">${escapeHtml(p.full_name || "-")}</td>
+          <td class="py-2 px-3.5 font-mono text-xs">${escapeHtml(p.username || "-")}</td>
+          <td class="py-2 px-3.5">
+            <span class="rounded-full bg-sky-500/15 px-2.5 py-0.5 text-xs font-semibold text-sky-400">
+              ${escapeHtml(p.role)}
+            </span>
+          </td>
+          <td class="py-2 px-3.5">${escapeHtml([p.il, p.ilce].filter(Boolean).join(" / ") || "-")}</td>
+          <td class="py-2 px-3.5 font-mono text-xs">${escapeHtml(p.kurum_kodu || "-")}</td>
+          <td class="py-2 px-3.5 font-mono text-xs">${escapeHtml(p.ogrenci_no || "-")}</td>
+          <td class="py-2 px-3.5">
+            <span class="rounded-full px-2 py-0.5 text-xs ${p.is_active ? "bg-emerald-500/15 text-emerald-400" : "bg-rose-500/15 text-rose-400"}">
+              ${p.is_active ? "Aktif" : "Pasif"}
+            </span>
           </td>
         </tr>
       `).join("");
 
-      document.querySelectorAll(".iptal-cb").forEach((cb) => {
-        cb.addEventListener("change", () => {
-          const i = Number(cb.dataset.iptalIdx);
-          state.answerKeys[i].iptal = cb.checked;
-          renderKarne();
-        });
-      });
-    }
-
-    function renderRankings() {
-      const list = state.rankings.filter((r) => {
-        if (state.sessionRole === "ilce" && state.sessionIlce) return r.ilce === state.sessionIlce;
-        if (state.sessionRole === "okul" && state.sessionKurum) return r.kurum === state.sessionKurum;
-        return true;
-      });
-      $("schoolRankingBody").innerHTML = list.map((r, i) => `
-        <tr class="hover:bg-sky-500/5 transition">
-          <td class="py-2 px-3 font-semibold">${i + 1}</td>
-          <td class="py-2 px-3 font-medium">${escapeHtml(r.okul)}</td>
-          <td class="py-2 px-3">${escapeHtml(r.ilce)}</td>
-          <td class="py-2 px-3">${r.katilim}</td>
-          <td class="py-2 px-3 font-semibold text-sky-400">${state.examMode === "LGS" ? r.lgsOrt.toFixed(2) : r.tytOrt.toFixed(2)}</td>
-        </tr>
-      `).join("");
-
-      $("examListBody").innerHTML = state.exams.map((e) => `
-        <tr class="hover:bg-sky-500/5 transition">
-          <td class="py-2 px-3 font-mono text-xs">${escapeHtml(e.year)}</td>
-          <td class="py-2 px-3 font-medium">${escapeHtml(e.name)}</td>
-          <td class="py-2 px-3"><span class="rounded-full bg-sky-500/15 px-2 py-0.5 text-xs text-sky-400">${escapeHtml(e.type)}</span></td>
-          <td class="py-2 px-3">${e.participants}</td>
-        </tr>
-      `).join("");
-    }
-
-    function renderProfiles() {
-      $("profilesTableBody").innerHTML = state.profiles.map((p) => `
-        <tr class="hover:bg-sky-500/5 transition">
-          <td class="py-2 px-3.5 font-medium">${escapeHtml(p.full_name)}</td>
-          <td class="py-2 px-3.5 font-mono text-xs">${escapeHtml(p.username)}</td>
-          <td class="py-2 px-3.5"><span class="rounded-full bg-sky-500/15 px-2.5 py-0.5 text-xs font-semibold text-sky-400">${escapeHtml(p.role)}</span></td>
-          <td class="py-2 px-3.5">${escapeHtml([p.il, p.ilce].filter((x) => x && x !== "-").join(" / ") || "-")}</td>
-          <td class="py-2 px-3.5 font-mono text-xs">${escapeHtml(p.kurum_kodu || "-")}</td>
-          <td class="py-2 px-3.5"><span class="rounded-full px-2 py-0.5 text-xs ${p.is_active ? "bg-emerald-500/15 text-emerald-400" : "bg-rose-500/15 text-rose-400"}">${p.is_active ? "Aktif" : "Pasif"}</span></td>
-        </tr>
-      `).join("");
-      $("profileCount").textContent = `${state.profiles.length} kayıt`;
+      $("profileCountLabel").textContent = `${rows.length} / ${state.profiles.length} kayıt`;
     }
 
     function renderAuthState() {
+      const s = state.session;
       if (state.loggedIn) {
-        $("authForm").classList.add("hidden");
+        $("loginForm").classList.add("hidden");
         $("sessionBar").classList.remove("hidden");
-        $("whoamiText").textContent = state.sessionLabel;
-        $("activeRoleBadge").textContent = `rol: ${state.sessionRole}`;
-        const scope = state.sessionRole === "super" ? "Tüm Sistem"
-          : state.sessionRole === "il" ? `İl: ${state.sessionIl}`
-          : state.sessionRole === "ilce" ? `${state.sessionIl} / ${state.sessionIlce || "Merkez"}`
-          : state.sessionRole === "okul" ? `Kurum: ${state.sessionKurum || "965412"}`
-          : `Öğrenci: ${state.sessionKurum || "965412"}`;
-        $("scopeBadge").textContent = scope;
-        $("instScopeText").textContent = scope;
+        $("whoamiLabel").textContent = `${s.full_name || s.username} (${s.username})`;
+        $("roleBadge").textContent = `rol: ${s.role}`;
       } else {
-        $("authForm").classList.remove("hidden");
+        $("loginForm").classList.remove("hidden");
         $("sessionBar").classList.add("hidden");
       }
-      $("superAdminPanel").classList.toggle("hidden", state.sessionRole !== "super");
-      $("institutionalPanel").classList.toggle("hidden", state.sessionRole === "ogrenci");
-      renderRankings();
+
+      $("superPanel").classList.toggle("hidden", !(state.loggedIn && s.role === "super"));
+      $("scopeCard").classList.toggle("hidden", !state.loggedIn);
+      renderScopeCard();
+      renderProfiles();
     }
 
-    // Event Bağlantıları
-    $("modeLGS").addEventListener("click", () => { state.examMode = "LGS"; applyExamModeUI(); });
-    $("modeTYT").addEventListener("click", () => { state.examMode = "TYT"; applyExamModeUI(); });
-    $("examYearFilter").addEventListener("change", () => { renderExamDropdown(); renderKarne(); });
-    $("lookupExamSelect").addEventListener("change", () => renderKarne());
+    async function loadLiveProfiles() {
+      if (!supabaseClient || state.demoMode) return;
+      try {
+        const { data, error } = await supabaseClient
+          .from("profiles")
+          .select("full_name, username, role, il, ilce, kurum_kodu, ogrenci_no, is_active")
+          .order("role");
+        if (error) throw error;
+        if (Array.isArray(data) && data.length) {
+          state.profiles = data;
+          renderProfiles();
+        }
+      } catch (err) {
+        $("authMsg").textContent = `Profil listesi okunamadı (${err.message}). Demo verisi gösteriliyor.`;
+      }
+    }
 
-    $("btnTheme").addEventListener("click", () => { state.theme = state.theme === "dark" ? "light" : "dark"; applyTheme(); });
-    $("btnDemoToggle").addEventListener("click", () => {
-      state.demoMode = !state.demoMode;
-      $("btnDemoToggle").textContent = state.demoMode ? "Demo Veri: Açık" : "Demo Veri: Kapalı";
-      $("connBadge").textContent = state.demoMode ? "Demo / Supabase Fallback Aktif" : "Canlı Supabase Bağlantısı";
+    $("btnTheme").addEventListener("click", () => {
+      state.theme = state.theme === "dark" ? "light" : "dark";
+      applyTheme();
     });
 
-    document.querySelectorAll(".quick-role-btn").forEach((btn) => {
+    $("btnModeToggle").addEventListener("click", async () => {
+      state.demoMode = !state.demoMode;
+      $("btnModeToggle").textContent = state.demoMode ? "Demo Modu: Açık" : "Demo Modu: Kapalı";
+      $("connBadge").textContent = state.demoMode ? "Demo / Supabase Fallback" : "Canlı Supabase Bağlantısı";
+      if (!state.demoMode) await loadLiveProfiles();
+    });
+
+    document.querySelectorAll(".preview-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const r = btn.dataset.quickRole;
-        const u = btn.dataset.quickUser;
+        const role = btn.dataset.previewRole;
+        const user = btn.dataset.previewUser;
+        const match = state.profiles.find((p) => p.role === role) || {
+          role,
+          username: user,
+          full_name: `${role.toUpperCase()} Ön İzleme`,
+          il: "Rize",
+          ilce: role === "ilce" || role === "okul" || role === "ogrenci" ? "Merkez" : "",
+          kurum_kodu: role === "okul" || role === "ogrenci" ? "965412" : "",
+          ogrenci_no: role === "ogrenci" ? "1042" : ""
+        };
         state.loggedIn = true;
-        state.sessionRole = r;
-        state.sessionLabel = `${u} (Ön İzleme)`;
-        state.sessionIl = "Rize";
-        state.sessionIlce = r === "ilce" ? "Merkez" : "";
-        state.sessionKurum = (r === "okul" || r === "ogrenci") ? "965412" : "";
-        $("authMsg").textContent = `Hızlı ön izleme rolü değiştirildi: ${r}`;
+        state.session = { ...match };
+        $("authMsg").textContent = `Ön izleme rolü: ${role}`;
         renderAuthState();
       });
     });
@@ -865,125 +490,80 @@
     $("btnLogin").addEventListener("click", async () => {
       const username = $("loginUsername").value.trim();
       const password = $("loginPassword").value || "123456";
-      const email = toInternalEmail(username);
-      if (!username) { $("authMsg").textContent = "Lütfen Kullanıcı Adı / Kurum Kodu girin."; return; }
+      const internalEmail = toInternalEmail(username);
+      if (!username) {
+        $("authMsg").textContent = "Lütfen Kullanıcı Adı / Kurum Kodu / Öğrenci No girin.";
+        return;
+      }
 
       if (!state.demoMode && supabaseClient) {
         try {
-          const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+          const { data, error } = await supabaseClient.auth.signInWithPassword({ email: internalEmail, password });
           if (error) throw error;
-          const { data: p } = await supabaseClient.from("profiles").select("*").eq("id", data.user.id).single();
+          const { data: profile, error: pErr } = await supabaseClient
+            .from("profiles")
+            .select("role, username, full_name, il, ilce, kurum_kodu, ogrenci_no")
+            .eq("id", data.user.id)
+            .single();
+          if (pErr) throw pErr;
           state.loggedIn = true;
-          state.sessionRole = p?.role || "okul";
-          state.sessionLabel = p?.full_name || username;
-          state.sessionIl = p?.il || "Rize";
-          state.sessionIlce = p?.ilce || "";
-          state.sessionKurum = p?.kurum_kodu || "";
+          state.session = { ...profile };
           $("authMsg").textContent = "Supabase oturumu açıldı.";
           renderAuthState();
+          await loadLiveProfiles();
           return;
         } catch (err) {
-          $("authMsg").textContent = `Supabase girişi başarısız (${err.message}). Demo modda açılıyor.`;
+          $("authMsg").textContent = `Supabase girişi başarısız (${err.message}). Demo oturumu açıldı.`;
         }
       }
+
+      const found = state.profiles.find((p) => p.username === username || p.ogrenci_no === username);
       state.loggedIn = true;
-      state.sessionRole = username === "superadmin" ? "super" : username.includes("ilce") || username.includes("merkez") ? "ilce" : username.includes("il") ? "il" : "okul";
-      state.sessionLabel = `${username} (${password === "123456" ? "varsayılan şifre" : "özel şifre"})`;
-      state.sessionKurum = state.sessionRole === "okul" ? username : "";
-      $("authMsg").textContent = `Oturum açıldı (arka plan kimliği: ${email}).`;
+      state.session = found ? { ...found } : {
+        role: username === "superadmin" ? "super" : "okul",
+        username,
+        full_name: username,
+        il: "Rize",
+        ilce: "",
+        kurum_kodu: /^\d{5,8}$/.test(username) ? username : "",
+        ogrenci_no: ""
+      };
+      $("authMsg").textContent = `Oturum açıldı (arka plan: ${internalEmail}).`;
       renderAuthState();
     });
 
     $("btnLogout").addEventListener("click", async () => {
-      if (supabaseClient && !state.demoMode) { try { await supabaseClient.auth.signOut(); } catch (_) {} }
+      if (supabaseClient && !state.demoMode) {
+        try { await supabaseClient.auth.signOut(); } catch (_) {}
+      }
       state.loggedIn = false;
       $("authMsg").textContent = "Çıkış yapıldı.";
       renderAuthState();
     });
 
-    document.querySelectorAll(".sample-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const [k, o] = btn.dataset.sample.split("|");
-        $("lookupKurum").value = k;
-        $("lookupOgrNo").value = o;
-        $("btnLookup").click();
-      });
+    $("newRole").addEventListener("change", syncRoleFields);
+    $("roleFilter").addEventListener("change", (e) => {
+      state.roleFilter = e.target.value;
+      renderProfiles();
     });
 
-    $("btnLookup").addEventListener("click", () => {
-      const key = `${$("lookupKurum").value.trim()}|${$("lookupOgrNo").value.trim()}`;
-      if (state.students[key]) {
-        state.activeStudentKey = key;
-        renderKarne();
-        $("lookupMsg").textContent = `Kayıt yüklendi: ${state.students[key].ad_soyad} (${key})`;
-      } else {
-        $("lookupMsg").textContent = `Kayıt bulunamadı (${key}). Örnek: 965412 / 1042 veya 965412 / 2088`;
+    $("btnGenerateSql").addEventListener("click", () => {
+      const role = $("newRole").value;
+      const ogrenciNo = role === "ogrenci" ? $("newOgrenciNo").value.trim() : "";
+      const kurumKodu = (role === "okul" || role === "ogrenci") ? $("newKurumKodu").value.trim() : "";
+      const rawUser = $("newUsername").value.trim() || (role === "ogrenci" && kurumKodu && ogrenciNo ? `${kurumKodu}_${ogrenciNo}` : "");
+      const fullName = $("newFullName").value.trim() || rawUser;
+      const password = $("newPassword").value.trim() || "123456";
+      const il = $("newIl").value.trim() || "Rize";
+      const ilce = $("newIlce").value.trim();
+
+      if (!rawUser) {
+        $("adminMsg").textContent = "Kullanıcı Adı (veya öğrenci için Kurum Kodu + Öğrenci No) zorunludur.";
+        return;
       }
-    });
 
-    $("btnPrintKarne").addEventListener("click", () => {
-      document.body.classList.add("print-karne-mode");
-      document.body.classList.remove("print-key-mode");
-      window.print();
-      setTimeout(() => document.body.classList.remove("print-karne-mode"), 400);
-    });
-
-    $("btnPrintKey").addEventListener("click", () => {
-      document.body.classList.add("print-key-mode");
-      document.body.classList.remove("print-karne-mode");
-      window.print();
-      setTimeout(() => document.body.classList.remove("print-key-mode"), 400);
-    });
-
-    $("btnAddExam").addEventListener("click", () => {
-      const year = $("newExamYear").value.trim() || "2026-2027";
-      const name = $("newExamName").value.trim();
-      const type = $("newExamType").value;
-      if (!name) { $("adminMsg").textContent = "Sınav adı zorunludur."; return; }
-      state.exams.unshift({ id: `ex-${Date.now()}`, year, name, type, participants: 0 });
-      $("newExamName").value = "";
-      renderExamDropdown();
-      renderRankings();
-      $("adminMsg").textContent = `Sınav eklendi: ${name} (${type})`;
-    });
-
-    const dropZone = $("excelDropZone");
-    dropZone.addEventListener("click", () => $("excelFileInput").click());
-    dropZone.addEventListener("dragover", (e) => { e.preventDefault(); dropZone.style.borderColor = "var(--accent)"; });
-    dropZone.addEventListener("dragleave", () => { dropZone.style.borderColor = "var(--border)"; });
-    dropZone.addEventListener("drop", (e) => {
-      e.preventDefault();
-      dropZone.style.borderColor = "var(--border)";
-      const f = e.dataTransfer.files[0];
-      if (f) $("excelStatus").textContent = `Dosya algılandı: ${f.name} (${Math.round(f.size / 1024)} KB) — kurum_kodu + ogrenci_no eşleştirmesi için hazır.`;
-    });
-    $("excelFileInput").addEventListener("change", (e) => {
-      const f = e.target.files[0];
-      if (f) $("excelStatus").textContent = `Dosya seçildi: ${f.name} (${Math.round(f.size / 1024)} KB) — kurum_kodu + ogrenci_no eşleştirmesi için hazır.`;
-    });
-
-    $("btnAddInst").addEventListener("click", () => {
-      const code = $("instCode").value.trim();
-      const district = $("instDistrict").value.trim();
-      const name = $("instName").value.trim();
-      if (!code || !district || !name) { $("adminMsg").textContent = "Kurum Kodu, İlçe ve Okul Adı zorunludur."; return; }
-      state.rankings.unshift({ okul: name, ilce: district, kurum: code, katilim: 0, lgsOrt: 0, tytOrt: 0 });
-      renderRankings();
-      $("adminMsg").textContent = `Kurum eklendi: ${code} · ${name} (${district})`;
-    });
-
-    $("btnGenSql").addEventListener("click", () => {
-      const role = $("userRole").value;
-      const username = $("userName").value.trim();
-      const fullName = $("userFullName").value.trim() || username;
-      const password = $("userPass").value.trim() || "123456";
-      const city = $("instCity").value.trim() || "Rize";
-      const district = $("instDistrict").value.trim();
-      const kurum = $("instCode").value.trim() || (role === "okul" ? username : "");
-      if (!username) { $("adminMsg").textContent = "Kullanıcı Adı / Kurum Kodu zorunludur."; return; }
-
-      const autoEmail = toInternalEmail(username);
-      $("sqlOutput").value = `with new_user as (
+      const internalEmail = toInternalEmail(rawUser);
+      const sql = `with new_user as (
   insert into auth.users (
     instance_id, id, aud, role, email, encrypted_password,
     email_confirmed_at, created_at, updated_at, raw_app_meta_data, raw_user_meta_data
@@ -992,35 +572,58 @@
     gen_random_uuid(),
     'authenticated',
     'authenticated',
-    '${escapeSql(autoEmail)}',
+    '${escapeSql(internalEmail)}',
     crypt('${escapeSql(password)}', gen_salt('bf')),
     now(), now(), now(),
     '{"provider":"email","providers":["email"]}'::jsonb,
     '{}'::jsonb
-  ) returning id
+  )
+  returning id
 )
-insert into public.profiles (id, role, username, full_name, il, ilce, kurum_kodu, is_active)
-select id, '${escapeSql(role)}', '${escapeSql(username)}', '${escapeSql(fullName)}', '${escapeSql(city)}', ${district ? `'${escapeSql(district)}'` : "null"}, ${kurum ? `'${escapeSql(kurum)}'` : "null"}, true
+insert into public.profiles (id, role, username, full_name, il, ilce, kurum_kodu, ogrenci_no, is_active)
+select
+  id,
+  '${escapeSql(role)}',
+  '${escapeSql(rawUser)}',
+  '${escapeSql(fullName)}',
+  '${escapeSql(il)}',
+  ${ilce ? `'${escapeSql(ilce)}'` : "null"},
+  ${kurumKodu ? `'${escapeSql(kurumKodu)}'` : "null"},
+  ${ogrenciNo ? `'${escapeSql(ogrenciNo)}'` : "null"},
+  true
 from new_user;`;
-      $("sqlBox").classList.remove("hidden");
 
-      state.profiles.unshift({ full_name: fullName, username, role, il: city, ilce: district || "-", kurum_kodu: kurum || "-", is_active: true });
+      $("sqlOutput").value = sql;
+      $("sqlOutputWrap").classList.remove("hidden");
+
+      state.profiles.unshift({
+        full_name: fullName,
+        username: rawUser,
+        role,
+        il,
+        ilce,
+        kurum_kodu: kurumKodu,
+        ogrenci_no: ogrenciNo,
+        is_active: true
+      });
       renderProfiles();
-      $("adminMsg").textContent = `SQL üretildi (şifre: ${password}) ve profil ön izlemesine eklendi.`;
+      $("adminMsg").textContent = `SQL oluşturuldu (${role} · şifre: ${password}) ve listeye eklendi.`;
     });
 
     $("btnCopySql").addEventListener("click", () => {
       const ta = $("sqlOutput");
       ta.focus();
       ta.select();
-      try { document.execCommand("copy"); $("adminMsg").textContent = "SQL panoya kopyalandı."; }
-      catch (_) { $("adminMsg").textContent = "Kopyalamak için Ctrl+C / Cmd+C kullanın."; }
+      try {
+        document.execCommand("copy");
+        $("adminMsg").textContent = "SQL panoya kopyalandı.";
+      } catch (_) {
+        $("adminMsg").textContent = "Kopyalamak için Ctrl+C / Cmd+C kullanın.";
+      }
     });
 
     applyTheme();
-    applyExamModeUI();
-    renderAnswerKeys();
-    renderProfiles();
+    syncRoleFields();
     renderAuthState();
   </script>
 </body>
