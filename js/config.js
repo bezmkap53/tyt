@@ -1,3 +1,7 @@
+export const DEFAULT_SUPABASE_URL = "https://ahiwvrqmwrcgxmavksys.supabase.co";
+export const DEFAULT_SUPABASE_ANON_KEY = "sb_publishable_ZkE4mxQMrbtnf6bvqoDqzQ_-LnuHbiA";
+export const SESSION_STORAGE_KEY = "portal_profile_session";
+
 export const REPORT_SUBJECT_SEQUENCE = [
   "Türkçe",
   "Tarih",
@@ -41,5 +45,3 @@ export const REPORT_SUBJECT_ALIASES = {
   "biyoloji": "Biyoloji",
   "biy": "Biyoloji"
 };
-
-export const SESSION_STORAGE_KEY = "portal_profile_session";
