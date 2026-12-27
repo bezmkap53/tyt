@@ -581,9 +581,26 @@
                 <select id="resultUploadExamSelect" class="field w-full rounded-xl px-3.5 py-2.5 text-sm"></select>
               </div>
               <div>
-                <label for="excelFileInput" class="block text-xs mb-1" style="color: var(--muted);">3. Excel Dosyası (.xlsx / .xls / .csv)</label>
+                <label for="answerKeyFileInput" class="block text-xs mb-1" style="color: var(--muted);">3. Cevap Anahtarı (İsteğe Bağlı)</label>
+                <input id="answerKeyFileInput" type="file" accept=".xlsx,.xls,.csv" class="field w-full rounded-xl px-3 py-2 text-xs" />
+              </div>
+              <div>
+                <label for="excelFileInput" class="block text-xs mb-1" style="color: var(--muted);">4. Öğrenci Cevapları (.xlsx / .csv)</label>
                 <input id="excelFileInput" type="file" accept=".xlsx,.xls,.csv" class="field w-full rounded-xl px-3 py-2 text-xs" />
               </div>
+              <div class="grid grid-cols-2 gap-2">
+                <button id="btnDownloadTemplate" type="button" class="field rounded-xl px-3 py-2.5 text-xs font-semibold hover:opacity-90 transition cursor-pointer">
+                  Şablon
+                </button>
+                <button id="btnUploadResults" type="button" class="btn-accent rounded-xl px-3 py-2.5 text-xs font-semibold hover:opacity-95 transition cursor-pointer">
+                  Yükle
+                </button>
+              </div>
+            </div>
+            <p class="text-[11px]" style="color: var(--muted);">
+              * Öğrenci cevapları dosyasında <strong>Cevap Anahtarı</strong> satırı varsa otomatik algılanır; yoksa 3. kutudan ayrı cevap anahtarı dosyası seçebilirsiniz.
+            </p>
+          </div>
               <button id="btnDownloadTemplate" type="button" class="field rounded-xl px-4 py-2.5 text-sm font-semibold hover:opacity-90 transition cursor-pointer">
                 Örnek Excel İndir
               </button>
@@ -1444,37 +1461,40 @@
           showAlert($("examFormMsg"), "Supabase kayıt hatası: " + error.message);
           return;
         }
+
         $("examNameInput").value = "";
-        showAlert($("examFormMsg"), `"${payload.name}" sınavı Supabase'e kaydedildi.`, true);
+        showAlert($("examFormMsg"), "Sınav kaydedildi.", true);
         await loadExams();
       } finally {
         $("btnCreateExam").disabled = false;
       }
     });
 
-    // --- SONUÇLAR & ANALİZ (DOĞRUDAN SUPABASE: TYT -> tyt_results, AYT -> ayt_results) ---
+    $("examYearFilter")?.addEventListener("change", renderExams);
+    $("btnRefreshExams")?.addEventListener("click", loadExams);
+
     function getResultsTableName(examType) {
       return String(examType || "TYT").toUpperCase() === "AYT" ? "ayt_results" : "tyt_results";
     }
 
-    // TYT Dersleri ve Soru Dağılımı (120 Soru) - alt dersler
+    // TYT Dersleri ve Soru Dağılımı (120 Soru) - alt dersler ve üst gruplar
     const TYT_SUBJECTS = [
-      { key: "turkce", label: "Türkçe", group: "Türkçe", max: 40, aliases: ["turkce", "tr", "tur"] },
-      { key: "temel_matematik", label: "Temel Matematik", group: "Temel Matematik", max: 40, aliases: ["temel_matematik", "matematik", "mat", "temel_mat"] },
-      { key: "tarih", label: "Tarih", group: "Sosyal Bilimler", max: 5, aliases: ["tarih", "tar"] },
-      { key: "cografya", label: "Coğrafya", group: "Sosyal Bilimler", max: 5, aliases: ["cografya", "cog"] },
-      { key: "felsefe", label: "Felsefe", group: "Sosyal Bilimler", max: 5, aliases: ["felsefe", "fel"] },
-      { key: "din_kulturu", label: "Din Kültürü ve Ahlak Bilgisi", group: "Sosyal Bilimler", max: 5, aliases: ["din_kulturu", "dkab", "din"] },
-      { key: "fizik", label: "Fizik", group: "Fen Bilimleri", max: 7, aliases: ["fizik", "fiz"] },
-      { key: "kimya", label: "Kimya", group: "Fen Bilimleri", max: 7, aliases: ["kimya", "kim"] },
-      { key: "biyoloji", label: "Biyoloji", group: "Fen Bilimleri", max: 6, aliases: ["biyoloji", "biy", "biyo"] }
+      { key: "turkce", label: "Türkçe", group: "Türkçe", max: 40, aliases: ["turkce", "tr", "tur", "tyt turkce", "tyt_turkce"] },
+      { key: "temel_matematik", label: "Temel Matematik", group: "Temel Matematik", max: 40, aliases: ["temel_matematik", "temel matematik", "matematik", "mat", "temel_mat", "tyt matematik", "tyt mat", "tmat"] },
+      { key: "tarih", label: "Tarih", group: "Sosyal Bilimler", max: 5, aliases: ["tarih", "tar", "sos tarih"] },
+      { key: "cografya", label: "Coğrafya", group: "Sosyal Bilimler", max: 5, aliases: ["cografya", "cog", "sos cografya"] },
+      { key: "felsefe", label: "Felsefe", group: "Sosyal Bilimler", max: 5, aliases: ["felsefe", "fel", "sos felsefe"] },
+      { key: "din_kulturu", label: "Din Kültürü ve Ahlak Bilgisi", group: "Sosyal Bilimler", max: 5, aliases: ["din_kulturu", "din kulturu", "din kulturu ve ahlak bilgisi", "dkab", "din"] },
+      { key: "fizik", label: "Fizik", group: "Fen Bilimleri", max: 7, aliases: ["fizik", "fiz", "fen fizik"] },
+      { key: "kimya", label: "Kimya", group: "Fen Bilimleri", max: 7, aliases: ["kimya", "kim", "fen kimya"] },
+      { key: "biyoloji", label: "Biyoloji", group: "Fen Bilimleri", max: 6, aliases: ["biyoloji", "biy", "biyo", "fen biyoloji"] }
     ];
 
     const AYT_SUBJECTS = [
-      { key: "matematik", label: "Matematik", group: "Matematik", max: 40, aliases: ["matematik", "mat"] },
-      { key: "fen", label: "Fen", group: "Fen", max: 40, aliases: ["fen", "fen_bilimleri"] },
-      { key: "edebiyat_sosyal1", label: "Edebiyat-Sosyal1", group: "Edebiyat-Sosyal1", max: 40, aliases: ["edebiyat_sosyal1", "tde_sos1", "edebiyat"] },
-      { key: "sosyal2", label: "Sosyal2", group: "Sosyal2", max: 40, aliases: ["sosyal2", "sos2"] }
+      { key: "matematik", label: "Matematik", group: "Matematik", max: 40, aliases: ["matematik", "mat", "ayt matematik", "ayt mat"] },
+      { key: "fen", label: "Fen", group: "Fen", max: 40, aliases: ["fen", "fen_bilimleri", "fen bilimleri", "ayt fen"] },
+      { key: "edebiyat_sosyal1", label: "Edebiyat-Sosyal1", group: "Edebiyat-Sosyal1", max: 40, aliases: ["edebiyat_sosyal1", "tde_sos1", "edebiyat", "tde", "sos1", "edebiyat sosyal1"] },
+      { key: "sosyal2", label: "Sosyal2", group: "Sosyal2", max: 40, aliases: ["sosyal2", "sos2", "sosyal 2"] }
     ];
 
     function buildSubjectKeys(subject, suffixList) {
@@ -1482,18 +1502,33 @@
       const keys = [];
       bases.forEach((b) => {
         suffixList.forEach((sf) => {
-          keys.push(`${b} ${sf}`, `${b}_${sf}`, `${b}${sf}`);
+          keys.push(`${b} ${sf}`, `${b}_${sf}`, `${b}-${sf}`, `${b}${sf}`, `${b}.${sf}`);
         });
       });
       return keys;
     }
 
     function getField(row, keys) {
-      for (const k of keys) {
-        for (const rk of Object.keys(row)) {
-          if (normalizeSlug(rk) === normalizeSlug(k)) return row[rk];
-        }
+      const normalizedKeys = keys.map((k) => normalizeSlug(k));
+      const rowEntries = Object.keys(row).map((rk) => ({
+        raw: rk,
+        norm: normalizeSlug(rk),
+        val: row[rk]
+      }));
+
+      // 1) Önce tam eşleşme ara
+      for (const nk of normalizedKeys) {
+        const hit = rowEntries.find((e) => e.norm === nk && e.val !== "" && e.val != null);
+        if (hit) return hit.val;
       }
+
+      // 2) Bulunamazsa içerik bazlı esnek eşleşme dene (örn: "ilceadi" içinde "ilce")
+      for (const nk of normalizedKeys) {
+        if (nk.length < 3) continue;
+        const hit = rowEntries.find((e) => e.norm.includes(nk) && e.val !== "" && e.val != null);
+        if (hit) return hit.val;
+      }
+
       return "";
     }
 
@@ -1535,12 +1570,13 @@
       }
       const examId = $("resultUploadExamSelect")?.value;
       const file = $("excelFileInput")?.files?.[0];
+      const keyFile = $("answerKeyFileInput")?.files?.[0] || null;
       if (!examId) {
         showAlert($("resultMsg"), "Lütfen önce bir sınav seçin.");
         return;
       }
       if (!file) {
-        showAlert($("resultMsg"), "Lütfen bir Excel dosyası seçin.");
+        showAlert($("resultMsg"), "Lütfen öğrenci cevapları Excel dosyasını seçin.");
         return;
       }
       const exam = exams.find((x) => String(x.id) === String(examId));
@@ -1550,22 +1586,76 @@
 
       $("btnUploadResults").disabled = true;
       try {
-        const buf = await file.arrayBuffer();
-        const wb = XLSX.read(buf, { type: "array" });
-        const ws = wb.Sheets[wb.SheetNames[0]];
-        const rawRows = XLSX.utils.sheet_to_json(ws, { defval: "" });
+        const readSheetRows = async (f) => {
+          const buf = await f.arrayBuffer();
+          const wb = XLSX.read(buf, { type: "array" });
+          const ws = wb.Sheets[wb.SheetNames[0]];
+          return XLSX.utils.sheet_to_json(ws, { defval: "" });
+        };
+
+        const rawRows = await readSheetRows(file);
         if (!rawRows.length) {
           showAlert($("resultMsg"), "Excel dosyası boş.");
           return;
         }
+
+        // 1) Ayrı cevap anahtarı dosyası yüklendiyse onu kullan
+        let answerKeyRow = null;
+        if (keyFile) {
+          const keyRows = await readSheetRows(keyFile);
+          if (keyRows.length) answerKeyRow = keyRows[0];
+        }
+
+        // 2) Dosya içinde "Cevap Anahtarı" satırı var mı kontrol et
+        const isAnswerKeyRow = (r) => {
+          const joined = Object.values(r).slice(0, 6).map((v) => normalizeSlug(v)).join(" ");
+          return joined.includes("cevapanahtari") || joined.includes("anahtar") || joined.includes("answerkey");
+        };
+
+        const studentRows = [];
+        rawRows.forEach((r) => {
+          if (isAnswerKeyRow(r)) {
+            if (!answerKeyRow) answerKeyRow = r;
+          } else {
+            studentRows.push(r);
+          }
+        });
+
+        // 3) Soru bazlı sütunları tespit et (örn: "Türkçe 1", "T1", "Soru 1", "1" vb.)
+        const cleanAns = (v) => String(v ?? "").trim().toUpperCase();
+        const isValidOpt = (ch) => /^[A-E]$/.test(ch);
+        const sampleHeaders = Object.keys(rawRows[0] || {});
+
+        const findSubjectForHeader = (h) => {
+          const hn = normalizeSlug(h);
+          for (const s of subjects) {
+            const bases = [s.label, s.key, ...(s.aliases || [])].map((b) => normalizeSlug(b));
+            if (bases.some((b) => b && hn.includes(b))) return s;
+          }
+          return null;
+        };
+
+        const qCols = sampleHeaders.filter((h) => {
+          const hn = normalizeSlug(h);
+          const hasNum = /\d+/.test(hn);
+          const isMeta = ["kurum", "okul", "ogrenci", "no", "numara", "sinif", "sube", "il", "ilce", "puan", "net", "dogru", "yanlis", "bos", "ad", "soyad", "kitapcik"].some((m) => hn === m);
+          if (isMeta) return false;
+          if (!hasNum) return false;
+          const kVal = answerKeyRow ? cleanAns(answerKeyRow[h]) : "";
+          if (answerKeyRow && isValidOpt(kVal)) return true;
+          const firstStuVal = studentRows[0] ? cleanAns(studentRows[0][h]) : "";
+          return isValidOpt(firstStuVal) || firstStuVal === "";
+        });
+
+        const useQuestionGrading = Boolean(answerKeyRow && qCols.length >= 10);
 
         const skippedRows = [];
         const duplicateRows = [];
         const seenKeys = new Map();
         const dedupedPayload = [];
 
-        rawRows.forEach((r, idx) => {
-          const excelRowNo = idx + 2; // 1. satır başlık
+        studentRows.forEach((r, idx) => {
+          const excelRowNo = idx + 2;
           const kurumKodu = String(getField(r, ["Kurum Kodu", "kurum_kodu", "kurum", "okul_kodu", "kodu"]) || "").trim();
           const ogrenciNo = String(getField(r, ["Öğrenci No", "ogrenci_no", "okul_no", "ogr_no", "no", "numara"]) || "").trim();
           if (!kurumKodu || !ogrenciNo) {
@@ -1574,33 +1664,79 @@
           }
 
           const uniqueKey = `${kurumKodu}__${ogrenciNo}`;
-          if (seenKeys.has(uniqueKey)) {
-            duplicateRows.push(excelRowNo);
-          }
+          if (seenKeys.has(uniqueKey)) duplicateRows.push(excelRowNo);
 
           const detail = {};
           let totD = 0;
           let totY = 0;
           let totBos = 0;
-          subjects.forEach((s) => {
-            const d = toNum(getField(r, buildSubjectKeys(s, ["D", "Dogru", "Doğru"])));
-            const y = toNum(getField(r, buildSubjectKeys(s, ["Y", "Yanlis", "Yanlış"])));
-            const bRaw = getField(r, buildSubjectKeys(s, ["B", "Bos", "Boş"]));
-            const b = bRaw !== "" ? toNum(bRaw) : Math.max(0, s.max - d - y);
-            const nRaw = getField(r, buildSubjectKeys(s, ["N", "Net"]));
-            const n = nRaw !== "" ? toNum(nRaw) : Number((d - y / 4).toFixed(2));
-            detail[s.label] = { d, y, b, net: n, max: s.max, group: s.group };
-            totD += d;
-            totY += y;
-            totBos += b;
-          });
 
-          const totalNetRaw = getField(r, ["Toplam Net", "toplam_net", "Net", "net"]);
+          if (useQuestionGrading) {
+            // Ders bazlı sayaçları hazırla
+            subjects.forEach((s) => {
+              detail[s.label] = { d: 0, y: 0, b: 0, net: 0, max: s.max, group: s.group };
+            });
+            detail["Diğer"] = { d: 0, y: 0, b: 0, net: 0, max: 0, group: "Genel" };
+
+            qCols.forEach((col) => {
+              const correctAns = cleanAns(answerKeyRow[col]);
+              if (!isValidOpt(correctAns)) return;
+              const stuAns = cleanAns(r[col]);
+              const subj = findSubjectForHeader(col);
+              const bucketKey = subj ? subj.label : "Diğer";
+
+              if (!stuAns || stuAns === "-" || stuAns === " ") {
+                detail[bucketKey].b += 1;
+                totBos += 1;
+              } else if (stuAns === correctAns) {
+                detail[bucketKey].d += 1;
+                totD += 1;
+              } else {
+                detail[bucketKey].y += 1;
+                totY += 1;
+              }
+            });
+
+            Object.keys(detail).forEach((k) => {
+              const item = detail[k];
+              item.net = Number((item.d - item.y / 4).toFixed(2));
+              if (k === "Diğer" && item.d === 0 && item.y === 0 && item.b === 0) {
+                delete detail[k];
+              }
+            });
+          } else {
+            // Özet D/Y/B sütunlarından oku
+            subjects.forEach((s) => {
+              const d = toNum(getField(r, buildSubjectKeys(s, ["D", "Dogru", "Doğru", "DOĞRU", "DOGRU"])));
+              const y = toNum(getField(r, buildSubjectKeys(s, ["Y", "Yanlis", "Yanlış", "YANLIŞ", "YANLIS"])));
+              const bRaw = getField(r, buildSubjectKeys(s, ["B", "Bos", "Boş", "BOŞ", "BOS"]));
+              const b = bRaw !== "" ? toNum(bRaw) : Math.max(0, s.max - d - y);
+              const nRaw = getField(r, buildSubjectKeys(s, ["N", "Net", "NET"]));
+              const n = nRaw !== "" ? toNum(nRaw) : Number((d - y / 4).toFixed(2));
+              detail[s.label] = { d, y, b, net: n, max: s.max, group: s.group };
+              totD += d;
+              totY += y;
+              totBos += b;
+            });
+
+            if (totD === 0 && totY === 0) {
+              const rawTotD = getField(r, ["Toplam Doğru", "Toplam Dogru", "toplam_dogru", "Doğru", "Dogru", "Top D", "TD", "TOPLAM D"]);
+              const rawTotY = getField(r, ["Toplam Yanlış", "Toplam Yanlis", "toplam_yanlis", "Yanlış", "Yanlis", "Top Y", "TY", "TOPLAM Y"]);
+              const rawTotB = getField(r, ["Toplam Boş", "Toplam Bos", "toplam_bos", "Boş", "Bos", "Top B", "TB", "TOPLAM B"]);
+              if (rawTotD !== "" || rawTotY !== "") {
+                totD = toNum(rawTotD);
+                totY = toNum(rawTotY);
+                totBos = rawTotB !== "" ? toNum(rawTotB) : Math.max(0, (type === "AYT" ? 160 : 120) - totD - totY);
+              }
+            }
+          }
+
+          const totalNetRaw = useQuestionGrading ? "" : getField(r, ["Toplam Net", "toplam_net", "Net", "net", "Genel Net", "TYT Net", "AYT Net"]);
           const totalNet = totalNetRaw !== "" ? toNum(totalNetRaw) : Number((totD - totY / 4).toFixed(2));
-          const puan = toNum(getField(r, ["Puan", "puan", "TYT Puan", "TYT Puanı", "AYT Puan", "AYT Puanı", "Skor", "Toplam Puan"]));
+          const puan = toNum(getField(r, ["Puan", "puan", "TYT Puan", "TYT Puanı", "AYT Puan", "AYT Puanı", "Skor", "Toplam Puan", "Genel Puan"]));
 
-          const ilVal = String(getField(r, ["İl", "il", "İl Adı", "il_adi", "Sehir", "Şehir"]) || "Rize").trim();
-          const ilceVal = String(getField(r, ["İlçe", "ilce", "İlçe Adı", "ilce_adi", "Ilce Adi"]) || "").trim() || null;
+          const ilVal = String(getField(r, ["İl", "il", "İl Adı", "il_adi", "Sehir", "Şehir", "İli"]) || "Rize").trim();
+          const ilceVal = String(getField(r, ["İlçe", "ilce", "İlçe Adı", "ilce_adi", "Ilce Adi", "İlçesi", "ilcesi", "İLÇE"]) || "").trim() || null;
           const sinifPart = String(getField(r, ["Sınıf", "sinif", "Sınıfı", "sinifi", "Sınıf/Şube", "Sinif/Sube"]) || "").trim();
           const subePart = String(getField(r, ["Şube", "sube", "Şubesi", "subesi"]) || "").trim();
           let sinifCombined = sinifPart;
@@ -1640,25 +1776,25 @@
         const payload = dedupedPayload;
 
         if (!payload.length) {
-          showAlert($("resultMsg"), "Geçerli satır bulunamadı (Kurum Kodu ve Öğrenci No zorunlu).");
+          showAlert($("resultMsg"), "Geçerli öğrenci satırı bulunamadı (Kurum Kodu ve Öğrenci No zorunlu).");
           return;
         }
 
-        const warnNotes = [];
+        const modeInfo = useQuestionGrading ? `Soru soru değerlendirildi (${qCols.length} soru)` : "Özet D/Y sütunlarından okundu";
+        const warnNotes = [modeInfo];
         if (skippedRows.length) {
-          warnNotes.push(`Atlanan satır (Kurum Kodu/Öğrenci No boş): ${skippedRows.join(", ")}`);
+          warnNotes.push(`Atlanan satır: ${skippedRows.join(", ")}`);
         }
         if (duplicateRows.length) {
-          warnNotes.push(`Mükerrer Kurum Kodu+Öğrenci No satırı (üzerine yazıldı): ${duplicateRows.join(", ")}`);
+          warnNotes.push(`Mükerrer satır: ${duplicateRows.join(", ")}`);
         }
-        const warnSuffix = warnNotes.length ? ` · ${warnNotes.join(" · ")}` : "";
+        const warnSuffix = ` · ${warnNotes.join(" · ")}`;
 
         const { error } = await supabase
           .from(targetTable)
           .upsert(payload, { onConflict: "exam_id,kurum_kodu,ogrenci_no" });
 
         if (error) {
-          // Schema cache'de eksik olan sütun varsa (örn: il, ilce, okul_adi vb.) otomatik ayıklayıp tekrar dene
           let currentPayload = payload;
           let lastError = error;
           const removedCols = [];
@@ -1688,6 +1824,7 @@
           }
 
           $("excelFileInput").value = "";
+          if ($("answerKeyFileInput")) $("answerKeyFileInput").value = "";
           showAlert(
             $("resultMsg"),
             `${currentPayload.length} öğrenci sonucu ${targetTable} tablosuna yüklendi (Tabloda olmayan sütunlar atlandı: ${removedCols.join(", ")})${warnSuffix}.`,
@@ -1699,6 +1836,7 @@
         }
 
         $("excelFileInput").value = "";
+        if ($("answerKeyFileInput")) $("answerKeyFileInput").value = "";
         showAlert($("resultMsg"), `${payload.length} öğrenci sonucu ${targetTable} tablosuna yüklendi${warnSuffix}.`, true);
         if ($("resultFilterExamSelect")) $("resultFilterExamSelect").value = String(examId);
         await loadResults();
@@ -1759,6 +1897,35 @@
       examResults = combined.sort(
         (a, b) => toNum(b.puan ?? b.toplam_net) - toNum(a.puan ?? a.toplam_net)
       );
+
+      // Eğer sonuçlarda ilçe veya okul_adi boşsa institutions tablosundan kurum_kodu ile tamamla
+      const missingInstCodes = [...new Set(
+        examResults
+          .filter((r) => r.kurum_kodu && (!r.ilce || !r.okul_adi))
+          .map((r) => String(r.kurum_kodu))
+      )];
+
+      if (missingInstCodes.length) {
+        const { data: instRows } = await supabase
+          .from("institutions")
+          .select("kurum_kodu, il, ilce, okul_adi")
+          .in("kurum_kodu", missingInstCodes);
+
+        if (Array.isArray(instRows) && instRows.length) {
+          const instMap = new Map(instRows.map((i) => [String(i.kurum_kodu), i]));
+          examResults = examResults.map((r) => {
+            const inst = instMap.get(String(r.kurum_kodu));
+            if (!inst) return r;
+            return {
+              ...r,
+              il: r.il || inst.il,
+              ilce: r.ilce || inst.ilce,
+              okul_adi: r.okul_adi || inst.okul_adi
+            };
+          });
+        }
+      }
+
       renderResults();
     }
 
