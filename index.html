@@ -2533,6 +2533,9 @@
         }
 
         const insertPayload = {
+          id: (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function")
+            ? crypto.randomUUID()
+            : `usr_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`,
           role, username, full_name: fullName, password, il, ilce,
           kurum_kodu: kurumKodu, ogrenci_no: ogrenciNo,
           sinif: parsedClass.sinif, sube: parsedClass.sube, is_active: true
