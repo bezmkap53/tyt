@@ -1820,6 +1820,45 @@
           }
         }
 
+        // Öğrenci numarası + kurum kodu eşleşmesine göre mevcut öğrenci profillerini çek
+        const studentUsernames = [...new Set(
+          studentRows
+            .map((r) => {
+              const k = normalizeSlug(getField(r, ["Kurum Kodu", "kurum_kodu", "kurum", "okul_kodu", "kodu"]));
+              const o = normalizeSlug(getField(r, ["Öğrenci No", "ogrenci_no", "okul_no", "ogr_no", "no", "numara"]));
+              return k && o ? `${k}_${o}` : "";
+            })
+            .filter(Boolean)
+        )];
+
+        const studentProfileMap = new Map();
+        if (studentUsernames.length) {
+          let { data: stuRows, error: stuErr } = await supabase
+            .from("profiles")
+            .select("username, kurum_kodu, ogrenci_no, full_name, il, ilce, sinif, sube")
+            .eq("role", "ogrenci")
+            .in("username", studentUsernames);
+
+          if (stuErr && /column "(sinif|sube)"|Could not find the '(sinif|sube)' column/i.test(stuErr.message || "")) {
+            const fallbackStu = await supabase
+              .from("profiles")
+              .select("username, kurum_kodu, ogrenci_no, full_name, il, ilce")
+              .eq("role", "ogrenci")
+              .in("username", studentUsernames);
+            stuRows = fallbackStu.data;
+          }
+
+          if (Array.isArray(stuRows)) {
+            stuRows.forEach((sp) => {
+              const key = `${normalizeSlug(sp.kurum_kodu)}__${normalizeSlug(sp.ogrenci_no)}`;
+              studentProfileMap.set(key, sp);
+              if (sp.username) studentProfileMap.set(String(sp.username).toLowerCase(), sp);
+            });
+          }
+        }
+
+        let matchedProfileCount = 0;
+
         studentRows.forEach((r, idx) => {
           const excelRowNo = idx + 2;
           const kurumKodu = String(getField(r, ["Kurum Kodu", "kurum_kodu", "kurum", "okul_kodu", "kodu"]) || "").trim();
@@ -1832,51 +1871,52 @@
           const uniqueKey = `${kurumKodu}__${ogrenciNo}`;
           if (seenKeys.has(uniqueKey)) duplicateRows.push(excelRowNo);
 
+          const profileKey = `${normalizeSlug(kurumKodu)}__${normalizeSlug(ogrenciNo)}`;
+          const matchedProfile =
+            studentProfileMap.get(profileKey) ||
+            studentProfileMap.get(`${normalizeSlug(kurumKodu)}_${normalizeSlug(ogrenciNo)}`) ||
+            null;
+          if (matchedProfile) matchedProfileCount++;
+
+          const bookKey = String(getField(r, ["Kitapçık", "Kitapcik", "Grup"]) || "A").trim().toUpperCase();
+          const activeKey = bookKey.startsWith("B") ? (answerKeyMap.B || answerKeyMap.A) : (answerKeyMap.A || answerKeyMap.B);
+
           const detail = {};
           let totD = 0;
           let totY = 0;
           let totBos = 0;
 
-          if (useQuestionGrading) {
-            const studentBooklet = String(getField(r, ["Kitapçık", "Kitapcik", "Grup", "Kitapçık Türü"]) || "A").trim().toUpperCase();
-            const activeKeyRow = (studentBooklet.startsWith("B") && answerKeyMap.B)
-              ? answerKeyMap.B
-              : (answerKeyMap.A || answerKeyMap.B);
-
-            // Ders bazlı sayaçları hazırla
+          if (useQuestionGrading && activeKey) {
+            const groupCounts = {};
             subjects.forEach((s) => {
               detail[s.label] = { d: 0, y: 0, b: 0, net: 0, max: s.max, group: s.group };
+              groupCounts[s.label] = 0;
             });
-            detail["Diğer"] = { d: 0, y: 0, b: 0, net: 0, max: 0, group: "Genel" };
 
-            qCols.forEach((col) => {
-              const correctAns = cleanAns(activeKeyRow?.[col]);
-              if (!isValidOpt(correctAns)) return;
-              const stuAns = cleanAns(r[col]);
-              const subj = findSubjectForHeader(col);
-              const bucketKey = subj ? subj.label : "Diğer";
+            qCols.forEach((colName) => {
+              const stuAns = cleanAns(r[colName]);
+              const keyAns = cleanAns(activeKey[colName]);
+              const sub = findSubjectForHeader(colName) || subjects[0];
+              const entry = detail[sub.label];
+              entry.max = Math.max(entry.max, ++groupCounts[sub.label]);
 
-              if (!stuAns || stuAns === "-" || stuAns === " ") {
-                detail[bucketKey].b += 1;
+              if (!isValidOpt(stuAns)) {
+                entry.b += 1;
                 totBos += 1;
-              } else if (stuAns === correctAns) {
-                detail[bucketKey].d += 1;
+              } else if (isValidOpt(keyAns) && stuAns === keyAns) {
+                entry.d += 1;
                 totD += 1;
               } else {
-                detail[bucketKey].y += 1;
+                entry.y += 1;
                 totY += 1;
               }
             });
 
-            Object.keys(detail).forEach((k) => {
-              const item = detail[k];
-              item.net = Number((item.d - item.y / 4).toFixed(2));
-              if (k === "Diğer" && item.d === 0 && item.y === 0 && item.b === 0) {
-                delete detail[k];
-              }
+            Object.keys(detail).forEach((label) => {
+              const e = detail[label];
+              e.net = Number((e.d - e.y / 4).toFixed(2));
             });
           } else {
-            // Özet D/Y/B sütunlarından oku
             subjects.forEach((s) => {
               const d = toNum(getField(r, buildSubjectKeys(s, ["D", "Dogru", "Doğru", "DOĞRU", "DOGRU"])));
               const y = toNum(getField(r, buildSubjectKeys(s, ["Y", "Yanlis", "Yanlış", "YANLIŞ", "YANLIS"])));
@@ -1907,18 +1947,26 @@
           const puan = toNum(getField(r, ["Puan", "puan", "TYT Puan", "TYT Puanı", "AYT Puan", "AYT Puanı", "Skor", "Toplam Puan", "Genel Puan"]));
 
           const schoolInfo = schoolMap.get(String(kurumKodu)) || {};
-          const ilVal = schoolInfo.il || String(getField(r, ["İl", "il", "İl Adı", "il_adi", "Sehir", "Şehir", "İli"]) || "Rize").trim();
-          const ilceVal = schoolInfo.ilce || String(getField(r, ["İlçe", "ilce", "İlçe Adı", "ilce_adi", "Ilce Adi", "İlçesi", "ilcesi", "İLÇE"]) || "").trim() || null;
+          const ilVal = matchedProfile?.il || schoolInfo.il || String(getField(r, ["İl", "il", "İl Adı", "il_adi", "Sehir", "Şehir", "İli"]) || "Rize").trim();
+          const ilceVal = matchedProfile?.ilce || schoolInfo.ilce || String(getField(r, ["İlçe", "ilce", "İlçe Adı", "ilce_adi", "Ilce Adi", "İlçesi", "ilcesi", "İLÇE"]) || "").trim() || null;
           const okulAdiVal = schoolInfo.okul_adi || String(getField(r, ["Okul Adı", "okul_adi", "Kurum Adı", "kurum_adi", "Okul", "Kurum"]) || "").trim() || null;
 
-          const sinifPart = String(getField(r, ["Sınıf", "sinif", "Sınıfı", "sinifi", "Sınıf/Şube", "Sinif/Sube"]) || "").trim();
-          const subePart = String(getField(r, ["Şube", "sube", "Şubesi", "subesi"]) || "").trim();
+          const excelSinifPart = String(getField(r, ["Sınıf", "sinif", "Sınıfı", "sinifi", "Sınıf/Şube", "Sinif/Sube"]) || "").trim();
+          const excelSubePart = String(getField(r, ["Şube", "sube", "Şubesi", "subesi"]) || "").trim();
+          const parsedProfileClass = matchedProfile ? parseSinifSube(matchedProfile.sinif, matchedProfile.sube) : { sinif: null, sube: null };
+          const parsedExcelClass = parseSinifSube(excelSinifPart, excelSubePart);
+
+          const sinifPart = parsedProfileClass.sinif || parsedExcelClass.sinif || "";
+          const subePart = parsedProfileClass.sube || parsedExcelClass.sube || "";
           let sinifCombined = sinifPart;
           if (sinifPart && subePart && !sinifPart.toUpperCase().includes(subePart.toUpperCase())) {
             sinifCombined = `${sinifPart}/${subePart}`;
           } else if (!sinifPart && subePart) {
             sinifCombined = subePart;
           }
+
+          const excelAdSoyad = String(getField(r, ["Ad Soyad", "ad_soyad", "Öğrenci Adı", "Öğrenci", "Adi Soyadi", "Adı Soyadı", "Ad"]) || "").trim();
+          const adSoyadVal = (matchedProfile?.full_name || "").trim() || excelAdSoyad || ogrenciNo;
 
           const record = {
             exam_id: String(examId),
@@ -1929,7 +1977,7 @@
             kurum_kodu: kurumKodu,
             okul_adi: okulAdiVal,
             ogrenci_no: ogrenciNo,
-            ad_soyad: String(getField(r, ["Ad Soyad", "ad_soyad", "Öğrenci Adı", "Öğrenci", "Adi Soyadi", "Adı Soyadı", "Ad"]) || "").trim() || ogrenciNo,
+            ad_soyad: adSoyadVal,
             sinif: sinifCombined || null,
             ders_detay: detail,
             toplam_dogru: totD,
@@ -1961,6 +2009,9 @@
           ? `Soru soru değerlendirildi (${qCols.length} soru · ${answerKeySource || "Cevap Anahtarı"})`
           : "Özet D/Y sütunlarından okundu";
         const warnNotes = [modeInfo];
+        if (matchedProfileCount > 0) {
+          warnNotes.push(`${matchedProfileCount} öğrenci bilgisi profillerden çekildi`);
+        }
         if (skippedRows.length) {
           warnNotes.push(`Atlanan satır: ${skippedRows.join(", ")}`);
         }
