@@ -583,7 +583,7 @@
               <div>
                 <h2 class="text-base sm:text-lg font-semibold">Cevap Anahtarı Yönetimi</h2>
                 <p class="text-xs" style="color: var(--muted);">
-                  Seçilen sınav için A ve B kitapçığı cevaplarını düzenleyin · <span class="font-mono">exam_answer_keys</span> (yerel yedek destekli)
+                  Seçilen sınav için A ve B kitapçığı cevaplarını düzenleyin · <span class="font-mono">public.exam_answer_keys</span> (Supabase)
                 </p>
               </div>
               <div class="flex flex-wrap items-center gap-2">
@@ -841,7 +841,6 @@
     const SUPABASE_URL = "https://ahiwvrqmwrcgxmavksys.supabase.co";
     const SUPABASE_KEY = "sb_publishable_ZkE4mxQMrbtnf6bvqoDqzQ_-LnuHbiA";
     const SESSION_KEY = "portal_profile_session";
-    const ANSWER_KEY_STORAGE_PREFIX = "portal_answer_key_";
 
     const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
     const $ = (id) => document.getElementById(id);
@@ -1510,12 +1509,41 @@
 
       $("btnCreateExam").disabled = true;
       try {
-        const { error } = await supabase.from("exams").insert(payload);
+        const { data: insertedExam, error } = await supabase
+          .from("exams")
+          .insert(payload)
+          .select("id, tur, sinav_turu, exam_type")
+          .single();
         if (error) { showAlert($("examFormMsg"), "Supabase kayıt hatası: " + error.message); return; }
 
+        let keyWarning = "";
+        if (insertedExam?.id != null) {
+          const examType = String(insertedExam.tur || insertedExam.sinav_turu || insertedExam.exam_type || payload.tur || "TYT").toUpperCase();
+          const defaultKeyRows = buildDefaultKeyRows(examType);
+          const { error: keyErr } = await supabase
+            .from("exam_answer_keys")
+            .upsert(
+              { exam_id: String(insertedExam.id), rows_json: defaultKeyRows, updated_at: new Date().toISOString() },
+              { onConflict: "exam_id" }
+            );
+          if (keyErr) {
+            keyWarning = ` (Ancak cevap anahtarı yüklenemedi: ${keyErr.message})`;
+          }
+        }
+
         $("examNameInput").value = "";
-        showAlert($("examFormMsg"), "Sınav kaydedildi.", true);
+        showAlert(
+          $("examFormMsg"),
+          keyWarning
+            ? `Sınav kaydedildi${keyWarning}.`
+            : "Sınav ve varsayılan cevap anahtarı Supabase'e kaydedildi.",
+          !keyWarning
+        );
         await loadExams();
+        if (insertedExam?.id != null && $("answerKeyExamSelect")) {
+          $("answerKeyExamSelect").value = String(insertedExam.id);
+          await loadAnswerKeyForExamId(String(insertedExam.id));
+        }
       } finally {
         $("btnCreateExam").disabled = false;
       }
@@ -1635,31 +1663,24 @@
         return null;
       }
 
-      try {
-        const { data, error } = await supabase
-          .from("exam_answer_keys")
-          .select("rows_json")
-          .eq("exam_id", String(examId))
-          .maybeSingle();
+      const { data, error } = await supabase
+        .from("exam_answer_keys")
+        .select("rows_json")
+        .eq("exam_id", String(examId))
+        .maybeSingle();
 
-        if (!error && Array.isArray(data?.rows_json) && data.rows_json.length) {
-          currentAnswerKeyRows = data.rows_json;
-          renderAnswerKeyTable();
-          return currentAnswerKeyRows;
-        }
-      } catch {}
+      if (error) {
+        showAlert($("answerKeyMsg"), "Supabase cevap anahtarı okuma hatası: " + error.message);
+        currentAnswerKeyRows = buildDefaultKeyRows(examType);
+        renderAnswerKeyTable();
+        return null;
+      }
 
-      try {
-        const raw = localStorage.getItem(`${ANSWER_KEY_STORAGE_PREFIX}${examId}`);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed) && parsed.length) {
-            currentAnswerKeyRows = parsed;
-            renderAnswerKeyTable();
-            return currentAnswerKeyRows;
-          }
-        }
-      } catch {}
+      if (Array.isArray(data?.rows_json) && data.rows_json.length) {
+        currentAnswerKeyRows = data.rows_json;
+        renderAnswerKeyTable();
+        return currentAnswerKeyRows;
+      }
 
       currentAnswerKeyRows = buildDefaultKeyRows(examType);
       renderAnswerKeyTable();
@@ -1699,19 +1720,23 @@
         return;
       }
 
+      $("btnSaveAnswerKey").disabled = true;
       try {
-        localStorage.setItem(`${ANSWER_KEY_STORAGE_PREFIX}${examId}`, JSON.stringify(currentAnswerKeyRows));
-      } catch {}
+        const { error } = await supabase
+          .from("exam_answer_keys")
+          .upsert(
+            { exam_id: String(examId), rows_json: currentAnswerKeyRows, updated_at: new Date().toISOString() },
+            { onConflict: "exam_id" }
+          );
 
-      const { error } = await supabase
-        .from("exam_answer_keys")
-        .upsert({ exam_id: String(examId), rows_json: currentAnswerKeyRows }, { onConflict: "exam_id" });
-
-      if (error) {
-        showAlert($("answerKeyMsg"), `Yerel yedek kaydedildi; Supabase (exam_answer_keys) uyarısı: ${error.message}`, true);
-        return;
+        if (error) {
+          showAlert($("answerKeyMsg"), `Supabase kayıt hatası (exam_answer_keys): ${error.message}`);
+          return;
+        }
+        showAlert($("answerKeyMsg"), "Cevap anahtarı Supabase'e kaydedildi.", true);
+      } finally {
+        $("btnSaveAnswerKey").disabled = false;
       }
-      showAlert($("answerKeyMsg"), "Cevap anahtarı kaydedildi.", true);
     });
 
     // --- SONUÇLAR & ANALİZ ---
