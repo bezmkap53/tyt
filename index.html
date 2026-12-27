@@ -566,7 +566,7 @@
 
             <div id="resultMsg" class="hidden rounded-xl border px-3.5 py-2.5 text-xs font-medium"></div>
 
-            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5 items-end">
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 items-end">
               <div>
                 <label for="resultUploadYearSelect" class="block text-xs mb-1" style="color: var(--muted);">1. Eğitim Öğretim Yılı</label>
                 <select id="resultUploadYearSelect" class="field w-full rounded-xl px-3.5 py-2.5 text-sm font-mono"></select>
@@ -576,11 +576,7 @@
                 <select id="resultUploadExamSelect" class="field w-full rounded-xl px-3.5 py-2.5 text-sm"></select>
               </div>
               <div>
-                <label for="answerKeyFileInput" class="block text-xs mb-1" style="color: var(--muted);">3. Cevap Anahtarı (İsteğe Bağlı)</label>
-                <input id="answerKeyFileInput" type="file" accept=".xlsx,.xls,.csv" class="field w-full rounded-xl px-3 py-2 text-xs" />
-              </div>
-              <div>
-                <label for="excelFileInput" class="block text-xs mb-1" style="color: var(--muted);">4. Öğrenci Cevapları (.xlsx / .csv)</label>
+                <label for="excelFileInput" class="block text-xs mb-1" style="color: var(--muted);">3. Excel Dosyası (.xlsx / .csv)</label>
                 <input id="excelFileInput" type="file" accept=".xlsx,.xls,.csv" class="field w-full rounded-xl px-3 py-2 text-xs" />
               </div>
               <div class="grid grid-cols-2 gap-2">
@@ -593,7 +589,7 @@
               </div>
             </div>
             <p class="text-[11px]" style="color: var(--muted);">
-              * Öğrenci cevapları dosyasında ayrı bir <strong>Cevap Anahtarı</strong> sayfası (sekmesi) veya satırı varsa otomatik algılanır; yoksa 3. kutudan ayrı cevap anahtarı dosyası seçebilirsiniz.
+              * Tek Excel dosyası yükleyin. Dosyadaki <strong>Cevap Anahtarı</strong> sekmesi (veya satırı) otomatik algılanıp sorular tek tek değerlendirilir.
             </p>
           </div>
 
@@ -1602,13 +1598,12 @@
       }
       const examId = $("resultUploadExamSelect")?.value;
       const file = $("excelFileInput")?.files?.[0];
-      const keyFile = $("answerKeyFileInput")?.files?.[0] || null;
       if (!examId) {
         showAlert($("resultMsg"), "Lütfen önce bir sınav seçin.");
         return;
       }
       if (!file) {
-        showAlert($("resultMsg"), "Lütfen öğrenci cevapları Excel dosyasını seçin.");
+        showAlert($("resultMsg"), "Lütfen Excel dosyasını seçin.");
         return;
       }
       const exam = exams.find((x) => String(x.id) === String(examId));
@@ -1645,21 +1640,10 @@
           return;
         }
 
-        // 1) Ayrı cevap anahtarı dosyası yüklendiyse onu kullan
+        // 1) Aynı dosya içinde ayrı "Cevap Anahtarı" sayfası (sekmesi) varsa onu oku
         let answerKeyRow = null;
         let answerKeySource = "";
-        if (keyFile) {
-          const keyWb = await readWorkbook(keyFile);
-          const keySheet = keyWb.SheetNames.find((n) => isAnswerKeySheetName(n)) || keyWb.SheetNames[0];
-          const keyRows = XLSX.utils.sheet_to_json(keyWb.Sheets[keySheet], { defval: "" });
-          if (keyRows.length) {
-            answerKeyRow = keyRows[0];
-            answerKeySource = `Harici dosya (${keySheet})`;
-          }
-        }
-
-        // 2) Aynı dosya içinde ayrı "Cevap Anahtarı" sayfası (sekmesi) varsa onu oku
-        if (!answerKeyRow && keySheetName) {
+        if (keySheetName) {
           const keyRows = XLSX.utils.sheet_to_json(wb.Sheets[keySheetName], { defval: "" });
           if (keyRows.length) {
             // Tek satırda soru sütunları varsa doğrudan al; dikey (Soru No | Ders | Doğru Cevap) formatındaysa dönüştür
@@ -1916,7 +1900,6 @@
           }
 
           $("excelFileInput").value = "";
-          if ($("answerKeyFileInput")) $("answerKeyFileInput").value = "";
           showAlert(
             $("resultMsg"),
             `${currentPayload.length} öğrenci sonucu ${targetTable} tablosuna yüklendi (Tabloda olmayan sütunlar atlandı: ${removedCols.join(", ")})${warnSuffix}.`,
@@ -1928,7 +1911,6 @@
         }
 
         $("excelFileInput").value = "";
-        if ($("answerKeyFileInput")) $("answerKeyFileInput").value = "";
         showAlert($("resultMsg"), `${payload.length} öğrenci sonucu ${targetTable} tablosuna yüklendi${warnSuffix}.`, true);
         if ($("resultFilterExamSelect")) $("resultFilterExamSelect").value = String(examId);
         await loadResults();
