@@ -242,7 +242,12 @@
 
         <button type="button" data-tab="results" class="nav-item w-full flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-medium transition cursor-pointer text-left">
           <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
-          <span>Sonuçlar &amp; Analiz</span>
+          <span>Sonuç Yükle</span>
+        </button>
+
+        <button id="navAnalysisBtn" type="button" data-tab="analysis" class="nav-item w-full flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-medium transition cursor-pointer text-left">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"/><path stroke-linecap="round" stroke-linejoin="round" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z"/></svg>
+          <span>Analiz</span>
         </button>
       </nav>
 
@@ -671,7 +676,7 @@
           <div class="panel rounded-2xl p-4 sm:p-5 shadow-md space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 class="text-base sm:text-lg font-semibold">Sonuçlar &amp; Analiz</h2>
+                <h2 class="text-base sm:text-lg font-semibold">Sonuç Yükle</h2>
                 <p class="text-xs sm:text-sm" style="color: var(--muted);">
                   İl, ilçe, okul ve öğrenci bazlı sınav sonuçları ile net/puan analiz özeti
                 </p>
@@ -744,6 +749,120 @@
                 </thead>
                 <tbody id="resultsBody" class="divide-y" style="border-color: var(--border);"></tbody>
               </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ANALİZ -->
+        <section id="tab-analysis" class="hidden space-y-5">
+          <div class="panel rounded-2xl p-4 sm:p-5 shadow-md space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base sm:text-lg font-semibold">Sınav Analizi</h2>
+                <p class="text-xs" style="color: var(--muted);">
+                  Ders bazlı net ortalamaları, ilçe ve okul sıralamaları ile öğrenci performans özeti
+                </p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <select id="analysisYearFilter" class="field rounded-xl px-3 py-1.5 text-xs sm:text-sm font-mono">
+                  <option value="all">Tüm Yıllar</option>
+                </select>
+                <select id="analysisExamFilter" class="field rounded-xl px-3 py-1.5 text-xs sm:text-sm min-w-[200px]">
+                  <option value="all">Tüm Sınavlar</option>
+                </select>
+                <button id="btnRefreshAnalysis" type="button" class="field rounded-xl px-3 py-1.5 text-xs font-medium hover:opacity-90 transition cursor-pointer">
+                  Yenile
+                </button>
+              </div>
+            </div>
+
+            <div id="analysisMsg" class="hidden rounded-xl border px-3.5 py-2.5 text-xs font-medium"></div>
+
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div class="subpanel rounded-xl p-4">
+                <div class="text-xs" style="color: var(--muted);">Katılımcı Sayısı</div>
+                <div id="anStatCount" class="text-xl font-mono font-bold mt-1">0</div>
+              </div>
+              <div class="subpanel rounded-xl p-4">
+                <div class="text-xs" style="color: var(--muted);">Ortalama Doğru</div>
+                <div id="anStatDogru" class="text-xl font-mono font-bold text-emerald-400 mt-1">0.00</div>
+              </div>
+              <div class="subpanel rounded-xl p-4">
+                <div class="text-xs" style="color: var(--muted);">Ortalama Net</div>
+                <div id="anStatNet" class="text-xl font-mono font-bold text-sky-400 mt-1">0.00</div>
+              </div>
+              <div class="subpanel rounded-xl p-4">
+                <div class="text-xs" style="color: var(--muted);">Ortalama Puan</div>
+                <div id="anStatPuan" class="text-xl font-mono font-bold mt-1">0.00</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Ders Bazlı Ortalamalar -->
+          <div class="panel rounded-2xl p-4 sm:p-5 shadow-md space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-sm sm:text-base font-semibold">Ders Bazlı Ortalama (Doğru / Yanlış / Net)</h3>
+              <span id="anSubjectCount" class="text-xs" style="color: var(--muted);">0 ders</span>
+            </div>
+            <div class="scroll-5-rows rounded-xl border" style="border-color: var(--border);">
+              <table class="w-full min-w-[540px] text-left text-sm">
+                <thead class="text-xs uppercase tracking-wider" style="color: var(--muted);">
+                  <tr>
+                    <th class="py-2.5 px-3.5">Ders</th>
+                    <th class="py-2.5 px-3.5">Doğru Ort.</th>
+                    <th class="py-2.5 px-3.5">Yanlış Ort.</th>
+                    <th class="py-2.5 px-3.5">Boş Ort.</th>
+                    <th class="py-2.5 px-3.5">Net Ort.</th>
+                  </tr>
+                </thead>
+                <tbody id="anSubjectsBody" class="divide-y" style="border-color: var(--border);"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- İlçe ve Okul Sıralaması -->
+          <div id="anRankingsGrid" class="grid grid-cols-1 gap-5 lg:grid-cols-2">
+            <div class="panel rounded-2xl p-4 sm:p-5 shadow-md space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-sm sm:text-base font-semibold">İlçe Sıralaması</h3>
+                <span id="anDistrictCount" class="text-xs" style="color: var(--muted);">0 ilçe</span>
+              </div>
+              <div class="scroll-5-rows rounded-xl border" style="border-color: var(--border);">
+                <table class="w-full min-w-[380px] text-left text-sm">
+                  <thead class="text-xs uppercase tracking-wider" style="color: var(--muted);">
+                    <tr>
+                      <th class="py-2.5 px-3.5">Sıra</th>
+                      <th class="py-2.5 px-3.5">İlçe</th>
+                      <th class="py-2.5 px-3.5">Katılımcı</th>
+                      <th class="py-2.5 px-3.5">Net Ort.</th>
+                      <th class="py-2.5 px-3.5">Puan Ort.</th>
+                    </tr>
+                  </thead>
+                  <tbody id="anDistrictBody" class="divide-y" style="border-color: var(--border);"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="panel rounded-2xl p-4 sm:p-5 shadow-md space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-sm sm:text-base font-semibold">Okul Sıralaması</h3>
+                <span id="anSchoolCount" class="text-xs" style="color: var(--muted);">0 okul</span>
+              </div>
+              <div class="scroll-5-rows rounded-xl border" style="border-color: var(--border);">
+                <table class="w-full min-w-[420px] text-left text-sm">
+                  <thead class="text-xs uppercase tracking-wider" style="color: var(--muted);">
+                    <tr>
+                      <th class="py-2.5 px-3.5">Sıra</th>
+                      <th class="py-2.5 px-3.5">Okul</th>
+                      <th class="py-2.5 px-3.5">İlçe</th>
+                      <th class="py-2.5 px-3.5">Katılımcı</th>
+                      <th class="py-2.5 px-3.5">Net Ort.</th>
+                      <th class="py-2.5 px-3.5">Puan Ort.</th>
+                    </tr>
+                  </thead>
+                  <tbody id="anSchoolBody" class="divide-y" style="border-color: var(--border);"></tbody>
+                </table>
+              </div>
             </div>
           </div>
         </section>
@@ -867,7 +986,8 @@
       years: { title: "Eğitim Öğretim Yılı", subtitle: "Doğrudan Supabase kayıt ve aktif dönem yönetimi" },
       exams: { title: "Sınavlar", subtitle: "TYT / AYT sınav tanımları ve listesi" },
       "answer-key": { title: "Cevap Anahtarı", subtitle: "A ve B kitapçığı soru anahtarları" },
-      results: { title: "Sonuçlar & Analiz", subtitle: "Net/puan ve kapsam bazlı özet" }
+      results: { title: "Sonuç Yükle", subtitle: "Excel sonuç yükleme, net/puan ve kapsam bazlı özet" },
+      analysis: { title: "Analiz", subtitle: "Ders bazlı net ortalamaları, ilçe ve okul sıralamaları" }
     };
 
     function normalizeSlug(str) {
@@ -1122,7 +1242,7 @@
     }
 
     function switchTab(name) {
-      const tabs = ["overview", "users", "years", "exams", "answer-key", "results"];
+      const tabs = ["overview", "users", "years", "exams", "answer-key", "results", "analysis"];
       const canAccessUsers = currentProfile?.role === "super" || currentProfile?.role === "okul";
       const target = name === "users" && !canAccessUsers ? "overview" : name;
 
@@ -1154,6 +1274,9 @@
         syncExamResultDropdowns();
         if ($("resExamCount")) $("resExamCount").textContent = String(exams.length);
         loadResults();
+      } else if (target === "analysis") {
+        syncAnalysisDropdowns();
+        loadAnalysis();
       }
 
       closeSidebar();
@@ -2915,6 +3038,198 @@
         $("btnConfirmDelete").disabled = false;
       }
     });
+
+
+    // --- ANALİZ ---
+    let analysisRows = [];
+
+    function syncAnalysisDropdowns() {
+      const yearSel = $("analysisYearFilter");
+      const examSel = $("analysisExamFilter");
+      if (yearSel) {
+        const prevYr = yearSel.value || "all";
+        yearSel.innerHTML =
+          `<option value="all">Tüm Yıllar</option>` +
+          academicYears.map((y) => `<option value="${escapeHtml(y.id)}">${escapeHtml(y.name)}${y.is_active ? " (Aktif)" : ""}</option>`).join("");
+        yearSel.value = prevYr === "all" || academicYears.some((y) => String(y.id) === String(prevYr)) ? prevYr : "all";
+      }
+
+      const selectedYrId = yearSel?.value || "all";
+      const selectedYrObj = selectedYrId !== "all" ? academicYears.find((y) => String(y.id) === String(selectedYrId)) : null;
+      const filteredExams = selectedYrId === "all"
+        ? exams
+        : exams.filter((ex) => {
+            const idMatch = ex.academic_year_id != null && String(ex.academic_year_id) === String(selectedYrId);
+            const nameMatch = Boolean(selectedYrObj && ex.akademik_yil && String(ex.akademik_yil) === String(selectedYrObj.name));
+            return idMatch || nameMatch;
+          });
+
+      if (examSel) {
+        const prevEx = examSel.value || "all";
+        examSel.innerHTML =
+          `<option value="all">Tüm Sınavlar</option>` +
+          filteredExams.map((ex) => {
+            const eName = ex.sinav_adi || ex.name || "-";
+            const eType = ex.tur || ex.sinav_turu || ex.exam_type || "";
+            return `<option value="${escapeHtml(ex.id)}">${escapeHtml(eName)}${eType ? ` (${escapeHtml(eType)})` : ""}</option>`;
+          }).join("");
+        examSel.value = prevEx === "all" || filteredExams.some((ex) => String(ex.id) === String(prevEx)) ? prevEx : "all";
+      }
+    }
+
+    async function loadAnalysis() {
+      if (!currentProfile) return;
+      hideAlert($("analysisMsg"));
+
+      const examFilter = $("analysisExamFilter")?.value || "all";
+      const selectedExam = examFilter !== "all" ? exams.find((x) => String(x.id) === String(examFilter)) : null;
+      const tablesToQuery = selectedExam
+        ? [getResultsTableName(selectedExam.tur || selectedExam.sinav_turu || selectedExam.exam_type)]
+        : ["tyt_results", "ayt_results"];
+
+      const applyScope = (tableName) => {
+        let q = supabase.from(tableName).select("*");
+        if (examFilter !== "all") q = q.eq("exam_id", examFilter);
+        if (currentProfile.role === "il" && currentProfile.il) q = q.eq("il", currentProfile.il);
+        if (currentProfile.role === "ilce" && currentProfile.ilce) q = q.eq("ilce", currentProfile.ilce);
+        if (currentProfile.role === "okul" && currentProfile.kurum_kodu) q = q.eq("kurum_kodu", currentProfile.kurum_kodu);
+        if (currentProfile.role === "ogrenci") {
+          q = q.eq("kurum_kodu", currentProfile.kurum_kodu || "").eq("ogrenci_no", currentProfile.ogrenci_no || "");
+        }
+        return q;
+      };
+
+      const responses = await Promise.all(tablesToQuery.map((t) => applyScope(t)));
+      const combined = [];
+      const errors = [];
+      responses.forEach((res) => {
+        if (res.error) errors.push(res.error.message);
+        else if (Array.isArray(res.data)) combined.push(...res.data);
+      });
+      if (errors.length) {
+        showAlert($("analysisMsg"), "Supabase okuma hatası: " + errors.join(" | "));
+      }
+
+      const yearFilter = $("analysisYearFilter")?.value || "all";
+      analysisRows = yearFilter === "all"
+        ? combined
+        : combined.filter((r) => String(r.academic_year_id || "") === String(yearFilter));
+
+      renderAnalysis();
+    }
+
+    function renderAnalysis() {
+      const n = analysisRows.length;
+      const sumD = analysisRows.reduce((acc, r) => acc + toNum(r.toplam_dogru), 0);
+      const sumNet = analysisRows.reduce((acc, r) => acc + toNum(r.toplam_net), 0);
+      const sumPuan = analysisRows.reduce((acc, r) => {
+        const isTyt = String(r.sinav_turu || "").toUpperCase() === "TYT" || (!r.sinav_turu && r.ders_detay && typeof r.ders_detay === "object" && "Türkçe" in r.ders_detay);
+        return acc + toNum(isTyt ? calculateTytScore(r.ders_detay, r.toplam_net) : (r.puan ?? r.toplam_net));
+      }, 0);
+
+      if ($("anStatCount")) $("anStatCount").textContent = String(n);
+      if ($("anStatDogru")) $("anStatDogru").textContent = n ? (sumD / n).toFixed(2) : "0.00";
+      if ($("anStatNet")) $("anStatNet").textContent = n ? (sumNet / n).toFixed(2) : "0.00";
+      if ($("anStatPuan")) $("anStatPuan").textContent = n ? (sumPuan / n).toFixed(2) : "0.00";
+
+      // 1. Ders bazlı ortalamalar
+      const subjectStats = new Map();
+      analysisRows.forEach((r) => {
+        const det = r.ders_detay;
+        if (!det || typeof det !== "object") return;
+        Object.entries(det).forEach(([ders, v]) => {
+          if (!v || typeof v !== "object") return;
+          if (!subjectStats.has(ders)) {
+            subjectStats.set(ders, { count: 0, d: 0, y: 0, b: 0, net: 0 });
+          }
+          const st = subjectStats.get(ders);
+          st.count += 1;
+          st.d += toNum(v.d);
+          st.y += toNum(v.y);
+          st.b += toNum(v.b);
+          st.net += v.net !== undefined && v.net !== null && v.net !== "" ? toNum(v.net) : (toNum(v.d) - toNum(v.y) / 4);
+        });
+      });
+
+      const subList = [...subjectStats.entries()];
+      if ($("anSubjectCount")) $("anSubjectCount").textContent = `${subList.length} ders`;
+      const subBody = $("anSubjectsBody");
+      if (subBody) {
+        if (!subList.length) {
+          subBody.innerHTML = `<tr><td colspan="5" class="py-6 px-3.5 text-center text-xs" style="color: var(--muted);">Ders detayı bulunamadı.</td></tr>`;
+        } else {
+          subBody.innerHTML = subList.map(([ders, st]) => `
+            <tr class="hover:bg-sky-500/5 transition">
+              <td class="py-2 px-3.5 font-medium">${escapeHtml(ders)}</td>
+              <td class="py-2 px-3.5 font-mono text-xs text-emerald-400">${(st.d / st.count).toFixed(2)}</td>
+              <td class="py-2 px-3.5 font-mono text-xs text-rose-400">${(st.y / st.count).toFixed(2)}</td>
+              <td class="py-2 px-3.5 font-mono text-xs">${(st.b / st.count).toFixed(2)}</td>
+              <td class="py-2 px-3.5 font-mono font-semibold text-sky-400">${(st.net / st.count).toFixed(2)}</td>
+            </tr>
+          `).join("");
+        }
+      }
+
+      // 2. İlçe ve Okul sıralamaları
+      const districtMap = new Map();
+      const schoolMap = new Map();
+      analysisRows.forEach((r) => {
+        const isTyt = String(r.sinav_turu || "").toUpperCase() === "TYT" || (!r.sinav_turu && r.ders_detay && typeof r.ders_detay === "object" && "Türkçe" in r.ders_detay);
+        const pVal = toNum(isTyt ? calculateTytScore(r.ders_detay, r.toplam_net) : (r.puan ?? r.toplam_net));
+        const netVal = toNum(r.toplam_net);
+        const ilceKey = String(r.ilce || "Belirtilmemiş").trim();
+        if (!districtMap.has(ilceKey)) districtMap.set(ilceKey, { name: ilceKey, count: 0, net: 0, puan: 0 });
+        const dSt = districtMap.get(ilceKey);
+        dSt.count += 1; dSt.net += netVal; dSt.puan += pVal;
+
+        const schoolKey = `${r.kurum_kodu || ""}__${r.okul_adi || "-"}`;
+        if (!schoolMap.has(schoolKey)) {
+          schoolMap.set(schoolKey, { name: r.okul_adi || r.kurum_kodu || "-", ilce: ilceKey, count: 0, net: 0, puan: 0 });
+        }
+        const sSt = schoolMap.get(schoolKey);
+        sSt.count += 1; sSt.net += netVal; sSt.puan += pVal;
+      });
+
+      const dList = [...districtMap.values()].sort((a, b) => (b.puan / b.count) - (a.puan / a.count));
+      if ($("anDistrictCount")) $("anDistrictCount").textContent = `${dList.length} ilçe`;
+      const dBody = $("anDistrictBody");
+      if (dBody) {
+        dBody.innerHTML = dList.length
+          ? dList.map((d, i) => `
+              <tr class="hover:bg-sky-500/5 transition">
+                <td class="py-2 px-3.5 font-mono font-bold">${i + 1}</td>
+                <td class="py-2 px-3.5 font-medium">${escapeHtml(d.name)}</td>
+                <td class="py-2 px-3.5 font-mono text-xs">${d.count}</td>
+                <td class="py-2 px-3.5 font-mono text-xs text-sky-400">${(d.net / d.count).toFixed(2)}</td>
+                <td class="py-2 px-3.5 font-mono font-semibold">${(d.puan / d.count).toFixed(2)}</td>
+              </tr>`).join("")
+          : `<tr><td colspan="5" class="py-6 px-3.5 text-center text-xs" style="color: var(--muted);">Kayıt bulunamadı.</td></tr>`;
+      }
+
+      const scList = [...schoolMap.values()].sort((a, b) => (b.puan / b.count) - (a.puan / a.count));
+      if ($("anSchoolCount")) $("anSchoolCount").textContent = `${scList.length} okul`;
+      const scBody = $("anSchoolBody");
+      if (scBody) {
+        scBody.innerHTML = scList.length
+          ? scList.map((s, i) => `
+              <tr class="hover:bg-sky-500/5 transition">
+                <td class="py-2 px-3.5 font-mono font-bold">${i + 1}</td>
+                <td class="py-2 px-3.5 font-medium">${escapeHtml(s.name)}</td>
+                <td class="py-2 px-3.5 text-xs">${escapeHtml(s.ilce)}</td>
+                <td class="py-2 px-3.5 font-mono text-xs">${s.count}</td>
+                <td class="py-2 px-3.5 font-mono text-xs text-sky-400">${(s.net / s.count).toFixed(2)}</td>
+                <td class="py-2 px-3.5 font-mono font-semibold">${(s.puan / s.count).toFixed(2)}</td>
+              </tr>`).join("")
+          : `<tr><td colspan="6" class="py-6 px-3.5 text-center text-xs" style="color: var(--muted);">Kayıt bulunamadı.</td></tr>`;
+      }
+    }
+
+    $("analysisYearFilter")?.addEventListener("change", () => {
+      syncAnalysisDropdowns();
+      loadAnalysis();
+    });
+    $("analysisExamFilter")?.addEventListener("change", loadAnalysis);
+    $("btnRefreshAnalysis")?.addEventListener("click", loadAnalysis);
 
     const saved = loadSessionProfile();
     if (saved?.is_active) {
