@@ -1528,24 +1528,69 @@
       const exam = exams.find((x) => String(x.id) === String(examId));
       const type = String(exam?.tur || exam?.sinav_turu || exam?.exam_type || "TYT").toUpperCase();
       const subjects = type === "AYT" ? AYT_SUBJECTS : TYT_SUBJECTS;
-      const sample = {
+
+      // 1. Sayfa: Öğrenci Cevapları (ornek-tyt-anonim_4.xlsx formatı: meta sütunlar + soru sütunları)
+      const studentRow1 = {
+        "İl": "Rize",
+        "İlçe": "Merkez",
         "Kurum Kodu": "123456",
+        "Okul Adı": "Rize Anadolu Lisesi",
         "Öğrenci No": "101",
         "Ad Soyad": "Ali Yılmaz",
         "Sınıf": "12A",
-        "İl": "Rize",
-        "İlçe": "Merkez",
-        "Okul Adı": "Rize Anadolu Lisesi"
+        "Kitapçık": "A"
       };
+      const studentRow2 = {
+        "İl": "Rize",
+        "İlçe": "Çayeli",
+        "Kurum Kodu": "654321",
+        "Okul Adı": "Çayeli Fen Lisesi",
+        "Öğrenci No": "205",
+        "Ad Soyad": "Ayşe Demir",
+        "Sınıf": "12B",
+        "Kitapçık": "A"
+      };
+
+      const answerKeyRow = {
+        "İl": "",
+        "İlçe": "",
+        "Kurum Kodu": "CEVAP",
+        "Okul Adı": "ANAHTARI",
+        "Öğrenci No": "-",
+        "Ad Soyad": "Cevap Anahtarı",
+        "Sınıf": "-",
+        "Kitapçık": "A"
+      };
+
+      const opts = ["A", "B", "C", "D", "E"];
+      const keyListRows = [];
+      let qGlobalNo = 1;
+
       subjects.forEach((s) => {
-        sample[`${s.label} D`] = 0;
-        sample[`${s.label} Y`] = 0;
+        for (let i = 1; i <= s.max; i++) {
+          const colName = `${s.label} ${i}`;
+          const correct = opts[(qGlobalNo - 1) % 5];
+          studentRow1[colName] = correct; // örnek: tümü doğru
+          studentRow2[colName] = i % 4 === 0 ? "" : (i % 3 === 0 ? opts[qGlobalNo % 5] : correct);
+          answerKeyRow[colName] = correct;
+          keyListRows.push({
+            "Soru No": qGlobalNo,
+            "Sütun Adı": colName,
+            "Ders": s.label,
+            "Doğru Cevap": correct
+          });
+          qGlobalNo++;
+        }
       });
-      sample["Puan"] = 350.25;
-      const ws = XLSX.utils.json_to_sheet([sample]);
+
       const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, "Sonuclar");
-      XLSX.writeFile(wb, `${type}_ornek_sonuc_sablonu.xlsx`);
+      const wsStudents = XLSX.utils.json_to_sheet([studentRow1, studentRow2]);
+      XLSX.utils.book_append_sheet(wb, wsStudents, "Ogrenci_Cevaplari");
+
+      const wsKey = XLSX.utils.json_to_sheet(keyListRows);
+      XLSX.utils.book_append_sheet(wb, wsKey, "Cevap_Anahtari");
+
+      XLSX.writeFile(wb, `${type}_ornek_sablon_cevap_anahtarli.xlsx`);
     });
 
     $("btnUploadResults")?.addEventListener("click", async () => {
@@ -1617,7 +1662,7 @@
         if (!answerKeyRow && keySheetName) {
           const keyRows = XLSX.utils.sheet_to_json(wb.Sheets[keySheetName], { defval: "" });
           if (keyRows.length) {
-            // Tek satırda soru sütunları varsa doğrudan al; dikey (Soru No | Cevap) formatındaysa dönüştür
+            // Tek satırda soru sütunları varsa doğrudan al; dikey (Soru No | Ders | Doğru Cevap) formatındaysa dönüştür
             const firstKeyRow = keyRows[0];
             const firstKeys = Object.keys(firstKeyRow);
             const hasHorizontalOpts = firstKeys.filter((k) => /^[A-E]$/i.test(String(firstKeyRow[k] ?? "").trim())).length >= 5;
@@ -1628,15 +1673,16 @@
               const verticalMap = {};
               const sampleCols = Object.keys(rawRows[0] || {});
               keyRows.forEach((kr, i) => {
+                const colHint = String(getField(kr, ["Sütun Adı", "Sutun Adi", "Sütun", "Kod", "soru_kodu"]) || "").trim();
                 const qNo = String(getField(kr, ["Soru No", "Soru", "No", "soru_no", "soruno"]) || (i + 1)).trim();
-                const ans = String(getField(kr, ["Cevap", "Doğru Cevap", "Anahtar", "A", "Kitapçık A", "cevap", "dogru"]) || "").trim().toUpperCase();
+                const ans = String(getField(kr, ["Doğru Cevap", "Dogru Cevap", "Cevap", "Anahtar", "A", "Kitapçık A", "cevap", "dogru"]) || "").trim().toUpperCase();
                 if (!/^[A-E]$/.test(ans)) return;
                 // Öğrenci sayfasındaki eşleşen soru sütunu adına bağla
-                const matchedCol = sampleCols.find((sc) => {
+                const matchedCol = (colHint && sampleCols.includes(colHint) ? colHint : null) || sampleCols.find((sc) => {
                   const sn = normalizeSlug(sc);
-                  return sn === qNo || sn.endsWith(qNo);
+                  return sn === normalizeSlug(colHint) || sn === qNo || sn.endsWith(qNo);
                 });
-                verticalMap[matchedCol || qNo] = ans;
+                verticalMap[matchedCol || colHint || qNo] = ans;
               });
               if (Object.keys(verticalMap).length >= 5) {
                 answerKeyRow = verticalMap;
