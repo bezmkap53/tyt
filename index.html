@@ -272,7 +272,39 @@
       </header>
 
       <main class="flex-1 p-4 sm:p-6 space-y-5 max-w-6xl w-full mx-auto">
-        <!-- KULLANICILAR (SUPER VE OKUL) -->
+        <!-- GENEL BAKIŞ -->
+        <section id="tab-overview" class="space-y-5">
+          <div class="panel rounded-2xl p-4 sm:p-5 shadow-md space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base sm:text-lg font-semibold">Genel Bakış</h2>
+                <p class="text-xs" style="color: var(--muted);">Oturum kapsamınız ve yetki bilgileriniz</p>
+              </div>
+              <span id="overviewRoleBadge" class="rounded-full bg-sky-500/15 px-3 py-0.5 text-xs font-semibold text-sky-400 border border-sky-500/30 uppercase">-</span>
+            </div>
+
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div class="subpanel rounded-xl p-4">
+                <div class="text-xs" style="color: var(--muted);">Kullanıcı Adı</div>
+                <div id="ovUsername" class="text-lg font-mono font-bold text-sky-400 mt-1">-</div>
+              </div>
+              <div class="subpanel rounded-xl p-4">
+                <div class="text-xs" style="color: var(--muted);">İl / İlçe</div>
+                <div id="ovLocation" class="text-lg font-bold mt-1">-</div>
+              </div>
+              <div class="subpanel rounded-xl p-4">
+                <div class="text-xs" style="color: var(--muted);">Kurum Kodu</div>
+                <div id="ovKurum" class="text-lg font-mono font-bold mt-1">-</div>
+              </div>
+              <div class="subpanel rounded-xl p-4">
+                <div class="text-xs" style="color: var(--muted);">Öğrenci No</div>
+                <div id="ovOgrenciNo" class="text-lg font-mono font-bold mt-1">-</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- KULLANICILAR (SUPER ve OKUL) -->
         <section id="tab-users" class="hidden space-y-5">
           <div id="createUserCard" class="panel rounded-2xl p-4 sm:p-5 shadow-md space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -741,21 +773,29 @@
       $("authScreen").classList.add("hidden");
       $("appScreen").classList.remove("hidden");
 
-      $("sidebarUserName").textContent = currentProfile.full_name || currentProfile.username;
-      $("sidebarUserMeta").textContent = currentProfile.username;
-      $("sidebarRoleBadge").textContent = currentProfile.role;
+      if ($("sidebarUserName")) $("sidebarUserName").textContent = currentProfile.full_name || currentProfile.username;
+      if ($("sidebarUserMeta")) $("sidebarUserMeta").textContent = currentProfile.username;
+      if ($("sidebarRoleBadge")) $("sidebarRoleBadge").textContent = currentProfile.role;
 
-      if (currentProfile.role === "super" || currentProfile.role === "okul") {
-        $("navUsersBtn").classList.remove("hidden");
-        const isOkul = currentProfile.role === "okul";
-        $("createUserCard").classList.toggle("hidden", isOkul);
-        $("roleFilter").classList.toggle("hidden", isOkul);
-        $("profilesCardTitle").textContent = isOkul ? "Okul Öğrencileri" : "Kullanıcı Profilleri";
-        $("profilesCardSubtitle").classList.toggle("hidden", !isOkul);
+      if ($("overviewRoleBadge")) $("overviewRoleBadge").textContent = currentProfile.role;
+      if ($("ovUsername")) $("ovUsername").textContent = currentProfile.username || "-";
+      if ($("ovLocation")) $("ovLocation").textContent = [currentProfile.il, currentProfile.ilce].filter(Boolean).join(" / ") || "-";
+      if ($("ovKurum")) $("ovKurum").textContent = currentProfile.kurum_kodu || "-";
+      if ($("ovOgrenciNo")) $("ovOgrenciNo").textContent = currentProfile.ogrenci_no || "-";
+
+      const isSuper = currentProfile.role === "super";
+      const isOkul = currentProfile.role === "okul";
+
+      if (isSuper || isOkul) {
+        if ($("navUsersBtn")) $("navUsersBtn").classList.remove("hidden");
+        if ($("createUserCard")) $("createUserCard").classList.toggle("hidden", !isSuper);
+        if ($("roleFilter")) $("roleFilter").classList.toggle("hidden", !isSuper);
+        if ($("profilesCardTitle")) $("profilesCardTitle").textContent = isOkul ? "Okul Öğrencileri" : "Kullanıcı Profilleri";
+        if ($("profilesCardSubtitle")) $("profilesCardSubtitle").classList.toggle("hidden", !isOkul);
         renderProfiles();
         switchTab("users");
       } else {
-        $("navUsersBtn").classList.add("hidden");
+        if ($("navUsersBtn")) $("navUsersBtn").classList.add("hidden");
         switchTab("overview");
       }
     }
@@ -763,15 +803,27 @@
     function switchTab(name) {
       const canAccessUsers = currentProfile?.role === "super" || currentProfile?.role === "okul";
       if (name === "users" && !canAccessUsers) name = "overview";
+
       document.querySelectorAll("nav button[data-tab]").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.tab === name);
       });
+
       ["overview", "users", "exams", "results"].forEach((t) => {
-        $(`tab-${t}`).classList.toggle("hidden", t !== name);
+        const el = $(`tab-${t}`);
+        if (el) el.classList.toggle("hidden", t !== name);
       });
+
       const meta = TAB_META[name] || TAB_META.overview;
-      $("pageTitle").textContent = meta.title;
-      $("pageSubtitle").textContent = meta.subtitle;
+      if ($("pageTitle")) $("pageTitle").textContent = meta.title;
+      if ($("pageSubtitle")) $("pageSubtitle").textContent = meta.subtitle;
+
+      if (name === "users") {
+        try {
+          renderProfiles();
+        } catch (err) {
+          console.error("Kullanıcılar sekmesi çizilemedi:", err);
+        }
+      }
       closeSidebar();
     }
 
