@@ -1,5 +1,5 @@
 import { state } from "./state.js";
-import { $, escapeHtml, toNum, formatDateTR, showAlert, calculateTytScore } from "./utils.js";
+import { $, escapeHtml, toNum, formatDateTR, calculateTytScore, showAlert } from "./utils.js";
 
 export function printStudentReportCard(rows) {
   if (!Array.isArray(rows) || !rows.length) {
@@ -25,7 +25,7 @@ export function printStudentReportCard(rows) {
     return `${rank} / ${pool.length}`;
   };
 
-  const rankPool = state.analysisRawRows.length ? state.analysisRawRows : rows;
+  const rankPool = state.analysisRawRows.length ? state.analysisRawRows : (state.examResults.length ? state.examResults : rows);
 
   const pagesHtml = rows.map((r, pageIdx) => {
     const exam = examMap.get(String(r.exam_id));
@@ -100,45 +100,72 @@ export function printStudentReportCard(rows) {
           <span class="doc-label">ÖĞRENCİ KARNESİ</span>
           <span class="page-no">${pageIdx + 1} / ${rows.length}</span>
         </div>
+
         <div class="school-title">${escapeHtml(r.okul_adi || "Okul Bilgisi")}</div>
         <div class="exam-meta">
           ${escapeHtml(locLine || "-")}<br/>
           ${escapeHtml(examName)} · ${escapeHtml(examDate)} · ${escapeHtml(examType)}
         </div>
+
         <div class="student-strip">
           <div><div class="lbl">AD SOYAD</div><div class="val">${escapeHtml(r.ad_soyad || "-")}</div></div>
           <div><div class="lbl">OKUL NO</div><div class="val">${escapeHtml(r.ogrenci_no || "-")}</div></div>
           <div><div class="lbl">SINIF / ŞUBE</div><div class="val">${escapeHtml(r.sinif || "-")}</div></div>
           <div><div class="lbl">KİTAPÇIK</div><div class="val">${escapeHtml(kitapcik)}</div></div>
         </div>
+
         <div class="mid-grid">
           <div class="card">
             <div class="card-title">DERS SONUÇLARI</div>
             <table>
               <thead>
-                <tr><th>Ders</th><th class="num">D</th><th class="num">Y</th><th class="num">B</th><th class="num">Net</th></tr>
+                <tr>
+                  <th>Ders</th>
+                  <th class="num">D</th>
+                  <th class="num">Y</th>
+                  <th class="num">B</th>
+                  <th class="num">Net</th>
+                </tr>
               </thead>
               <tbody>${subjectRowsHtml}</tbody>
               <tfoot>
-                <tr><td>Toplam</td><td class="num">${totalD}</td><td class="num">${totalY}</td><td class="num">${totalB}</td><td class="num">${totalNet.toFixed(2).replace(".", ",")}</td></tr>
+                <tr>
+                  <td>Toplam</td>
+                  <td class="num">${totalD}</td>
+                  <td class="num">${totalY}</td>
+                  <td class="num">${totalB}</td>
+                  <td class="num">${totalNet.toFixed(2).replace(".", ",")}</td>
+                </tr>
               </tfoot>
             </table>
           </div>
+
           <div class="right-col">
             <div class="score-box">
               <div class="lbl">PUAN</div>
               <div class="score-num">${Math.round(puanVal)}</div>
               <div class="score-sub">Net ${totalNet.toFixed(1).replace(".", ",")}</div>
             </div>
+
             <div class="rank-box">
               <div class="lbl">SIRALAMA</div>
               <table class="rank-table">
-                <thead><tr><th></th><th>İl</th><th>İlçe</th><th>Okul</th></tr></thead>
-                <tbody><tr><td class="muted">Sıra</td><td>${escapeHtml(ilRank)}</td><td>${escapeHtml(ilceRank)}</td><td>${escapeHtml(okulRank)}</td></tr></tbody>
+                <thead>
+                  <tr><th></th><th>İl</th><th>İlçe</th><th>Okul</th></tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="muted">Sıra</td>
+                    <td>${escapeHtml(ilRank)}</td>
+                    <td>${escapeHtml(ilceRank)}</td>
+                    <td>${escapeHtml(okulRank)}</td>
+                  </tr>
+                </tbody>
               </table>
             </div>
           </div>
         </div>
+
         <div class="answers-head">
           <div class="answers-title">Soru cevapları</div>
           <div class="legend">Yeşil doğru · kırmızı yanlış · mavi boş · gri iptal</div>
