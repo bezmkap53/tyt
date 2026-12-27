@@ -12,25 +12,38 @@
   <script>
     tailwind.config = {
       darkMode: ["selector", '[data-theme="dark"]'],
-      theme: { extend: { fontFamily: { sans: ["Inter", "system-ui", "sans-serif"] } } }
+      theme: {
+        extend: {
+          fontFamily: { sans: ["Inter", "system-ui", "sans-serif"] }
+        }
+      }
     };
   </script>
-  <link rel="stylesheet" href="css/portal.css" />
+  <link rel="stylesheet" href="./css/portal.css" />
 </head>
 <body class="min-h-screen antialiased">
-  <!-- Giriş Ekranı -->
+
+  <!-- 1. GİRİŞ EKRANI -->
   <div id="authScreen" class="min-h-screen flex items-center justify-center p-4">
     <div class="w-full max-w-md space-y-4">
       <div class="panel rounded-2xl p-6 shadow-xl space-y-5">
         <div class="flex items-start justify-between gap-3">
           <div class="space-y-1.5">
-            <span class="inline-flex rounded-full bg-sky-500/15 px-3 py-0.5 text-xs font-semibold text-sky-400 border border-sky-500/30">TYT / AYT Portalı</span>
+            <span class="inline-flex rounded-full bg-sky-500/15 px-3 py-0.5 text-xs font-semibold text-sky-400 border border-sky-500/30">
+              TYT / AYT Portalı
+            </span>
             <h1 class="text-xl font-bold tracking-tight">Kullanıcı Girişi</h1>
-            <p class="text-xs" style="color: var(--muted);">Önce rol seçin, ardından <span class="font-mono">profiles</span> tablosundaki bilgilerinizi girin.</p>
+            <p class="text-xs" style="color: var(--muted);">
+              Önce rol seçin, ardından <span class="font-mono">profiles</span> tablosundaki bilgilerinizi girin.
+            </p>
           </div>
-          <button id="themeToggleAuth" type="button" class="field shrink-0 rounded-xl px-3 py-1.5 text-xs font-medium cursor-pointer">Açık Tema</button>
+          <button id="themeToggleAuth" type="button" class="field shrink-0 rounded-xl px-3 py-1.5 text-xs font-medium hover:opacity-90 transition cursor-pointer">
+            Açık Tema
+          </button>
         </div>
+
         <div id="loginMsg" class="hidden rounded-xl border border-rose-500/40 bg-rose-500/10 px-3.5 py-2.5 text-xs font-medium text-rose-400"></div>
+
         <form id="loginForm" class="space-y-3">
           <div>
             <label for="loginRole" class="block text-xs mb-1" style="color: var(--muted);">Rol</label>
@@ -42,116 +55,266 @@
               <option value="super" selected>Super Admin (super)</option>
             </select>
           </div>
+
           <div id="singleUserWrap">
             <label id="loginUserLabel" for="loginUsername" class="block text-xs mb-1" style="color: var(--muted);">Kullanıcı Adı</label>
-            <input id="loginUsername" type="text" autocomplete="username" value="superadmin" class="field w-full rounded-xl px-3.5 py-2.5 text-sm" />
+            <input id="loginUsername" type="text" autocomplete="username" value="superadmin" placeholder="superadmin" class="field w-full rounded-xl px-3.5 py-2.5 text-sm" />
           </div>
+
           <div id="studentUserWrap" class="hidden space-y-1.5">
             <div class="grid grid-cols-2 gap-2.5">
-              <div><label for="loginKurumKodu" class="block text-xs mb-1" style="color: var(--muted);">Kurum Kodu</label><input id="loginKurumKodu" type="text" inputmode="numeric" class="field w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" /></div>
-              <div><label for="loginOgrenciNo" class="block text-xs mb-1" style="color: var(--muted);">Öğrenci No</label><input id="loginOgrenciNo" type="text" inputmode="numeric" class="field w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" /></div>
+              <div>
+                <label for="loginKurumKodu" class="block text-xs mb-1" style="color: var(--muted);">Kurum Kodu</label>
+                <input id="loginKurumKodu" type="text" inputmode="numeric" placeholder="örn: 123456" class="field w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
+              </div>
+              <div>
+                <label for="loginOgrenciNo" class="block text-xs mb-1" style="color: var(--muted);">Öğrenci No</label>
+                <input id="loginOgrenciNo" type="text" inputmode="numeric" placeholder="örn: 123" class="field w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
+              </div>
             </div>
-            <div id="studentPreview" class="text-[11px] font-mono px-1 text-sky-400">Giriş yapılacak kullanıcı: kurumkodu_ogrencino</div>
+            <div id="studentPreview" class="text-[11px] font-mono px-1 text-sky-400">
+              Giriş yapılacak kullanıcı: kurumkodu_ogrencino
+            </div>
           </div>
+
           <div>
             <label for="loginPassword" class="block text-xs mb-1" style="color: var(--muted);">Şifre</label>
-            <input id="loginPassword" type="password" value="123456" autocomplete="current-password" class="field w-full rounded-xl px-3.5 py-2.5 text-sm" required />
+            <input id="loginPassword" type="password" value="123456" placeholder="Şifreniz" autocomplete="current-password" class="field w-full rounded-xl px-3.5 py-2.5 text-sm" required />
           </div>
-          <button id="btnLogin" type="submit" class="btn-accent w-full rounded-xl px-4 py-2.5 text-sm font-semibold cursor-pointer">Giriş Yap</button>
+
+          <button id="btnLogin" type="submit" class="btn-accent w-full rounded-xl px-4 py-2.5 text-sm font-semibold hover:opacity-95 transition cursor-pointer">
+            Giriş Yap
+          </button>
         </form>
       </div>
     </div>
   </div>
 
-  <!-- Ana Uygulama -->
+  <!-- 2. ANA UYGULAMA -->
   <div id="appScreen" class="hidden min-h-screen flex">
     <div id="sidebarOverlay" class="hidden fixed inset-0 z-30 bg-black/60 lg:hidden"></div>
+
     <aside id="sidebar" class="panel fixed inset-y-0 left-0 z-40 w-64 -translate-x-full lg:translate-x-0 lg:static lg:shrink-0 transition-transform duration-200 flex flex-col border-y-0 border-l-0">
       <div class="p-4 border-b flex items-center justify-between gap-2" style="border-color: var(--border);">
         <div class="flex items-center gap-2.5 min-w-0">
-          <div class="btn-accent w-9 h-9 rounded-xl flex items-center justify-center font-bold text-sm shrink-0">TY</div>
-          <div class="min-w-0"><div class="text-sm font-bold truncate">TYT / AYT Portalı</div><div class="text-[11px] truncate" style="color: var(--muted);">Supabase Canlı</div></div>
+          <div class="btn-accent w-9 h-9 rounded-xl flex items-center justify-center font-bold text-sm shrink-0">
+            TY
+          </div>
+          <div class="min-w-0">
+            <div class="text-sm font-bold truncate">TYT / AYT Portalı</div>
+            <div class="text-[11px] truncate" style="color: var(--muted);">Supabase Canlı</div>
+          </div>
         </div>
-        <button id="btnCloseSidebar" type="button" class="lg:hidden field rounded-lg px-2 py-1 text-xs cursor-pointer">Kapat</button>
+        <button id="btnCloseSidebar" type="button" class="lg:hidden field rounded-lg px-2 py-1 text-xs cursor-pointer">
+          Kapat
+        </button>
       </div>
-      <nav class="flex-1 p-3 space-y-1.5 overflow-y-auto">
-        <button type="button" data-tab="overview" class="nav-item active w-full flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-medium text-left cursor-pointer">Genel Bakış</button>
-        <button id="navUsersBtn" type="button" data-tab="users" class="hidden nav-item w-full flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium text-left cursor-pointer"><span>Kullanıcılar</span><span id="sidebarUsersCount" class="rounded-full bg-sky-500/15 px-2 py-0.5 text-[11px] text-sky-400">0</span></button>
-        <button id="navYearsBtn" type="button" data-tab="years" class="nav-item w-full flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium text-left cursor-pointer"><span>Eğitim Öğretim Yılı</span><span id="sidebarActiveYearBadge" class="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] text-emerald-400">-</span></button>
-        <button id="navExamsBtn" type="button" data-tab="exams" class="nav-item w-full flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium text-left cursor-pointer"><span>Sınavlar</span><span id="sidebarExamsCount" class="rounded-full bg-sky-500/15 px-2 py-0.5 text-[11px] text-sky-400">0</span></button>
-        <button id="navAnswerKeyBtn" type="button" data-tab="answer-key" class="nav-item w-full flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-medium text-left cursor-pointer">Cevap Anahtarı</button>
-        <button type="button" data-tab="results" class="nav-item w-full flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-medium text-left cursor-pointer">Sonuç Yükle</button>
-        <button id="navAnalysisBtn" type="button" data-tab="analysis" class="nav-item w-full flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-medium text-left cursor-pointer">Analiz</button>
+
+      <nav class="flex-1 p-3 space-y-1.5 overflow-y-auto" aria-label="Sol Menü">
+        <button type="button" data-tab="overview" class="nav-item active w-full flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-medium transition cursor-pointer text-left">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+          <span>Genel Bakış</span>
+        </button>
+
+        <button id="navUsersBtn" type="button" data-tab="users" class="hidden nav-item w-full flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium transition cursor-pointer text-left">
+          <span class="flex items-center gap-2.5 min-w-0">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            <span class="truncate">Kullanıcılar</span>
+          </span>
+          <span id="sidebarUsersCount" class="whitespace-nowrap shrink-0 rounded-full bg-sky-500/15 px-2 py-0.5 text-[11px] font-semibold text-sky-400">0</span>
+        </button>
+
+        <button id="navYearsBtn" type="button" data-tab="years" class="nav-item w-full flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium transition cursor-pointer text-left">
+          <span class="flex items-center gap-2.5 min-w-0">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+            <span class="truncate">Eğitim Öğretim Yılı</span>
+          </span>
+          <span id="sidebarActiveYearBadge" class="whitespace-nowrap shrink-0 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-400 border border-emerald-500/25">-</span>
+        </button>
+
+        <button id="navExamsBtn" type="button" data-tab="exams" class="nav-item w-full flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium transition cursor-pointer text-left">
+          <span class="flex items-center gap-2.5 min-w-0">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            <span class="truncate">Sınavlar</span>
+          </span>
+          <span id="sidebarExamsCount" class="whitespace-nowrap shrink-0 rounded-full bg-sky-500/15 px-2 py-0.5 text-[11px] font-semibold text-sky-400">0</span>
+        </button>
+
+        <button id="navAnswerKeyBtn" type="button" data-tab="answer-key" class="nav-item w-full flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-medium transition cursor-pointer text-left">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+          <span>Cevap Anahtarı</span>
+        </button>
+
+        <button type="button" data-tab="results" class="nav-item w-full flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-medium transition cursor-pointer text-left">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+          <span>Sonuç Yükle</span>
+        </button>
+
+        <button id="navAnalysisBtn" type="button" data-tab="analysis" class="nav-item w-full flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-medium transition cursor-pointer text-left">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"/><path stroke-linecap="round" stroke-linejoin="round" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z"/></svg>
+          <span>Analiz</span>
+        </button>
       </nav>
+
       <div class="p-3 border-t space-y-2.5" style="border-color: var(--border);">
         <div class="subpanel rounded-xl p-3 space-y-1">
           <div id="sidebarUserName" class="text-xs font-semibold truncate">-</div>
-          <div class="flex items-center justify-between gap-2"><span id="sidebarUserMeta" class="text-[11px] font-mono truncate" style="color: var(--muted);">-</span><span id="sidebarRoleBadge" class="rounded-full bg-sky-500/20 px-2 py-0.5 text-[10px] font-semibold text-sky-400">-</span></div>
+          <div class="flex items-center justify-between gap-2">
+            <span id="sidebarUserMeta" class="text-[11px] font-mono truncate" style="color: var(--muted);">-</span>
+            <span id="sidebarRoleBadge" class="rounded-full bg-sky-500/20 px-2 py-0.5 text-[10px] font-semibold text-sky-400 border border-sky-500/30 shrink-0">-</span>
+          </div>
         </div>
         <div class="grid grid-cols-2 gap-2">
-          <button id="themeToggleApp" type="button" class="field rounded-xl px-2.5 py-2 text-xs font-medium cursor-pointer">Açık Tema</button>
-          <button id="btnLogout" type="button" class="rounded-xl border border-rose-500/40 bg-rose-500/10 px-2.5 py-2 text-xs font-semibold text-rose-400 cursor-pointer">Çıkış Yap</button>
+          <button id="themeToggleApp" type="button" class="field rounded-xl px-2.5 py-2 text-xs font-medium hover:opacity-90 transition cursor-pointer">
+            Açık Tema
+          </button>
+          <button id="btnLogout" type="button" class="rounded-xl border border-rose-500/40 bg-rose-500/10 px-2.5 py-2 text-xs font-semibold text-rose-400 hover:bg-rose-500/20 transition cursor-pointer">
+            Çıkış Yap
+          </button>
         </div>
       </div>
     </aside>
 
+    <!-- Sağ Ana İçerik -->
     <div class="flex-1 min-w-0 flex flex-col">
       <header class="panel border-x-0 border-t-0 px-4 py-3 sm:px-6 flex items-center justify-between gap-3 sticky top-0 z-20">
         <div class="flex items-center gap-3 min-w-0">
-          <button id="btnOpenSidebar" type="button" class="lg:hidden field rounded-xl p-2 cursor-pointer">☰</button>
-          <div class="min-w-0"><h1 id="pageTitle" class="text-base sm:text-lg font-bold truncate">Genel Bakış</h1><p id="pageSubtitle" class="text-xs truncate" style="color: var(--muted);">Oturum kapsamınız</p></div>
+          <button id="btnOpenSidebar" type="button" class="lg:hidden field rounded-xl p-2 cursor-pointer" aria-label="Menüyü Aç">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <div class="min-w-0">
+            <h1 id="pageTitle" class="text-base sm:text-lg font-bold truncate">Genel Bakış</h1>
+            <p id="pageSubtitle" class="text-xs truncate" style="color: var(--muted);">Oturum kapsamınız ve yetki bilgileriniz</p>
+          </div>
         </div>
-        <span class="rounded-full bg-emerald-500/15 px-3 py-1 text-[11px] font-semibold text-emerald-400 border border-emerald-500/30">Supabase Canlı</span>
+        <span class="rounded-full bg-emerald-500/15 px-3 py-1 text-[11px] font-semibold text-emerald-400 border border-emerald-500/30 shrink-0">
+          Supabase Canlı
+        </span>
       </header>
+
       <main class="flex-1 p-4 sm:p-6 space-y-5 max-w-6xl w-full mx-auto">
+        <!-- GENEL BAKIŞ -->
         <section id="tab-overview" class="space-y-5">
-          <div class="panel rounded-2xl p-5">
-            <h2 class="text-lg font-semibold mb-3">Genel Bakış</h2>
+          <div class="panel rounded-2xl p-4 sm:p-5 shadow-md space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base sm:text-lg font-semibold">Genel Bakış</h2>
+                <p class="text-xs" style="color: var(--muted);">Oturum kapsamınız ve aktif dönem bilgisi</p>
+              </div>
+              <span id="overviewRoleBadge" class="rounded-full bg-sky-500/15 px-3 py-0.5 text-xs font-semibold text-sky-400 border border-sky-500/30 uppercase">-</span>
+            </div>
+
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-              <div class="subpanel rounded-xl p-4"><div class="text-xs" style="color: var(--muted);">Kullanıcı Adı</div><div id="ovUsername" class="text-lg font-mono font-bold text-sky-400 mt-1">-</div></div>
-              <div class="subpanel rounded-xl p-4"><div class="text-xs" style="color: var(--muted);">İl / İlçe</div><div id="ovLocation" class="text-lg font-bold mt-1">-</div></div>
-              <div class="subpanel rounded-xl p-4"><div class="text-xs" style="color: var(--muted);">Kurum Kodu</div><div id="ovKurum" class="text-lg font-mono font-bold mt-1">-</div></div>
-              <div class="subpanel rounded-xl p-4"><div class="text-xs" style="color: var(--muted);">Öğrenci No</div><div id="ovOgrenciNo" class="text-lg font-mono font-bold mt-1">-</div></div>
-              <div class="subpanel rounded-xl p-4"><div class="text-xs" style="color: var(--muted);">Aktif Dönem</div><div id="ovActiveYear" class="text-lg font-mono font-bold text-emerald-400 mt-1">-</div></div>
+              <div class="subpanel rounded-xl p-4">
+                <div class="text-xs" style="color: var(--muted);">Kullanıcı Adı</div>
+                <div id="ovUsername" class="text-lg font-mono font-bold text-sky-400 mt-1 truncate">-</div>
+              </div>
+              <div class="subpanel rounded-xl p-4">
+                <div class="text-xs" style="color: var(--muted);">İl / İlçe</div>
+                <div id="ovLocation" class="text-lg font-bold mt-1 truncate">-</div>
+              </div>
+              <div class="subpanel rounded-xl p-4">
+                <div class="text-xs" style="color: var(--muted);">Kurum Kodu</div>
+                <div id="ovKurum" class="text-lg font-mono font-bold mt-1 truncate">-</div>
+              </div>
+              <div class="subpanel rounded-xl p-4">
+                <div class="text-xs" style="color: var(--muted);">Öğrenci No</div>
+                <div id="ovOgrenciNo" class="text-lg font-mono font-bold mt-1 truncate">-</div>
+              </div>
+              <div class="subpanel rounded-xl p-4">
+                <div class="text-xs" style="color: var(--muted);">Aktif Dönem</div>
+                <div id="ovActiveYear" class="text-lg font-mono font-bold text-emerald-400 mt-1 truncate">-</div>
+              </div>
             </div>
           </div>
         </section>
 
+        <!-- KULLANICILAR -->
         <section id="tab-users" class="hidden space-y-5">
-          <div class="panel rounded-2xl p-5 space-y-4">
+          <div id="createUserCard" class="panel rounded-2xl p-4 sm:p-5 shadow-md space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 class="font-semibold">Yeni Kullanıcı Ekle</h3>
-                <p class="text-xs" style="color: var(--muted);">profiles tablosuna yeni hesap ekleyin</p>
+                <h2 class="text-base sm:text-lg font-semibold">Yeni Kullanıcı Ekle</h2>
+                <p class="text-xs" style="color: var(--muted);">Kullanıcı adı role göre otomatik oluşur · Şifre varsayılan <span class="font-mono">123456</span></p>
               </div>
-              <span id="usersMsg" class="text-xs text-rose-400"></span>
+              <span class="rounded-full bg-emerald-500/15 px-3 py-0.5 text-xs font-semibold text-emerald-400 border border-emerald-500/30">Super Yetkisi</span>
             </div>
-            <form id="createUserForm" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <input id="newFullName" type="text" placeholder="Ad Soyad" class="field rounded-xl px-3 py-2 text-sm" required />
-              <input id="newUsername" type="text" placeholder="Kullanıcı Adı (örn: 193202_301)" class="field rounded-xl px-3 py-2 text-sm" required />
-              <select id="newRole" class="field rounded-xl px-3 py-2 text-sm">
-                <option value="ogrenci">ogrenci</option>
-                <option value="okul">okul</option>
-                <option value="ilce">ilce</option>
-                <option value="il">il</option>
-                <option value="super">super</option>
-              </select>
-              <input id="newPassword" type="password" placeholder="Şifre" class="field rounded-xl px-3 py-2 text-sm" required />
-              <input id="newCity" type="text" placeholder="İl (örn: Rize)" class="field rounded-xl px-3 py-2 text-sm" />
-              <input id="newDistrict" type="text" placeholder="İlçe (örn: Merkez)" class="field rounded-xl px-3 py-2 text-sm" />
-              <input id="newKurumKodu" type="text" placeholder="Kurum Kodu" class="field rounded-xl px-3 py-2 text-sm font-mono" />
-              <input id="newOgrenciNo" type="text" placeholder="Öğrenci No" class="field rounded-xl px-3 py-2 text-sm font-mono" />
-              <input id="newClassSection" type="text" placeholder="Sınıf / Şube (örn: 12/A)" class="field rounded-xl px-3 py-2 text-sm" />
-              <div class="sm:col-span-2 lg:col-span-3"></div>
-              <button id="btnCreateUser" type="submit" class="btn-accent rounded-xl px-4 py-2 text-sm font-semibold cursor-pointer">Kullanıcı Ekle</button>
+
+            <div id="userFormMsg" class="hidden rounded-xl border px-3.5 py-2.5 text-xs font-medium"></div>
+
+            <form id="createUserForm" class="space-y-3">
+              <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div>
+                  <label for="newRole" class="block text-xs mb-1" style="color: var(--muted);">Rol</label>
+                  <select id="newRole" class="field w-full rounded-xl px-3.5 py-2.5 text-sm">
+                    <option value="il">il</option>
+                    <option value="ilce">ilce</option>
+                    <option value="okul" selected>okul</option>
+                    <option value="ogrenci">ogrenci</option>
+                    <option value="super">super</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="newUsername" class="block text-xs mb-1" style="color: var(--muted);">Kullanıcı Adı (Otomatik)</label>
+                  <input id="newUsername" type="text" readonly placeholder="Otomatik oluşturulur"
+                    class="field w-full rounded-xl border-dashed px-3.5 py-2.5 text-sm font-mono opacity-80 cursor-not-allowed" />
+                </div>
+                <div>
+                  <label for="newFullName" class="block text-xs mb-1" style="color: var(--muted);">Ad Soyad / Kurum Adı</label>
+                  <input id="newFullName" type="text" placeholder="örn: Rize Anadolu Lisesi" class="field w-full rounded-xl px-3.5 py-2.5 text-sm" />
+                </div>
+                <div>
+                  <label for="newPass" class="block text-xs mb-1" style="color: var(--muted);">Şifre (varsayılan: 123456)</label>
+                  <input id="newPass" type="text" value="123456" placeholder="En az 6 karakter" class="field w-full rounded-xl px-3.5 py-2.5 text-sm" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div>
+                  <label for="newIl" class="block text-xs mb-1" style="color: var(--muted);">İl</label>
+                  <input id="newIl" type="text" value="Rize" placeholder="örn: Rize" class="field w-full rounded-xl px-3.5 py-2.5 text-sm" />
+                </div>
+                <div>
+                  <label for="newIlce" class="block text-xs mb-1" style="color: var(--muted);">İlçe</label>
+                  <input id="newIlce" type="text" placeholder="örn: Merkez" class="field w-full rounded-xl px-3.5 py-2.5 text-sm" />
+                </div>
+                <div>
+                  <label for="newKurum" class="block text-xs mb-1" style="color: var(--muted);">Kurum Kodu</label>
+                  <input id="newKurum" type="text" placeholder="örn: 965412" class="field w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
+                </div>
+                <div>
+                  <label for="newOgrenciNo" class="block text-xs mb-1" style="color: var(--muted);">Öğrenci No</label>
+                  <input id="newOgrenciNo" type="text" placeholder="örn: 1042" class="field w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
+                </div>
+              </div>
+
+              <div id="studentClassFields" class="hidden grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label for="newSinif" class="block text-xs mb-1" style="color: var(--muted);">Sınıf</label>
+                  <input id="newSinif" type="text" placeholder="örn: 12" class="field w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
+                </div>
+                <div>
+                  <label for="newSube" class="block text-xs mb-1" style="color: var(--muted);">Şube</label>
+                  <input id="newSube" type="text" placeholder="örn: A" class="field w-full rounded-xl px-3.5 py-2.5 text-sm font-mono uppercase" />
+                </div>
+              </div>
+
+              <div class="flex justify-end pt-1">
+                <button id="btnCreateUser" type="submit" class="btn-accent rounded-xl px-5 py-2.5 text-sm font-semibold hover:opacity-95 transition cursor-pointer">
+                  Kullanıcı Kaydet
+                </button>
+              </div>
             </form>
           </div>
 
-          <div class="panel rounded-2xl p-5 space-y-3">
-            <div class="flex flex-wrap justify-between gap-2">
-              <h3 id="profilesCardTitle" class="font-semibold">Kullanıcı Profilleri</h3>
+          <div class="panel rounded-2xl p-4 sm:p-5 shadow-md space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 id="profilesCardTitle" class="text-sm sm:text-base font-semibold">Kullanıcı Profilleri</h3>
+                <p id="profilesCardSubtitle" class="hidden text-xs" style="color: var(--muted);">Okulunuza bağlı öğrenci profilleri</p>
+              </div>
               <div class="flex items-center gap-2">
-                <select id="roleFilter" class="field rounded-xl px-3 py-1.5 text-xs">
+                <select id="roleFilter" class="field rounded-xl px-3 py-1.5 text-xs sm:text-sm">
                   <option value="all">Tüm Roller</option>
                   <option value="super">super</option>
                   <option value="il">il</option>
@@ -160,12 +323,17 @@
                   <option value="ogrenci">ogrenci</option>
                 </select>
                 <span id="profileCount" class="text-xs" style="color: var(--muted);">0 kayıt</span>
-                <button id="btnRefreshProfiles" type="button" class="field rounded-xl px-3 py-1.5 text-xs cursor-pointer">Yenile</button>
+                <button id="btnRefreshProfiles" type="button" class="field rounded-xl px-3 py-1.5 text-xs font-medium hover:opacity-90 transition cursor-pointer">
+                  Yenile
+                </button>
               </div>
             </div>
+
+            <div id="schoolActionMsg" class="hidden rounded-xl border px-3.5 py-2.5 text-xs font-medium"></div>
+
             <div class="scroll-5-rows rounded-xl border" style="border-color: var(--border);">
               <table class="w-full min-w-[780px] text-left text-sm">
-                <thead>
+                <thead class="text-xs uppercase tracking-wider" style="color: var(--muted);">
                   <tr>
                     <th class="py-2.5 px-3.5">Ad Soyad</th>
                     <th class="py-2.5 px-3.5">Kullanıcı</th>
@@ -184,157 +352,549 @@
           </div>
         </section>
 
+        <!-- EĞİTİM ÖĞRETİM YILI -->
         <section id="tab-years" class="hidden space-y-5">
-          <div class="panel rounded-2xl p-5 space-y-3">
-            <div class="flex justify-between">
-              <h3 class="font-semibold">Kayıtlı Eğitim Öğretim Yılları</h3>
-              <div class="flex gap-2">
+          <div id="createYearCard" class="panel rounded-2xl p-4 sm:p-5 shadow-md space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base sm:text-lg font-semibold">Eğitim Öğretim Yılı Ekle</h2>
+                <p class="text-xs" style="color: var(--muted);">Doğrudan <span class="font-mono">public.academic_years</span> tablosuna kaydedilir</p>
+              </div>
+              <span class="rounded-full bg-emerald-500/15 px-3 py-0.5 text-xs font-semibold text-emerald-400 border border-emerald-500/30">Super Yetkisi</span>
+            </div>
+
+            <div id="yearFormMsg" class="hidden rounded-xl border px-3.5 py-2.5 text-xs font-medium"></div>
+
+            <form id="createYearForm" class="grid grid-cols-1 gap-3 sm:grid-cols-3 items-end">
+              <div>
+                <label for="newYearName" class="block text-xs mb-1" style="color: var(--muted);">Dönem (örn: 2026-2027)</label>
+                <input id="newYearName" type="text" placeholder="2026-2027" class="field w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" required />
+              </div>
+              <label class="flex items-center gap-2 text-xs font-medium py-2.5 cursor-pointer" style="color: var(--muted);">
+                <input id="newYearActive" type="checkbox" class="rounded border-slate-500" />
+                <span>Aktif dönem olarak ayarla</span>
+              </label>
+              <button id="btnCreateYear" type="submit" class="btn-accent rounded-xl px-5 py-2.5 text-sm font-semibold hover:opacity-95 transition cursor-pointer">
+                Yıl Kaydet
+              </button>
+            </form>
+          </div>
+
+          <div class="panel rounded-2xl p-4 sm:p-5 shadow-md space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm sm:text-base font-semibold">Kayıtlı Eğitim Öğretim Yılları</h3>
+                <p class="text-xs" style="color: var(--muted);">Aktif dönem sınav ve analiz ekranlarında varsayılan seçilir</p>
+              </div>
+              <div class="flex items-center gap-2">
                 <span id="yearsCount" class="text-xs" style="color: var(--muted);">0 kayıt</span>
-                <button id="btnRefreshYears" type="button" class="field rounded-xl px-3 py-1.5 text-xs cursor-pointer">Yenile</button>
+                <button id="btnRefreshYears" type="button" class="field rounded-xl px-3 py-1.5 text-xs font-medium hover:opacity-90 transition cursor-pointer">
+                  Yenile
+                </button>
               </div>
             </div>
+
             <div class="scroll-5-rows rounded-xl border" style="border-color: var(--border);">
               <table class="w-full min-w-[480px] text-left text-sm">
-                <thead><tr><th class="py-2.5 px-3.5">Dönem</th><th class="py-2.5 px-3.5">Durum</th><th id="yearsActionHeader" class="py-2.5 px-3.5 text-right">İşlem</th></tr></thead>
+                <thead class="text-xs uppercase tracking-wider" style="color: var(--muted);">
+                  <tr>
+                    <th class="py-2.5 px-3.5">Dönem</th>
+                    <th class="py-2.5 px-3.5">Durum</th>
+                    <th id="yearsActionHeader" class="py-2.5 px-3.5 text-right">İşlem</th>
+                  </tr>
+                </thead>
                 <tbody id="yearsBody" class="divide-y" style="border-color: var(--border);"></tbody>
               </table>
             </div>
           </div>
         </section>
 
+        <!-- SINAVLAR -->
         <section id="tab-exams" class="hidden space-y-5">
-          <div class="panel rounded-2xl p-5 space-y-3">
-            <div class="flex justify-between">
-              <h3 class="font-semibold">Kayıtlı Sınavlar</h3>
-              <div class="flex gap-2">
-                <select id="examYearFilter" class="field rounded-xl px-3 py-1.5 text-xs font-mono"><option value="all">Tüm Yıllar</option></select>
+          <div id="createExamCard" class="panel rounded-2xl p-4 sm:p-5 shadow-md space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base sm:text-lg font-semibold">Yeni Sınav Ekle</h2>
+                <p class="text-xs" style="color: var(--muted);">Doğrudan <span class="font-mono">public.exams</span> tablosuna kaydedilir</p>
+              </div>
+              <span class="rounded-full bg-emerald-500/15 px-3 py-0.5 text-xs font-semibold text-emerald-400 border border-emerald-500/30">Super Yetkisi</span>
+            </div>
+
+            <div id="examFormMsg" class="hidden rounded-xl border px-3.5 py-2.5 text-xs font-medium"></div>
+
+            <form id="createExamForm" class="space-y-3">
+              <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div>
+                  <label for="examYearSelect" class="block text-xs mb-1" style="color: var(--muted);">Eğitim Öğretim Yılı</label>
+                  <select id="examYearSelect" class="field w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" required></select>
+                </div>
+                <div>
+                  <label for="examTypeSelect" class="block text-xs mb-1" style="color: var(--muted);">Sınav Türü</label>
+                  <select id="examTypeSelect" class="field w-full rounded-xl px-3.5 py-2.5 text-sm" required>
+                    <option value="TYT">TYT</option>
+                    <option value="AYT">AYT</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="examDateInput" class="block text-xs mb-1" style="color: var(--muted);">Sınav Tarihi</label>
+                  <input id="examDateInput" type="date" class="field w-full rounded-xl px-3.5 py-2.5 text-sm" required />
+                </div>
+                <div>
+                  <label for="examNameInput" class="block text-xs mb-1" style="color: var(--muted);">Sınav Adı</label>
+                  <input id="examNameInput" type="text" placeholder="örn: TYT Deneme 1" class="field w-full rounded-xl px-3.5 py-2.5 text-sm" required />
+                </div>
+              </div>
+              <div class="flex justify-end pt-1">
+                <button id="btnCreateExam" type="submit" class="btn-accent rounded-xl px-5 py-2.5 text-sm font-semibold hover:opacity-95 transition cursor-pointer">
+                  Sınav Kaydet
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <div class="panel rounded-2xl p-4 sm:p-5 shadow-md space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm sm:text-base font-semibold">Kayıtlı Sınavlar</h3>
+                <p id="examsCardSubtitle" class="text-xs" style="color: var(--muted);">Sistemde tanımlı TYT / AYT deneme sınavları</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <select id="examYearFilter" class="field rounded-xl px-3 py-1.5 text-xs sm:text-sm font-mono">
+                  <option value="all">Tüm Yıllar</option>
+                </select>
                 <span id="examsCount" class="text-xs" style="color: var(--muted);">0 kayıt</span>
-                <button id="btnRefreshExams" type="button" class="field rounded-xl px-3 py-1.5 text-xs cursor-pointer">Yenile</button>
+                <button id="btnRefreshExams" type="button" class="field rounded-xl px-3 py-1.5 text-xs font-medium hover:opacity-90 transition cursor-pointer">
+                  Yenile
+                </button>
               </div>
             </div>
+
             <div class="scroll-5-rows rounded-xl border" style="border-color: var(--border);">
               <table class="w-full min-w-[640px] text-left text-sm">
-                <thead><tr><th class="py-2.5 px-3.5">Sınav Adı</th><th class="py-2.5 px-3.5">Tür</th><th class="py-2.5 px-3.5">Yıl</th><th class="py-2.5 px-3.5">Tarih</th><th id="examsActionHeader" class="py-2.5 px-3.5 text-right">İşlem</th></tr></thead>
+                <thead class="text-xs uppercase tracking-wider" style="color: var(--muted);">
+                  <tr>
+                    <th class="py-2.5 px-3.5">Sınav Adı</th>
+                    <th class="py-2.5 px-3.5">Tür</th>
+                    <th class="py-2.5 px-3.5">Eğitim Öğretim Yılı</th>
+                    <th class="py-2.5 px-3.5">Tarih</th>
+                    <th id="examsActionHeader" class="py-2.5 px-3.5 text-right">İşlem</th>
+                  </tr>
+                </thead>
                 <tbody id="examsBody" class="divide-y" style="border-color: var(--border);"></tbody>
               </table>
             </div>
           </div>
         </section>
 
+        <!-- CEVAP ANAHTARI -->
         <section id="tab-answer-key" class="hidden space-y-5">
-          <div class="panel rounded-2xl p-5 space-y-3">
-            <div class="flex flex-wrap justify-between gap-2">
-              <div><h2 class="font-semibold">Cevap Anahtarı Yönetimi</h2><p id="answerKeySubtitle" class="text-xs" style="color: var(--muted);"></p></div>
-              <select id="answerKeyExamSelect" class="field rounded-xl px-3 py-2 text-xs min-w-[200px]"></select>
+          <div class="panel rounded-2xl p-4 sm:p-5 shadow-md space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base sm:text-lg font-semibold">Cevap Anahtarı Yönetimi</h2>
+                <p id="answerKeySubtitle" class="text-xs" style="color: var(--muted);">
+                  Seçilen sınav için A ve B kitapçığı cevaplarını düzenleyin · <span class="font-mono">public.exam_answer_keys</span> (Supabase)
+                </p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <select id="answerKeyExamSelect" class="field rounded-xl px-3 py-2 text-xs sm:text-sm min-w-[220px]">
+                  <option value="">Sınav seçin...</option>
+                </select>
+                <button id="btnPrintAnswerKey" type="button" class="field rounded-xl px-3.5 py-2 text-xs font-semibold hover:opacity-90 transition cursor-pointer">
+                  Yazdır
+                </button>
+                <button id="btnGenerateBFromA" type="button" class="field rounded-xl px-3.5 py-2 text-xs font-semibold hover:opacity-90 transition cursor-pointer">
+                  B'yi A'dan Üret
+                </button>
+                <button id="btnSaveAnswerKey" type="button" class="btn-accent rounded-xl px-4 py-2 text-xs font-semibold hover:opacity-95 transition cursor-pointer">
+                  Kaydet
+                </button>
+                <button id="btnDeleteAnswerKey" type="button" class="hidden rounded-xl border border-rose-500/40 bg-rose-500/10 px-3.5 py-2 text-xs font-semibold text-rose-400 hover:bg-rose-500/20 transition cursor-pointer">
+                  Sil
+                </button>
+              </div>
             </div>
-            <div id="answerKeyMsg" class="hidden rounded-xl border px-3.5 py-2 text-xs"></div>
+
+            <div id="answerKeyMsg" class="hidden rounded-xl border px-3.5 py-2.5 text-xs font-medium"></div>
+
             <div class="scroll-key-rows rounded-xl border" style="border-color: var(--border);">
               <table class="w-full min-w-[740px] text-left text-sm">
-                <thead><tr><th class="py-2.5 px-3.5">Soru No</th><th class="py-2.5 px-3.5">Ders</th><th class="py-2.5 px-3.5">Sütun Adı</th><th class="py-2.5 px-3.5">Doğru (A)</th><th class="py-2.5 px-3.5">A Karşılığı</th><th class="py-2.5 px-3.5">Doğru (B)</th><th class="py-2.5 px-3.5">Kazanım</th></tr></thead>
+                <thead class="text-xs uppercase tracking-wider" style="color: var(--muted);">
+                  <tr>
+                    <th class="py-2.5 px-3.5">Soru No</th>
+                    <th class="py-2.5 px-3.5">Ders</th>
+                    <th class="py-2.5 px-3.5">Sütun Adı</th>
+                    <th class="py-2.5 px-3.5">Doğru Cevap (A)</th>
+                    <th class="py-2.5 px-3.5">A Grubu Karşılığı</th>
+                    <th class="py-2.5 px-3.5">Doğru Cevap (B)</th>
+                    <th class="py-2.5 px-3.5">Kazanım</th>
+                  </tr>
+                </thead>
                 <tbody id="answerKeyBody" class="divide-y" style="border-color: var(--border);"></tbody>
               </table>
             </div>
           </div>
         </section>
 
+        <!-- SONUÇLAR -->
         <section id="tab-results" class="hidden space-y-5">
-          <div class="panel rounded-2xl p-5 space-y-4">
-            <div class="flex flex-wrap justify-between gap-2">
-              <h2 class="font-semibold">Sonuç Özeti</h2>
-              <div class="flex gap-2">
-                <select id="resultFilterExamSelect" class="field rounded-xl px-3 py-1.5 text-xs"><option value="all">Tüm Sınavlar</option></select>
-                <button id="btnRefreshResults" type="button" class="field rounded-xl px-3 py-1.5 text-xs cursor-pointer">Yenile</button>
+          <div id="uploadResultsCard" class="panel rounded-2xl p-4 sm:p-5 shadow-md space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base sm:text-lg font-semibold">Excel Sonuç Yükleme</h2>
+                <p class="text-xs" style="color: var(--muted);">
+                  TYT sonuçları <span class="font-mono">public.tyt_results</span>, AYT sonuçları <span class="font-mono">public.ayt_results</span> tablosuna kaydedilir · 4 yanlış 1 doğruyu götürür
+                </p>
+              </div>
+              <span class="rounded-full bg-emerald-500/15 px-3 py-0.5 text-xs font-semibold text-emerald-400 border border-emerald-500/30">Super Yetkisi</span>
+            </div>
+
+            <div id="resultMsg" class="hidden rounded-xl border px-3.5 py-2.5 text-xs font-medium"></div>
+
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 items-end">
+              <div>
+                <label for="resultUploadYearSelect" class="block text-xs mb-1" style="color: var(--muted);">1. Eğitim Öğretim Yılı</label>
+                <select id="resultUploadYearSelect" class="field w-full rounded-xl px-3.5 py-2.5 text-sm font-mono"></select>
+              </div>
+              <div>
+                <label for="resultUploadExamSelect" class="block text-xs mb-1" style="color: var(--muted);">2. Yüklenecek Sınav</label>
+                <select id="resultUploadExamSelect" class="field w-full rounded-xl px-3.5 py-2.5 text-sm"></select>
+              </div>
+              <div>
+                <label for="excelFileInput" class="block text-xs mb-1" style="color: var(--muted);">3. Excel Dosyası (.xlsx / .csv)</label>
+                <input id="excelFileInput" type="file" accept=".xlsx,.xls,.csv" class="field w-full rounded-xl px-3 py-2 text-xs" />
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <button id="btnDownloadTemplate" type="button" class="field rounded-xl px-3 py-2.5 text-xs font-semibold hover:opacity-90 transition cursor-pointer">
+                  Şablon
+                </button>
+                <button id="btnUploadResults" type="button" class="btn-accent rounded-xl px-3 py-2.5 text-xs font-semibold hover:opacity-95 transition cursor-pointer">
+                  Yükle
+                </button>
               </div>
             </div>
-            <div class="grid grid-cols-2 gap-3 lg:grid-cols-5">
-              <div class="subpanel rounded-xl p-3"><div class="text-xs" style="color: var(--muted);">Katılımcı</div><div id="statCount" class="text-lg font-mono font-bold">0</div></div>
-              <div class="subpanel rounded-xl p-3"><div class="text-xs" style="color: var(--muted);">Doğru Ort.</div><div id="statAvgDogru" class="text-lg font-mono font-bold text-emerald-400">0.00</div></div>
-              <div class="subpanel rounded-xl p-3"><div class="text-xs" style="color: var(--muted);">Yanlış Ort.</div><div id="statAvgYanlis" class="text-lg font-mono font-bold text-rose-400">0.00</div></div>
-              <div class="subpanel rounded-xl p-3"><div class="text-xs" style="color: var(--muted);">Net Ort.</div><div id="statAvgNet" class="text-lg font-mono font-bold text-sky-400">0.00</div></div>
-              <div class="subpanel rounded-xl p-3"><div class="text-xs" style="color: var(--muted);">Puan Ort.</div><div id="statAvgPuan" class="text-lg font-mono font-bold">0.00</div></div>
+            <p class="text-[11px]" style="color: var(--muted);">
+              * Tek Excel dosyası yükleyin. Dosyadaki <strong>Cevap Anahtarı</strong> sekmesi (veya satırı) otomatik algılanıp sorular tek tek değerlendirilir; yoksa <strong>Cevap Anahtarı</strong> sekmesindeki kayıtlı anahtar kullanılır.
+            </p>
+          </div>
+
+          <div class="panel rounded-2xl p-4 sm:p-5 shadow-md space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base sm:text-lg font-semibold">Sonuç Yükle</h2>
+                <p class="text-xs sm:text-sm" style="color: var(--muted);">
+                  İl, ilçe, okul ve öğrenci bazlı sınav sonuçları ile net/puan analiz özeti
+                </p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <select id="resultFilterExamSelect" class="field rounded-xl px-3 py-1.5 text-xs sm:text-sm">
+                  <option value="all">Tüm Sınavlar</option>
+                </select>
+                <button id="btnRefreshResults" type="button" class="field rounded-xl px-3 py-1.5 text-xs font-medium hover:opacity-90 transition cursor-pointer">
+                  Yenile
+                </button>
+                <button id="btnDeleteExamResults" type="button" class="hidden rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-xs font-semibold text-rose-400 hover:bg-rose-500/20 transition cursor-pointer">
+                  Sınav Sonuçlarını Sil
+                </button>
+              </div>
             </div>
+
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+              <div class="subpanel rounded-xl p-4">
+                <div class="text-xs" style="color: var(--muted);">Katılımcı Sayısı</div>
+                <div id="statCount" class="text-xl font-mono font-bold mt-1">0</div>
+              </div>
+              <div class="subpanel rounded-xl p-4">
+                <div class="text-xs" style="color: var(--muted);">Doğru Ortalaması</div>
+                <div id="statAvgDogru" class="text-xl font-mono font-bold text-emerald-400 mt-1">0.00</div>
+              </div>
+              <div class="subpanel rounded-xl p-4">
+                <div class="text-xs" style="color: var(--muted);">Yanlış Ortalaması</div>
+                <div id="statAvgYanlis" class="text-xl font-mono font-bold text-rose-400 mt-1">0.00</div>
+              </div>
+              <div class="subpanel rounded-xl p-4">
+                <div class="text-xs" style="color: var(--muted);">Net Ortalaması</div>
+                <div id="statAvgNet" class="text-xl font-mono font-bold text-sky-400 mt-1">0.00</div>
+              </div>
+              <div class="subpanel rounded-xl p-4">
+                <div class="text-xs" style="color: var(--muted);">Puan Ortalaması</div>
+                <div id="statAvgPuan" class="text-xl font-mono font-bold mt-1">0.00</div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div class="subpanel rounded-xl p-4">
+                <div class="text-xs" style="color: var(--muted);">Aktif Eğitim Öğretim Yılı</div>
+                <div id="resActiveYear" class="text-xl font-mono font-bold text-emerald-400 mt-1">-</div>
+              </div>
+              <div class="subpanel rounded-xl p-4">
+                <div class="text-xs" style="color: var(--muted);">Tanımlı Sınav Sayısı</div>
+                <div id="resExamCount" class="text-xl font-mono font-bold text-sky-400 mt-1">0</div>
+              </div>
+              <div class="subpanel rounded-xl p-4">
+                <div class="text-xs" style="color: var(--muted);">Kapsam Rolü</div>
+                <div id="resRoleScope" class="text-xl font-mono font-bold mt-1 uppercase">-</div>
+              </div>
+            </div>
+
             <div class="scroll-5-rows rounded-xl border" style="border-color: var(--border);">
               <table class="w-full min-w-[780px] text-left text-sm">
-                <thead><tr><th class="py-2.5 px-3.5">Sıra</th><th class="py-2.5 px-3.5">Öğrenci</th><th class="py-2.5 px-3.5">Okul</th><th class="py-2.5 px-3.5">İl / İlçe</th><th class="py-2.5 px-3.5">Sınıf</th><th class="py-2.5 px-3.5">D</th><th class="py-2.5 px-3.5">Y</th><th class="py-2.5 px-3.5">Net</th><th class="py-2.5 px-3.5">Puan</th></tr></thead>
+                <thead class="text-xs uppercase tracking-wider" style="color: var(--muted);">
+                  <tr>
+                    <th class="py-2.5 px-3.5">Sıra</th>
+                    <th class="py-2.5 px-3.5">Öğrenci</th>
+                    <th class="py-2.5 px-3.5">Kurum / Okul</th>
+                    <th class="py-2.5 px-3.5">İl / İlçe</th>
+                    <th class="py-2.5 px-3.5">Sınıf</th>
+                    <th class="py-2.5 px-3.5">Doğru</th>
+                    <th class="py-2.5 px-3.5">Yanlış</th>
+                    <th class="py-2.5 px-3.5">Net</th>
+                    <th class="py-2.5 px-3.5">Puan</th>
+                  </tr>
+                </thead>
                 <tbody id="resultsBody" class="divide-y" style="border-color: var(--border);"></tbody>
               </table>
             </div>
           </div>
         </section>
 
+        <!-- ANALİZ -->
         <section id="tab-analysis" class="hidden space-y-5">
-          <div class="panel rounded-2xl p-5 space-y-3">
-            <div class="flex flex-wrap gap-2 items-center">
-              <select id="analysisYearFilter" class="field rounded-xl px-3 py-1.5 text-xs"></select>
-              <select id="analysisExamFilter" class="field rounded-xl px-3 py-1.5 text-xs"></select>
-              <select id="analysisCityFilter" class="field rounded-xl px-3 py-1.5 text-xs"></select>
-              <select id="analysisDistrictFilter" class="field rounded-xl px-3 py-1.5 text-xs"></select>
-              <select id="analysisSchoolFilter" class="field rounded-xl px-3 py-1.5 text-xs"></select>
-              <select id="analysisClassFilter" class="field rounded-xl px-3 py-1.5 text-xs"></select>
-              <select id="analysisSectionFilter" class="field rounded-xl px-3 py-1.5 text-xs"></select>
-              <button id="btnRefreshAnalysis" type="button" class="field rounded-xl px-3 py-1.5 text-xs cursor-pointer">Yenile</button>
-              <button id="btnPrintAnalysisStudentReportCard" type="button" class="rounded-xl border border-emerald-400/60 bg-emerald-500/20 px-3 py-1.5 text-xs font-bold text-emerald-300 cursor-pointer">Karne Yazdır</button>
+          <div class="panel rounded-2xl p-4 sm:p-5 shadow-md space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base sm:text-lg font-semibold">Sınav Analizi</h2>
+                <p class="text-xs" style="color: var(--muted);">
+                  Ders bazlı net ortalamaları, ilçe ve okul sıralamaları ile öğrenci performans özeti
+                </p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <select id="analysisYearFilter" class="field rounded-xl px-3 py-1.5 text-xs sm:text-sm font-mono">
+                  <option value="all">Tüm Yıllar</option>
+                </select>
+                <select id="analysisExamFilter" class="field rounded-xl px-3 py-1.5 text-xs sm:text-sm min-w-[200px]">
+                  <option value="all">Tüm Sınavlar</option>
+                </select>
+                <select id="analysisCityFilter" class="field rounded-xl px-3 py-1.5 text-xs sm:text-sm">
+                  <option value="all">Tüm İller</option>
+                </select>
+                <select id="analysisDistrictFilter" class="field rounded-xl px-3 py-1.5 text-xs sm:text-sm">
+                  <option value="all">Tüm İlçeler</option>
+                </select>
+                <select id="analysisSchoolFilter" class="field rounded-xl px-3 py-1.5 text-xs sm:text-sm min-w-[180px]">
+                  <option value="all">Tüm Okullar</option>
+                </select>
+                <select id="analysisClassFilter" class="field rounded-xl px-3 py-1.5 text-xs sm:text-sm">
+                  <option value="all">Tüm Sınıflar</option>
+                </select>
+                <select id="analysisSectionFilter" class="field rounded-xl px-3 py-1.5 text-xs sm:text-sm">
+                  <option value="all">Tüm Şubeler</option>
+                </select>
+                <button id="btnRefreshAnalysis" type="button" class="field rounded-xl px-3 py-1.5 text-xs font-medium hover:opacity-90 transition cursor-pointer">
+                  Yenile
+                </button>
+                <button id="btnPrintAnalysisStudentReportCard" type="button" class="rounded-xl border border-emerald-400/60 bg-emerald-500/20 px-4 py-1.5 text-xs font-bold text-emerald-300 hover:bg-emerald-500/30 transition cursor-pointer">
+                  Karne Yazdır
+                </button>
+                <button id="btnPrintAnalysis" type="button" class="btn-accent rounded-xl px-3.5 py-1.5 text-xs font-semibold hover:opacity-95 transition cursor-pointer">
+                  Yazdır
+                </button>
+              </div>
             </div>
-            <div id="analysisMsg" class="hidden rounded-xl border px-3 py-2 text-xs"></div>
-            <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <div class="subpanel rounded-xl p-3"><div class="text-xs" style="color: var(--muted);">Katılımcı</div><div id="anStatCount" class="text-lg font-mono font-bold">0</div></div>
-              <div class="subpanel rounded-xl p-3"><div class="text-xs" style="color: var(--muted);">Ort. Doğru</div><div id="anStatDogru" class="text-lg font-mono font-bold text-emerald-400">0.00</div></div>
-              <div class="subpanel rounded-xl p-3"><div class="text-xs" style="color: var(--muted);">Ort. Net</div><div id="anStatNet" class="text-lg font-mono font-bold text-sky-400">0.00</div></div>
-              <div class="subpanel rounded-xl p-3"><div class="text-xs" style="color: var(--muted);">Ort. Puan</div><div id="anStatPuan" class="text-lg font-mono font-bold">0.00</div></div>
+
+            <div id="analysisMsg" class="hidden rounded-xl border px-3.5 py-2.5 text-xs font-medium"></div>
+
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div class="subpanel rounded-xl p-4">
+                <div class="text-xs" style="color: var(--muted);">Katılımcı Sayısı</div>
+                <div id="anStatCount" class="text-xl font-mono font-bold mt-1">0</div>
+              </div>
+              <div class="subpanel rounded-xl p-4">
+                <div class="text-xs" style="color: var(--muted);">Ortalama Doğru</div>
+                <div id="anStatDogru" class="text-xl font-mono font-bold text-emerald-400 mt-1">0.00</div>
+              </div>
+              <div class="subpanel rounded-xl p-4">
+                <div class="text-xs" style="color: var(--muted);">Ortalama Net</div>
+                <div id="anStatNet" class="text-xl font-mono font-bold text-sky-400 mt-1">0.00</div>
+              </div>
+              <div class="subpanel rounded-xl p-4">
+                <div class="text-xs" style="color: var(--muted);">Ortalama Puan</div>
+                <div id="anStatPuan" class="text-xl font-mono font-bold mt-1">0.00</div>
+              </div>
             </div>
           </div>
-          <div class="panel rounded-2xl p-5 space-y-2"><div class="flex justify-between"><h3 class="font-semibold">Ders Bazlı Ortalama</h3><span id="anSubjectCount" class="text-xs" style="color: var(--muted);">0 ders</span></div><div class="scroll-5-rows rounded-xl border" style="border-color: var(--border);"><table class="w-full min-w-[540px] text-left text-sm"><thead><tr><th class="py-2.5 px-3.5">Ders</th><th class="py-2.5 px-3.5">D</th><th class="py-2.5 px-3.5">Y</th><th class="py-2.5 px-3.5">B</th><th class="py-2.5 px-3.5">Net</th></tr></thead><tbody id="anSubjectsBody"></tbody></table></div></div>
-          <div class="panel rounded-2xl p-5 space-y-2"><div class="flex justify-between"><h3 class="font-semibold">İlçe Sıralaması</h3><span id="anDistrictCount" class="text-xs" style="color: var(--muted);">0 ilçe</span></div><div class="scroll-5-rows rounded-xl border" style="border-color: var(--border);"><table class="w-full min-w-[780px] text-left text-sm"><thead id="anDistrictHead"></thead><tbody id="anDistrictBody"></tbody></table></div></div>
-          <div class="panel rounded-2xl p-5 space-y-2"><div class="flex justify-between"><h3 class="font-semibold">Okul Sıralaması</h3><span id="anSchoolCount" class="text-xs" style="color: var(--muted);">0 okul</span></div><div class="scroll-5-rows rounded-xl border" style="border-color: var(--border);"><table class="w-full min-w-[860px] text-left text-sm"><thead id="anSchoolHead"></thead><tbody id="anSchoolBody"></tbody></table></div></div>
-          <div class="panel rounded-2xl p-5 space-y-2"><div class="flex justify-between"><h3 class="font-semibold">Öğrenci Sıralaması</h3><span id="anStudentCount" class="text-xs" style="color: var(--muted);">0 öğrenci</span></div><div class="scroll-5-rows rounded-xl border" style="border-color: var(--border);"><table class="w-full min-w-[960px] text-left text-sm"><thead id="anStudentHead"></thead><tbody id="anStudentBody"></tbody></table></div></div>
+
+          <!-- Ders Bazlı Ortalamalar -->
+          <div class="panel rounded-2xl p-4 sm:p-5 shadow-md space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-sm sm:text-base font-semibold">Ders Bazlı Ortalama (Doğru / Yanlış / Net)</h3>
+              <span id="anSubjectCount" class="text-xs" style="color: var(--muted);">0 ders</span>
+            </div>
+            <div class="scroll-5-rows rounded-xl border" style="border-color: var(--border);">
+              <table class="w-full min-w-[540px] text-left text-sm">
+                <thead class="text-xs uppercase tracking-wider" style="color: var(--muted);">
+                  <tr>
+                    <th class="py-2.5 px-3.5">Ders</th>
+                    <th class="py-2.5 px-3.5">Doğru Ort.</th>
+                    <th class="py-2.5 px-3.5">Yanlış Ort.</th>
+                    <th class="py-2.5 px-3.5">Boş Ort.</th>
+                    <th class="py-2.5 px-3.5">Net Ort.</th>
+                  </tr>
+                </thead>
+                <tbody id="anSubjectsBody" class="divide-y" style="border-color: var(--border);"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- İlçe, Okul ve Öğrenci Sıralaması -->
+          <div id="anRankingsGrid" class="space-y-5">
+            <div class="panel rounded-2xl p-4 sm:p-5 shadow-md space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-sm sm:text-base font-semibold">İlçe Sıralaması</h3>
+                <span id="anDistrictCount" class="text-xs" style="color: var(--muted);">0 ilçe</span>
+              </div>
+              <div class="scroll-5-rows rounded-xl border" style="border-color: var(--border);">
+                <table class="w-full min-w-[780px] text-left text-sm">
+                  <thead id="anDistrictHead" class="text-xs uppercase tracking-wider" style="color: var(--muted);"></thead>
+                  <tbody id="anDistrictBody" class="divide-y" style="border-color: var(--border);"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="panel rounded-2xl p-4 sm:p-5 shadow-md space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-sm sm:text-base font-semibold">Okul Sıralaması</h3>
+                <span id="anSchoolCount" class="text-xs" style="color: var(--muted);">0 okul</span>
+              </div>
+              <div class="scroll-5-rows rounded-xl border" style="border-color: var(--border);">
+                <table class="w-full min-w-[860px] text-left text-sm">
+                  <thead id="anSchoolHead" class="text-xs uppercase tracking-wider" style="color: var(--muted);"></thead>
+                  <tbody id="anSchoolBody" class="divide-y" style="border-color: var(--border);"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="panel rounded-2xl p-4 sm:p-5 shadow-md space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-sm sm:text-base font-semibold">Öğrenci Sıralaması</h3>
+                <span id="anStudentCount" class="text-xs" style="color: var(--muted);">0 öğrenci</span>
+              </div>
+              <div class="scroll-5-rows rounded-xl border" style="border-color: var(--border);">
+                <table class="w-full min-w-[960px] text-left text-sm">
+                  <thead id="anStudentHead" class="text-xs uppercase tracking-wider" style="color: var(--muted);"></thead>
+                  <tbody id="anStudentBody" class="divide-y" style="border-color: var(--border);"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
         </section>
       </main>
     </div>
   </div>
 
-  <!-- Kullanıcı Düzenleme Modalı -->
-  <div id="editUserModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3">
-    <form id="editUserForm" class="panel w-full max-w-lg rounded-2xl p-5 space-y-3">
-      <h3 class="text-base font-semibold">Kullanıcı Düzenle</h3>
-      <input id="editUserId" type="hidden" />
+  <!-- 3. KULLANICI DÜZENLE MODALI -->
+  <div id="editModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3">
+    <div class="panel w-full max-w-lg rounded-2xl p-5 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h3 class="text-base font-semibold">Kullanıcı Profili Düzenle</h3>
+          <div id="editMeta" class="text-xs font-mono mt-0.5 break-all" style="color: var(--muted);"></div>
+        </div>
+        <button id="btnCloseEdit" type="button" class="field rounded-lg px-2.5 py-1 text-xs cursor-pointer">Kapat</button>
+      </div>
+
+      <div id="editMsg" class="hidden rounded-xl border border-rose-500/40 bg-rose-500/10 px-3.5 py-2 text-xs font-medium text-rose-400"></div>
+
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <input id="editFullName" type="text" placeholder="Ad Soyad" class="field rounded-xl px-3 py-2 text-sm" required />
-        <select id="editRole" class="field rounded-xl px-3 py-2 text-sm">
-          <option value="ogrenci">ogrenci</option>
-          <option value="okul">okul</option>
-          <option value="ilce">ilce</option>
-          <option value="il">il</option>
-          <option value="super">super</option>
-        </select>
-        <input id="editCity" type="text" placeholder="İl" class="field rounded-xl px-3 py-2 text-sm" />
-        <input id="editDistrict" type="text" placeholder="İlçe" class="field rounded-xl px-3 py-2 text-sm" />
-        <input id="editKurumKodu" type="text" placeholder="Kurum Kodu" class="field rounded-xl px-3 py-2 text-sm font-mono" />
-        <input id="editOgrenciNo" type="text" placeholder="Öğrenci No" class="field rounded-xl px-3 py-2 text-sm font-mono" />
-        <input id="editClassSection" type="text" placeholder="Sınıf / Şube" class="field rounded-xl px-3 py-2 text-sm" />
-        <select id="editActive" class="field rounded-xl px-3 py-2 text-sm">
-          <option value="true">Aktif</option>
-          <option value="false">Pasif</option>
-        </select>
+        <div>
+          <label for="editFullName" class="block text-xs mb-1" style="color: var(--muted);">Ad Soyad</label>
+          <input id="editFullName" type="text" class="field w-full rounded-xl px-3.5 py-2 text-sm" />
+        </div>
+        <div>
+          <label for="editRole" class="block text-xs mb-1" style="color: var(--muted);">Rol</label>
+          <select id="editRole" class="field w-full rounded-xl px-3.5 py-2 text-sm">
+            <option value="super">super</option>
+            <option value="il">il</option>
+            <option value="ilce">ilce</option>
+            <option value="okul">okul</option>
+            <option value="ogrenci">ogrenci</option>
+          </select>
+        </div>
+        <div>
+          <label for="editIl" class="block text-xs mb-1" style="color: var(--muted);">İl</label>
+          <input id="editIl" type="text" class="field w-full rounded-xl px-3.5 py-2 text-sm" />
+        </div>
+        <div>
+          <label for="editIlce" class="block text-xs mb-1" style="color: var(--muted);">İlçe</label>
+          <input id="editIlce" type="text" class="field w-full rounded-xl px-3.5 py-2 text-sm" />
+        </div>
+        <div>
+          <label for="editKurum" class="block text-xs mb-1" style="color: var(--muted);">Kurum Kodu</label>
+          <input id="editKurum" type="text" class="field w-full rounded-xl px-3.5 py-2 text-sm font-mono" />
+        </div>
+        <div>
+          <label for="editOgrenciNo" class="block text-xs mb-1" style="color: var(--muted);">Öğrenci No</label>
+          <input id="editOgrenciNo" type="text" class="field w-full rounded-xl px-3.5 py-2 text-sm font-mono" />
+        </div>
+        <div>
+          <label for="editSinif" class="block text-xs mb-1" style="color: var(--muted);">Sınıf</label>
+          <input id="editSinif" type="text" placeholder="örn: 12" class="field w-full rounded-xl px-3.5 py-2 text-sm font-mono" />
+        </div>
+        <div>
+          <label for="editSube" class="block text-xs mb-1" style="color: var(--muted);">Şube</label>
+          <input id="editSube" type="text" placeholder="örn: A" class="field w-full rounded-xl px-3.5 py-2 text-sm font-mono uppercase" />
+        </div>
+        <div>
+          <label for="editIsActive" class="block text-xs mb-1" style="color: var(--muted);">Durum</label>
+          <select id="editIsActive" class="field w-full rounded-xl px-3.5 py-2 text-sm">
+            <option value="true">Aktif</option>
+            <option value="false">Pasif</option>
+          </select>
+        </div>
+        <div>
+          <label for="editNewPass" class="block text-xs mb-1" style="color: var(--muted);">Yeni Şifre (isteğe bağlı)</label>
+          <input id="editNewPass" type="text" placeholder="Boş bırakılırsa değişmez" class="field w-full rounded-xl px-3.5 py-2 text-sm" />
+        </div>
       </div>
-      <div class="flex justify-end gap-2 pt-2">
-        <button id="btnCancelEditUser" type="button" class="field rounded-xl px-4 py-2 text-sm cursor-pointer">İptal</button>
-        <button type="submit" class="btn-accent rounded-xl px-4 py-2 text-sm font-semibold cursor-pointer">Güncelle</button>
+
+      <div class="flex justify-end gap-2 pt-1">
+        <button id="btnCancelEdit" type="button" class="field rounded-xl px-4 py-2 text-sm font-medium cursor-pointer">İptal</button>
+        <button id="btnSaveEdit" type="button" class="btn-accent rounded-xl px-4 py-2 text-sm font-semibold cursor-pointer">Kaydet</button>
       </div>
-    </form>
+    </div>
   </div>
 
-  <!-- Onay Modalı -->
+  <!-- 4. KULLANICI SİLME MODALI -->
+  <div id="deleteModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3">
+    <div class="panel w-full max-w-md rounded-2xl p-5 shadow-2xl space-y-4">
+      <div>
+        <h3 class="text-base font-semibold text-rose-400">Profili Sil</h3>
+        <div id="deleteMeta" class="text-xs font-mono mt-0.5" style="color: var(--muted);"></div>
+      </div>
+      <p class="text-sm" style="color: var(--muted);">
+        Bu işlem kullanıcının <code class="font-mono">public.profiles</code> kaydını siler. Emin misiniz?
+      </p>
+      <div class="flex justify-end gap-2 pt-1">
+        <button id="btnCancelDelete" type="button" class="field rounded-xl px-4 py-2 text-sm font-medium cursor-pointer">Vazgeç</button>
+        <button id="btnConfirmDelete" type="button" class="rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-500 transition cursor-pointer">
+          Evet, Sil
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. ÖZEL ONAY MODALI -->
   <div id="confirmActionModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3">
-    <div class="panel w-full max-w-md rounded-2xl p-5 space-y-4">
+    <div class="panel w-full max-w-md rounded-2xl p-5 shadow-2xl space-y-4">
       <h3 class="text-base font-semibold">Onay</h3>
       <p id="confirmActionText" class="text-sm" style="color: var(--muted);"></p>
-      <div class="flex justify-end gap-2">
-        <button id="btnConfirmActionNo" type="button" class="field rounded-xl px-4 py-2 text-sm cursor-pointer">Vazgeç</button>
+      <div class="flex justify-end gap-2 pt-1">
+        <button id="btnConfirmActionNo" type="button" class="field rounded-xl px-4 py-2 text-sm font-medium cursor-pointer">Vazgeç</button>
         <button id="btnConfirmActionYes" type="button" class="btn-accent rounded-xl px-4 py-2 text-sm font-semibold cursor-pointer">Evet, Devam Et</button>
       </div>
     </div>
   </div>
 
-  <script type="module" src="js/main.js"></script>
+  <script type="module" src="./js/main.js"></script>
 </body>
 </html>
