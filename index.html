@@ -1,35 +1,663 @@
-<div id="superPanel" class="card hidden">
-      <h2>Super Admin: Kurum &amp; Kullanıcı Yönetimi</h2>
-      <div class="row">
-        <input id="newKurumKodu" type="text" placeholder="Kurum Kodu" />
-        <input id="newIl" type="text" placeholder="İl (örn: Rize)" value="Rize" />
-        <input id="newIlce" type="text" placeholder="İlçe" />
-        <input id="newOkul" type="text" placeholder="Okul Adı" />
-        <button id="btnAddInst">Kurum Ekle</button>
+<!doctype html>
+<html lang="tr" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TYT / AYT Sonuç ve Analiz Portalı</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: ["selector", '[data-theme="dark"]'],
+      theme: {
+        extend: {
+          fontFamily: { sans: ["Inter", "system-ui", "sans-serif"] },
+          colors: {
+            navy: {
+              950: "#070d1b",
+              900: "#0f172a",
+              800: "#162238",
+              700: "#1e2f4d"
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --bg: #070d1b;
+      --surface: #0f172a;
+      --surface-2: #162238;
+      --border: #263856;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-ink: #062235;
+    }
+    [data-theme="light"] {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --accent-ink: #ffffff;
+    }
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    .panel {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+    }
+    .subpanel {
+      background-color: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+    .field {
+      background-color: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .field:focus {
+      outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+      outline-offset: 1px;
+    }
+    .btn-accent {
+      background-color: var(--accent);
+      color: var(--accent-ink);
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <div class="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 space-y-5">
+    <!-- Üst Başlık ve Tema/Mod Çubuğu -->
+    <header class="panel rounded-2xl p-5 shadow-lg">
+      <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <div class="space-y-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="inline-flex items-center rounded-full bg-sky-500/15 px-3 py-0.5 text-xs font-semibold text-sky-400 border border-sky-500/30">
+              TYT · AYT · YDT
+            </span>
+            <span id="connBadge" class="inline-flex items-center rounded-full bg-emerald-500/15 px-3 py-0.5 text-xs font-medium text-emerald-400 border border-emerald-500/30">
+              Demo / Supabase Fallback Aktif
+            </span>
+          </div>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight">TYT ve AYT Sonuç ve Analiz Portalı</h1>
+          <p class="text-xs sm:text-sm" style="color: var(--muted);">
+            Kurum kodu ve öğrenci no ile güvenli sonuç sorgulama · 5 rollü (super, il, ilce, okul, ogrenci) yönetim altyapısı
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btnTheme" type="button" class="field rounded-xl px-3.5 py-2 text-xs sm:text-sm font-medium hover:opacity-90 transition cursor-pointer">
+            Açık Tema
+          </button>
+          <button id="btnDemoToggle" type="button" class="field rounded-xl px-3.5 py-2 text-xs sm:text-sm font-medium hover:opacity-90 transition cursor-pointer">
+            Demo Veri: Açık
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 1. Giriş Kartı -->
+    <section class="panel rounded-2xl p-5 shadow-md space-y-4">
+      <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 class="text-base sm:text-lg font-semibold">1. Kurumsal &amp; Yönetici Girişi</h2>
+          <p class="text-xs" style="color: var(--muted);">
+            Supabase Auth bağlantısı (<span class="font-mono">ahiwvrqmwrcgxmavksys.supabase.co</span>) · Varsayılan şifre <span class="font-mono">123456</span>
+          </p>
+        </div>
+        <div id="roleBadges" class="flex flex-wrap items-center gap-1.5">
+          <span class="subpanel rounded-full px-2.5 py-0.5 text-xs font-medium">super</span>
+          <span class="subpanel rounded-full px-2.5 py-0.5 text-xs font-medium">il</span>
+          <span class="subpanel rounded-full px-2.5 py-0.5 text-xs font-medium">ilce</span>
+          <span class="subpanel rounded-full px-2.5 py-0.5 text-xs font-medium">okul</span>
+          <span class="subpanel rounded-full px-2.5 py-0.5 text-xs font-medium">ogrenci</span>
+        </div>
       </div>
 
-      <h3 style="margin-top:16px;">Yeni Kullanıcı (il / ilce / okul / ogrenci)</h3>
-      <div class="row">
-        <select id="newUserRole">
-          <option value="okul">okul</option>
-          <option value="ilce">ilce</option>
-          <option value="il">il</option>
-          <option value="ogrenci">ogrenci</option>
-          <option value="super">super</option>
+      <div id="authForm" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <input id="loginEmail" type="email" value="super@rize.edu.tr" placeholder="E-posta" class="field rounded-xl px-3.5 py-2.5 text-sm lg:col-span-2" />
+        <input id="loginPassword" type="password" value="123456" placeholder="Şifre (varsayılan: 123456)" class="field rounded-xl px-3.5 py-2.5 text-sm" />
+        <select id="loginRoleHint" class="field rounded-xl px-3.5 py-2.5 text-sm" title="Demo modda rol ön izlemesi">
+          <option value="super" selected>Demo Rol: super</option>
+          <option value="il">Demo Rol: il</option>
+          <option value="ilce">Demo Rol: ilce</option>
+          <option value="okul">Demo Rol: okul</option>
+          <option value="ogrenci">Demo Rol: ogrenci</option>
         </select>
-        <input id="newUserEmail" type="email" placeholder="E-posta (örn: 123456@kurum.local)" />
-        <input id="newUserUsername" type="text" placeholder="Kullanıcı Adı / Kurum Kodu" />
-        <input id="newUserFullName" type="text" placeholder="Ad Soyad / Okul Adı" />
-        <input id="newUserPass" type="text" value="123456" placeholder="Şifre (varsayılan: 123456)" />
-        <button id="btnGenUserSql">Kullanıcı SQL'i Oluştur</button>
+        <button id="btnLogin" type="button" class="btn-accent rounded-xl px-4 py-2.5 text-sm font-semibold hover:opacity-95 transition cursor-pointer">
+          Giriş Yap
+        </button>
       </div>
-      <div id="superMsg" class="msg"></div>
-      <textarea id="userSqlOut" rows="6" class="hidden" style="width:100%;margin-top:8px;padding:10px;border-radius:8px;border:1px solid var(--line);background:#0f172a;color:#e2e8f0;font-family:monospace;font-size:12px;" readonly></textarea>
 
-      <table>
-        <thead>
-          <tr><th>Ad Soyad</th><th>Kullanıcı</th><th>Rol</th><th>İl / İlçe</th><th>Kurum Kodu</th><th>Aktif</th></tr>
-        </thead>
-        <tbody id="profilesBody"></tbody>
-      </table>
-    </div>
+      <div id="sessionBar" class="hidden flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between subpanel rounded-xl px-4 py-3">
+        <div class="flex flex-wrap items-center gap-2 text-sm">
+          <span id="whoamiText" class="font-semibold"></span>
+          <span id="activeRoleBadge" class="rounded-full bg-sky-500/20 px-2.5 py-0.5 text-xs font-semibold text-sky-400 border border-sky-500/30"></span>
+        </div>
+        <button id="btnLogout" type="button" class="field rounded-xl px-3.5 py-2 text-xs sm:text-sm font-medium hover:opacity-90 transition cursor-pointer">
+          Çıkış Yap
+        </button>
+      </div>
+
+      <div id="authMsg" class="text-xs sm:text-sm" style="color: var(--muted);">
+        Hazır. Hızlı ön izleme için <strong>Giriş Yap</strong> butonuna basabilirsiniz.
+      </div>
+    </section>
+
+    <!-- 2. Öğrenci Sonuç Sorgu Kartı -->
+    <section class="panel rounded-2xl p-5 shadow-md space-y-4">
+      <div class="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 class="text-base sm:text-lg font-semibold">2. Öğrenci Sonuç Sorgu</h2>
+          <p class="text-xs" style="color: var(--muted);">
+            RPC (<span class="font-mono">get_student_exam_result</span>) üzerinden kurum kodu + öğrenci no ile sorgulama
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-1.5 text-xs">
+          <button type="button" data-sample="965412|1042" class="sample-btn subpanel rounded-lg px-2.5 py-1 hover:border-sky-400 transition cursor-pointer">
+            Örnek 1: 965412 / 1042
+          </button>
+          <button type="button" data-sample="965412|2088" class="sample-btn subpanel rounded-lg px-2.5 py-1 hover:border-sky-400 transition cursor-pointer">
+            Örnek 2: 965412 / 2088
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <select id="examSelect" class="field rounded-xl px-3.5 py-2.5 text-sm lg:col-span-2">
+          <option value="exam-2026-1">2026-2027 · 1. Türkiye Geneli TYT-AYT</option>
+          <option value="exam-2026-2">2026-2027 · 2. İl Geneli TYT-AYT</option>
+        </select>
+        <input id="lookupKurum" type="text" value="965412" placeholder="Kurum Kodu" class="field rounded-xl px-3.5 py-2.5 text-sm" />
+        <input id="lookupOgrNo" type="text" value="1042" placeholder="Öğrenci No" class="field rounded-xl px-3.5 py-2.5 text-sm" />
+        <button id="btnLookup" type="button" class="btn-accent rounded-xl px-4 py-2.5 text-sm font-semibold hover:opacity-95 transition cursor-pointer">
+          Sorgula
+        </button>
+      </div>
+
+      <div id="lookupMsg" class="text-xs sm:text-sm" style="color: var(--muted);"></div>
+
+      <div id="studentCard" class="subpanel rounded-xl p-4 space-y-4">
+        <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-b pb-3" style="border-color: var(--border);">
+          <div>
+            <div id="studentName" class="text-base font-bold">Zeynep Yılmaz</div>
+            <div id="studentMeta" class="text-xs" style="color: var(--muted);">12/A · SAY · Kitapçık: A · Rize Merkez Anadolu Lisesi (965412)</div>
+          </div>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <span id="rankKurum" class="rounded-lg bg-sky-500/15 px-2.5 py-1 font-semibold text-sky-400">Kurum: 1.</span>
+            <span id="rankIlce" class="rounded-lg bg-indigo-500/15 px-2.5 py-1 font-semibold text-indigo-400">İlçe: 4.</span>
+            <span id="rankIl" class="rounded-lg bg-emerald-500/15 px-2.5 py-1 font-semibold text-emerald-400">İl: 12.</span>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[540px] text-left text-sm">
+            <thead>
+              <tr class="border-b text-xs uppercase tracking-wider" style="border-color: var(--border); color: var(--muted);">
+                <th class="py-2 pr-3">TYT</th>
+                <th class="py-2 px-3">SAY</th>
+                <th class="py-2 px-3">EA</th>
+                <th class="py-2 px-3">SÖZ</th>
+                <th class="py-2 px-3">DİL</th>
+                <th class="py-2 pl-3">TYT Net</th>
+                <th class="py-2 pl-3">AYT Net</th>
+              </tr>
+            </thead>
+            <tbody id="scoreTableBody">
+              <tr class="font-semibold">
+                <td class="py-2.5 pr-3 text-sky-400">428.650</td>
+                <td class="py-2.5 px-3">442.120</td>
+                <td class="py-2.5 px-3">398.400</td>
+                <td class="py-2.5 px-3">372.150</td>
+                <td class="py-2.5 px-3">-</td>
+                <td class="py-2.5 pl-3">94.25</td>
+                <td class="py-2.5 pl-3">66.50</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Super Admin: Kurum & Kullanıcı Yönetimi Kartı -->
+    <section id="superSection" class="panel rounded-2xl p-5 shadow-md space-y-5">
+      <div class="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 class="text-base sm:text-lg font-semibold">3. Super Admin: Kurum &amp; Kullanıcı Yönetimi</h2>
+          <p class="text-xs" style="color: var(--muted);">
+            Kurum ekleme, şifre varsayılan <span class="font-mono">123456</span> ile kullanıcı SQL üretimi ve profil listesi ön izlemesi
+          </p>
+        </div>
+        <span id="superLockHint" class="text-xs font-medium text-amber-400">Ön izleme modunda aktif</span>
+      </div>
+
+      <!-- Kurum Ekle -->
+      <div class="subpanel rounded-xl p-4 space-y-3">
+        <h3 class="text-sm font-semibold">Kurum Ekle / Güncelle</h3>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <input id="instCode" type="text" placeholder="Kurum Kodu (örn: 965412)" class="field rounded-xl px-3.5 py-2.5 text-sm" />
+          <input id="instCity" type="text" value="Rize" placeholder="İl" class="field rounded-xl px-3.5 py-2.5 text-sm" />
+          <input id="instDistrict" type="text" placeholder="İlçe (örn: Merkez)" class="field rounded-xl px-3.5 py-2.5 text-sm" />
+          <input id="instName" type="text" placeholder="Okul Adı" class="field rounded-xl px-3.5 py-2.5 text-sm" />
+          <button id="btnAddInst" type="button" class="btn-accent rounded-xl px-4 py-2.5 text-sm font-semibold hover:opacity-95 transition cursor-pointer">
+            Kurum Ekle
+          </button>
+        </div>
+      </div>
+
+      <!-- Yeni Kullanıcı -->
+      <div class="subpanel rounded-xl p-4 space-y-3">
+        <h3 class="text-sm font-semibold">Yeni Kullanıcı Oluştur (SQL Üretici + Ön İzleme)</h3>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
+          <select id="userRole" class="field rounded-xl px-3.5 py-2.5 text-sm">
+            <option value="okul" selected>okul</option>
+            <option value="ilce">ilce</option>
+            <option value="il">il</option>
+            <option value="ogrenci">ogrenci</option>
+            <option value="super">super</option>
+          </select>
+          <input id="userEmail" type="email" placeholder="E-posta (örn: 965412@kurum.local)" class="field rounded-xl px-3.5 py-2.5 text-sm lg:col-span-2" />
+          <input id="userName" type="text" placeholder="Kullanıcı Adı / Kurum Kodu" class="field rounded-xl px-3.5 py-2.5 text-sm" />
+          <input id="userFullName" type="text" placeholder="Ad Soyad / Okul Adı" class="field rounded-xl px-3.5 py-2.5 text-sm" />
+          <input id="userPass" type="text" value="123456" placeholder="Şifre (varsayılan: 123456)" class="field rounded-xl px-3.5 py-2.5 text-sm" />
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div id="adminMsg" class="text-xs sm:text-sm" style="color: var(--muted);"></div>
+          <button id="btnGenSql" type="button" class="btn-accent rounded-xl px-4 py-2.5 text-sm font-semibold hover:opacity-95 transition cursor-pointer">
+            Kullanıcı SQL'i Oluştur
+          </button>
+        </div>
+
+        <!-- SQL Çıktısı -->
+        <div id="sqlBox" class="hidden space-y-2 pt-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider" style="color: var(--muted);">Supabase SQL Editor Çıktısı</span>
+            <button id="btnCopySql" type="button" class="field rounded-lg px-3 py-1.5 text-xs font-semibold hover:opacity-90 transition cursor-pointer">
+              Kopyala
+            </button>
+          </div>
+          <textarea id="sqlOutput" rows="8" readonly class="field w-full rounded-xl p-3 font-mono text-xs leading-relaxed"></textarea>
+        </div>
+      </div>
+
+      <!-- Profil Listesi -->
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-semibold">Profil Listesi</h3>
+          <span id="profileCount" class="text-xs" style="color: var(--muted);"></span>
+        </div>
+        <div class="overflow-x-auto rounded-xl border" style="border-color: var(--border);">
+          <table class="w-full min-w-[680px] text-left text-sm">
+            <thead class="subpanel text-xs uppercase tracking-wider" style="color: var(--muted);">
+              <tr>
+                <th class="py-2.5 px-3.5">Ad Soyad</th>
+                <th class="py-2.5 px-3.5">Kullanıcı</th>
+                <th class="py-2.5 px-3.5">Rol</th>
+                <th class="py-2.5 px-3.5">İl / İlçe</th>
+                <th class="py-2.5 px-3.5">Kurum Kodu</th>
+                <th class="py-2.5 px-3.5">Aktif</th>
+              </tr>
+            </thead>
+            <tbody id="profilesTableBody" class="divide-y" style="border-color: var(--border);"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module">
+    const SUPABASE_URL = "https://ahiwvrqmwrcgxmavksys.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_ZkE4mxQMrbtnf6bvqoDqzQ_-LnuHbiA";
+
+    let supabaseClient = null;
+    try {
+      const mod = await import("https://esm.sh/@supabase/supabase-js@2");
+      supabaseClient = mod.createClient(SUPABASE_URL, SUPABASE_KEY);
+    } catch (err) {
+      console.warn("Supabase SDK yüklenemedi, demo fallback aktif:", err);
+    }
+
+    const $ = (id) => document.getElementById(id);
+
+    const state = {
+      theme: "dark",
+      demoMode: true,
+      sessionRole: "super",
+      sessionLabel: "Sistem Yöneticisi (super@rize.edu.tr)",
+      loggedIn: false,
+      institutions: [
+        { kurum_kodu: "965412", il: "Rize", ilce: "Merkez", okul_adi: "Rize Merkez Anadolu Lisesi" },
+        { kurum_kodu: "965880", il: "Rize", ilce: "Çayeli", okul_adi: "Çayeli Fen Lisesi" }
+      ],
+      profiles: [
+        { full_name: "Sistem Yöneticisi", username: "superadmin", role: "super", il: "Rize", ilce: "Merkez", kurum_kodu: "-", is_active: true },
+        { full_name: "Rize İl MEM", username: "rize_il", role: "il", il: "Rize", ilce: "-", kurum_kodu: "-", is_active: true },
+        { full_name: "Merkez İlçe MEM", username: "rize_merkez", role: "ilce", il: "Rize", ilce: "Merkez", kurum_kodu: "-", is_active: true },
+        { full_name: "Rize Merkez Anadolu Lisesi", username: "965412", role: "okul", il: "Rize", ilce: "Merkez", kurum_kodu: "965412", is_active: true },
+        { full_name: "Zeynep Yılmaz", username: "1042", role: "ogrenci", il: "Rize", ilce: "Merkez", kurum_kodu: "965412", is_active: true }
+      ],
+      results: {
+        "965412|1042": {
+          ad_soyad: "Zeynep Yılmaz",
+          meta: "12/A · SAY · Kitapçık: A · Rize Merkez Anadolu Lisesi (965412)",
+          tyt: "428.650", say: "442.120", ea: "398.400", soz: "372.150", dil: "-",
+          tytNet: "94.25", aytNet: "66.50",
+          kurumSira: "1.", ilceSira: "4.", ilSira: "12."
+        },
+        "965412|2088": {
+          ad_soyad: "Mert Demir",
+          meta: "12/C · EA · Kitapçık: B · Rize Merkez Anadolu Lisesi (965412)",
+          tyt: "392.400", say: "340.100", ea: "415.800", soz: "388.250", dil: "355.000",
+          tytNet: "81.75", aytNet: "54.00",
+          kurumSira: "7.", ilceSira: "29.", ilSira: "84."
+        }
+      }
+    };
+
+    function escapeSql(val) {
+      return String(val ?? "").replace(/'/g, "''");
+    }
+
+    function escapeHtml(val) {
+      return String(val ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function applyTheme() {
+      document.documentElement.setAttribute("data-theme", state.theme);
+      $("btnTheme").textContent = state.theme === "dark" ? "Açık Tema" : "Koyu Tema";
+    }
+
+    function renderProfiles() {
+      const tbody = $("profilesTableBody");
+      tbody.innerHTML = state.profiles.map((p) => `
+        <tr class="hover:bg-sky-500/5 transition">
+          <td class="py-2.5 px-3.5 font-medium">${escapeHtml(p.full_name || "-")}</td>
+          <td class="py-2.5 px-3.5 font-mono text-xs">${escapeHtml(p.username || "-")}</td>
+          <td class="py-2.5 px-3.5">
+            <span class="rounded-full bg-sky-500/15 px-2.5 py-0.5 text-xs font-semibold text-sky-400">${escapeHtml(p.role)}</span>
+          </td>
+          <td class="py-2.5 px-3.5">${escapeHtml([p.il, p.ilce].filter((x) => x && x !== "-").join(" / ") || "-")}</td>
+          <td class="py-2.5 px-3.5 font-mono text-xs">${escapeHtml(p.kurum_kodu || "-")}</td>
+          <td class="py-2.5 px-3.5">
+            <span class="rounded-full px-2 py-0.5 text-xs ${p.is_active ? "bg-emerald-500/15 text-emerald-400" : "bg-rose-500/15 text-rose-400"}">
+              ${p.is_active ? "Aktif" : "Pasif"}
+            </span>
+          </td>
+        </tr>
+      `).join("");
+      $("profileCount").textContent = `${state.profiles.length} kayıt`;
+    }
+
+    function renderAuthState() {
+      if (state.loggedIn) {
+        $("authForm").classList.add("hidden");
+        $("sessionBar").classList.remove("hidden");
+        $("whoamiText").textContent = state.sessionLabel;
+        $("activeRoleBadge").textContent = `rol: ${state.sessionRole}`;
+      } else {
+        $("authForm").classList.remove("hidden");
+        $("sessionBar").classList.add("hidden");
+      }
+      const canManage = state.sessionRole === "super";
+      $("superLockHint").textContent = canManage
+        ? (state.demoMode ? "Ön izleme modunda aktif" : "Supabase super yetkisi aktif")
+        : `Salt-okunur görünüm (${state.sessionRole})`;
+      $("superLockHint").className = canManage
+        ? "text-xs font-medium text-emerald-400"
+        : "text-xs font-medium text-amber-400";
+    }
+
+    function renderStudentResult(row) {
+      $("studentName").textContent = row.ad_soyad;
+      $("studentMeta").textContent = row.meta;
+      $("rankKurum").textContent = `Kurum: ${row.kurumSira}`;
+      $("rankIlce").textContent = `İlçe: ${row.ilceSira}`;
+      $("rankIl").textContent = `İl: ${row.ilSira}`;
+      $("scoreTableBody").innerHTML = `
+        <tr class="font-semibold">
+          <td class="py-2.5 pr-3 text-sky-400">${escapeHtml(row.tyt)}</td>
+          <td class="py-2.5 px-3">${escapeHtml(row.say)}</td>
+          <td class="py-2.5 px-3">${escapeHtml(row.ea)}</td>
+          <td class="py-2.5 px-3">${escapeHtml(row.soz)}</td>
+          <td class="py-2.5 px-3">${escapeHtml(row.dil)}</td>
+          <td class="py-2.5 pl-3">${escapeHtml(row.tytNet)}</td>
+          <td class="py-2.5 pl-3">${escapeHtml(row.aytNet)}</td>
+        </tr>
+      `;
+    }
+
+    $("btnTheme").addEventListener("click", () => {
+      state.theme = state.theme === "dark" ? "light" : "dark";
+      applyTheme();
+    });
+
+    $("btnDemoToggle").addEventListener("click", () => {
+      state.demoMode = !state.demoMode;
+      $("btnDemoToggle").textContent = state.demoMode ? "Demo Veri: Açık" : "Demo Veri: Kapalı";
+      $("connBadge").textContent = state.demoMode
+        ? "Demo / Supabase Fallback Aktif"
+        : "Canlı Supabase Bağlantısı";
+    });
+
+    $("btnLogin").addEventListener("click", async () => {
+      const email = $("loginEmail").value.trim();
+      const password = $("loginPassword").value || "123456";
+      const hintRole = $("loginRoleHint").value;
+      $("authMsg").textContent = "Giriş kontrol ediliyor...";
+
+      if (!state.demoMode && supabaseClient) {
+        try {
+          const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          const { data: profile } = await supabaseClient
+            .from("profiles")
+            .select("role, full_name")
+            .eq("id", data.user.id)
+            .single();
+          state.loggedIn = true;
+          state.sessionRole = profile?.role || hintRole;
+          state.sessionLabel = `${profile?.full_name || email} (${email})`;
+          $("authMsg").textContent = "Supabase oturumu açıldı.";
+          renderAuthState();
+          return;
+        } catch (err) {
+          $("authMsg").textContent = `Supabase girişi başarısız (${err.message}). Demo fallback kullanılıyor.`;
+        }
+      }
+
+      state.loggedIn = true;
+      state.sessionRole = hintRole;
+      state.sessionLabel = `${email || "kullanici"} · şifre: ${password === "123456" ? "varsayılan (123456)" : "özel"}`;
+      $("authMsg").textContent = "Demo oturum açıldı.";
+      renderAuthState();
+    });
+
+    $("btnLogout").addEventListener("click", async () => {
+      if (supabaseClient && !state.demoMode) {
+        try { await supabaseClient.auth.signOut(); } catch (_) {}
+      }
+      state.loggedIn = false;
+      state.sessionRole = "super";
+      $("authMsg").textContent = "Çıkış yapıldı.";
+      renderAuthState();
+    });
+
+    document.querySelectorAll(".sample-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const [k, o] = btn.dataset.sample.split("|");
+        $("lookupKurum").value = k;
+        $("lookupOgrNo").value = o;
+        $("btnLookup").click();
+      });
+    });
+
+    $("btnLookup").addEventListener("click", async () => {
+      const examId = $("examSelect").value;
+      const kurum = $("lookupKurum").value.trim();
+      const ogrNo = $("lookupOgrNo").value.trim();
+      $("lookupMsg").textContent = "Sorgulanıyor...";
+
+      if (!kurum || !ogrNo) {
+        $("lookupMsg").textContent = "Lütfen kurum kodu ve öğrenci no girin.";
+        return;
+      }
+
+      if (!state.demoMode && supabaseClient) {
+        try {
+          const { data, error } = await supabaseClient.rpc("get_student_exam_result", {
+            p_exam_id: examId,
+            p_kurum_kodu: kurum,
+            p_ogrenci_no: ogrNo
+          });
+          if (error) throw error;
+          const r = data?.[0];
+          if (r) {
+            renderStudentResult({
+              ad_soyad: r.ad_soyad,
+              meta: `${r.sinif || ""}/${r.sube || ""} · ${r.alan || ""} · Kitapçık: ${r.kitapcik || "-"} · Kurum: ${r.kurum_kodu}`,
+              tyt: r.tyt_puan ?? "-", say: r.say_puan ?? "-", ea: r.ea_puan ?? "-",
+              soz: r.soz_puan ?? "-", dil: r.dil_puan ?? "-",
+              tytNet: r.nets?.tyt_net ?? "-", aytNet: r.nets?.ayt_net ?? "-",
+              kurumSira: r.kurum_sira ? `${r.kurum_sira}.` : "-",
+              ilceSira: r.ilce_sira ? `${r.ilce_sira}.` : "-",
+              ilSira: r.il_sira ? `${r.il_sira}.` : "-"
+            });
+            $("lookupMsg").textContent = "Supabase RPC kaydı getirildi.";
+            return;
+          }
+        } catch (err) {
+          $("lookupMsg").textContent = `RPC fallback: ${err.message}`;
+        }
+      }
+
+      const key = `${kurum}|${ogrNo}`;
+      const localRow = state.results[key];
+      if (localRow) {
+        renderStudentResult(localRow);
+        $("lookupMsg").textContent = `Kayıt bulundu (${key} · Demo).`;
+      } else {
+        $("lookupMsg").textContent = `Kayıt bulunamadı (${key}). Örnek 965412 / 1042 veya 965412 / 2088 deneyebilirsiniz.`;
+      }
+    });
+
+    $("btnAddInst").addEventListener("click", async () => {
+      const code = $("instCode").value.trim();
+      const city = $("instCity").value.trim() || "Rize";
+      const district = $("instDistrict").value.trim();
+      const name = $("instName").value.trim();
+
+      if (!code || !district || !name) {
+        $("adminMsg").textContent = "Kurum Kodu, İlçe ve Okul Adı zorunludur.";
+        return;
+      }
+
+      const record = { kurum_kodu: code, il: city, ilce: district, okul_adi: name };
+      const idx = state.institutions.findIndex((i) => i.kurum_kodu === code);
+      if (idx >= 0) state.institutions[idx] = record;
+      else state.institutions.push(record);
+
+      if (!state.demoMode && supabaseClient) {
+        try {
+          const { error } = await supabaseClient.from("institutions").upsert(record);
+          if (error) throw error;
+          $("adminMsg").textContent = `Kurum Supabase'e kaydedildi: ${code} · ${name}`;
+          return;
+        } catch (err) {
+          $("adminMsg").textContent = `Supabase yazma hatası (${err.message}), ön izlemeye eklendi.`;
+          return;
+        }
+      }
+      $("adminMsg").textContent = `Kurum ön izlemeye eklendi: ${code} · ${name} (${city}/${district})`;
+    });
+
+    $("btnGenSql").addEventListener("click", () => {
+      const role = $("userRole").value;
+      const email = $("userEmail").value.trim().toLowerCase();
+      const username = $("userName").value.trim();
+      const fullName = $("userFullName").value.trim();
+      const password = $("userPass").value.trim() || "123456";
+      const city = $("instCity").value.trim() || "Rize";
+      const district = $("instDistrict").value.trim();
+      const kurum = $("instCode").value.trim() || (role === "okul" ? username : "");
+
+      if (!email) {
+        $("adminMsg").textContent = "Lütfen kullanıcı için e-posta girin.";
+        return;
+      }
+
+      const effectiveUsername = username || email.split("@")[0];
+      const effectiveFullName = fullName || effectiveUsername;
+
+      const sql = `with new_user as (
+  insert into auth.users (
+    instance_id, id, aud, role, email, encrypted_password,
+    email_confirmed_at, created_at, updated_at, raw_app_meta_data, raw_user_meta_data
+  ) values (
+    '00000000-0000-0000-0000-000000000000',
+    gen_random_uuid(),
+    'authenticated',
+    'authenticated',
+    '${escapeSql(email)}',
+    crypt('${escapeSql(password)}', gen_salt('bf')),
+    now(), now(), now(),
+    '{"provider":"email","providers":["email"]}'::jsonb,
+    '{}'::jsonb
+  )
+  returning id
+)
+insert into public.profiles (id, role, username, full_name, il, ilce, kurum_kodu, is_active)
+select id, '${escapeSql(role)}', '${escapeSql(effectiveUsername)}', '${escapeSql(effectiveFullName)}', '${escapeSql(city)}', ${district ? `'${escapeSql(district)}'` : "null"}, ${kurum ? `'${escapeSql(kurum)}'` : "null"}, true
+from new_user;`;
+
+      $("sqlOutput").value = sql;
+      $("sqlBox").classList.remove("hidden");
+
+      state.profiles.unshift({
+        full_name: effectiveFullName,
+        username: effectiveUsername,
+        role,
+        il: city,
+        ilce: district || "-",
+        kurum_kodu: kurum || "-",
+        is_active: true
+      });
+      renderProfiles();
+      $("adminMsg").textContent = `SQL üretildi (şifre: ${password}) ve kullanıcı ön izleme listesine eklendi.`;
+    });
+
+    $("btnCopySql").addEventListener("click", () => {
+      const textarea = $("sqlOutput");
+      textarea.focus();
+      textarea.select();
+      let copied = false;
+      try {
+        copied = document.execCommand("copy");
+      } catch (_) {
+        copied = false;
+      }
+      $("adminMsg").textContent = copied
+        ? "SQL panoya kopyalandı."
+        : "Kopyalama için metni seçip Ctrl+C / Cmd+C kullanın.";
+    });
+
+    applyTheme();
+    renderAuthState();
+    renderProfiles();
+  </script>
+</body>
+</html>
