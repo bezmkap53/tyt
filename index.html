@@ -820,16 +820,16 @@
             </div>
           </div>
 
-          <!-- İlçe ve Okul Sıralaması -->
-          <div id="anRankingsGrid" class="grid grid-cols-1 gap-5 lg:grid-cols-2">
+          <!-- İlçe ve Okul Sıralaması (Tek Sütun - Tam Genişlik) -->
+          <div id="anRankingsGrid" class="space-y-5">
             <div class="panel rounded-2xl p-4 sm:p-5 shadow-md space-y-3">
               <div class="flex items-center justify-between gap-2">
                 <h3 class="text-sm sm:text-base font-semibold">İlçe Sıralaması</h3>
                 <span id="anDistrictCount" class="text-xs" style="color: var(--muted);">0 ilçe</span>
               </div>
               <div class="scroll-5-rows rounded-xl border" style="border-color: var(--border);">
-                <table class="w-full min-w-[380px] text-left text-sm">
-                  <thead class="text-xs uppercase tracking-wider" style="color: var(--muted);">
+                <table class="w-full min-w-[780px] text-left text-sm">
+                  <thead id="anDistrictHead" class="text-xs uppercase tracking-wider" style="color: var(--muted);">
                     <tr>
                       <th class="py-2.5 px-3.5">Sıra</th>
                       <th class="py-2.5 px-3.5">İlçe</th>
@@ -849,8 +849,8 @@
                 <span id="anSchoolCount" class="text-xs" style="color: var(--muted);">0 okul</span>
               </div>
               <div class="scroll-5-rows rounded-xl border" style="border-color: var(--border);">
-                <table class="w-full min-w-[420px] text-left text-sm">
-                  <thead class="text-xs uppercase tracking-wider" style="color: var(--muted);">
+                <table class="w-full min-w-[860px] text-left text-sm">
+                  <thead id="anSchoolHead" class="text-xs uppercase tracking-wider" style="color: var(--muted);">
                     <tr>
                       <th class="py-2.5 px-3.5">Sıra</th>
                       <th class="py-2.5 px-3.5">Okul</th>
@@ -3170,7 +3170,14 @@
         }
       }
 
-      // 2. İlçe ve Okul sıralamaları
+      // 2. İlçe ve Okul sıralamaları (Tüm derslerin net ortalamaları ile)
+      const subjectNames = subList.map(([ders]) => ders);
+      const shortSubjectHeader = (name) => {
+        if (name === "Din Kültürü ve Ahlak Bilgisi") return "DKAB Net";
+        if (name === "Temel Matematik") return "Temel Mat Net";
+        return `${name} Net`;
+      };
+
       const districtMap = new Map();
       const schoolMap = new Map();
       analysisRows.forEach((r) => {
@@ -3178,49 +3185,106 @@
         const pVal = toNum(isTyt ? calculateTytScore(r.ders_detay, r.toplam_net) : (r.puan ?? r.toplam_net));
         const netVal = toNum(r.toplam_net);
         const ilceKey = String(r.ilce || "Belirtilmemiş").trim();
-        if (!districtMap.has(ilceKey)) districtMap.set(ilceKey, { name: ilceKey, count: 0, net: 0, puan: 0 });
+        if (!districtMap.has(ilceKey)) districtMap.set(ilceKey, { name: ilceKey, count: 0, net: 0, puan: 0, subs: {} });
         const dSt = districtMap.get(ilceKey);
         dSt.count += 1; dSt.net += netVal; dSt.puan += pVal;
 
         const schoolKey = `${r.kurum_kodu || ""}__${r.okul_adi || "-"}`;
         if (!schoolMap.has(schoolKey)) {
-          schoolMap.set(schoolKey, { name: r.okul_adi || r.kurum_kodu || "-", ilce: ilceKey, count: 0, net: 0, puan: 0 });
+          schoolMap.set(schoolKey, { name: r.okul_adi || r.kurum_kodu || "-", ilce: ilceKey, count: 0, net: 0, puan: 0, subs: {} });
         }
         const sSt = schoolMap.get(schoolKey);
         sSt.count += 1; sSt.net += netVal; sSt.puan += pVal;
+
+        const det = r.ders_detay;
+        if (det && typeof det === "object") {
+          Object.entries(det).forEach(([ders, v]) => {
+            if (!v || typeof v !== "object") return;
+            const sNet = v.net !== undefined && v.net !== null && v.net !== "" ? toNum(v.net) : (toNum(v.d) - toNum(v.y) / 4);
+            if (!dSt.subs[ders]) dSt.subs[ders] = { sum: 0, count: 0 };
+            dSt.subs[ders].sum += sNet;
+            dSt.subs[ders].count += 1;
+            if (!sSt.subs[ders]) sSt.subs[ders] = { sum: 0, count: 0 };
+            sSt.subs[ders].sum += sNet;
+            sSt.subs[ders].count += 1;
+          });
+        }
       });
+
+      const subHeaderCells = subjectNames
+        .map((ders) => `<th class="py-2.5 px-3 whitespace-nowrap">${escapeHtml(shortSubjectHeader(ders))}</th>`)
+        .join("");
+
+      const dHead = $("anDistrictHead");
+      if (dHead) {
+        dHead.innerHTML = `
+          <tr>
+            <th class="py-2.5 px-3.5">Sıra</th>
+            <th class="py-2.5 px-3.5">İlçe</th>
+            <th class="py-2.5 px-3.5">Katılımcı</th>
+            ${subHeaderCells}
+            <th class="py-2.5 px-3.5 whitespace-nowrap">Top. Net Ort.</th>
+            <th class="py-2.5 px-3.5 whitespace-nowrap">Puan Ort.</th>
+          </tr>`;
+      }
 
       const dList = [...districtMap.values()].sort((a, b) => (b.puan / b.count) - (a.puan / a.count));
       if ($("anDistrictCount")) $("anDistrictCount").textContent = `${dList.length} ilçe`;
       const dBody = $("anDistrictBody");
+      const dColspan = 5 + subjectNames.length;
       if (dBody) {
         dBody.innerHTML = dList.length
           ? dList.map((d, i) => `
               <tr class="hover:bg-sky-500/5 transition">
                 <td class="py-2 px-3.5 font-mono font-bold">${i + 1}</td>
-                <td class="py-2 px-3.5 font-medium">${escapeHtml(d.name)}</td>
+                <td class="py-2 px-3.5 font-medium whitespace-nowrap">${escapeHtml(d.name)}</td>
                 <td class="py-2 px-3.5 font-mono text-xs">${d.count}</td>
-                <td class="py-2 px-3.5 font-mono text-xs text-sky-400">${(d.net / d.count).toFixed(2)}</td>
+                ${subjectNames.map((ders) => {
+                  const st = d.subs[ders];
+                  const val = st && st.count ? (st.sum / st.count).toFixed(2) : "-";
+                  return `<td class="py-2 px-3 font-mono text-xs">${val}</td>`;
+                }).join("")}
+                <td class="py-2 px-3.5 font-mono text-xs font-semibold text-sky-400">${(d.net / d.count).toFixed(2)}</td>
                 <td class="py-2 px-3.5 font-mono font-semibold">${(d.puan / d.count).toFixed(2)}</td>
               </tr>`).join("")
-          : `<tr><td colspan="5" class="py-6 px-3.5 text-center text-xs" style="color: var(--muted);">Kayıt bulunamadı.</td></tr>`;
+          : `<tr><td colspan="${dColspan}" class="py-6 px-3.5 text-center text-xs" style="color: var(--muted);">Kayıt bulunamadı.</td></tr>`;
+      }
+
+      const scHead = $("anSchoolHead");
+      if (scHead) {
+        scHead.innerHTML = `
+          <tr>
+            <th class="py-2.5 px-3.5">Sıra</th>
+            <th class="py-2.5 px-3.5">Okul</th>
+            <th class="py-2.5 px-3.5">İlçe</th>
+            <th class="py-2.5 px-3.5">Katılımcı</th>
+            ${subHeaderCells}
+            <th class="py-2.5 px-3.5 whitespace-nowrap">Top. Net Ort.</th>
+            <th class="py-2.5 px-3.5 whitespace-nowrap">Puan Ort.</th>
+          </tr>`;
       }
 
       const scList = [...schoolMap.values()].sort((a, b) => (b.puan / b.count) - (a.puan / a.count));
       if ($("anSchoolCount")) $("anSchoolCount").textContent = `${scList.length} okul`;
       const scBody = $("anSchoolBody");
+      const scColspan = 6 + subjectNames.length;
       if (scBody) {
         scBody.innerHTML = scList.length
           ? scList.map((s, i) => `
               <tr class="hover:bg-sky-500/5 transition">
                 <td class="py-2 px-3.5 font-mono font-bold">${i + 1}</td>
-                <td class="py-2 px-3.5 font-medium">${escapeHtml(s.name)}</td>
-                <td class="py-2 px-3.5 text-xs">${escapeHtml(s.ilce)}</td>
+                <td class="py-2 px-3.5 font-medium whitespace-nowrap">${escapeHtml(s.name)}</td>
+                <td class="py-2 px-3.5 text-xs whitespace-nowrap">${escapeHtml(s.ilce)}</td>
                 <td class="py-2 px-3.5 font-mono text-xs">${s.count}</td>
-                <td class="py-2 px-3.5 font-mono text-xs text-sky-400">${(s.net / s.count).toFixed(2)}</td>
+                ${subjectNames.map((ders) => {
+                  const st = s.subs[ders];
+                  const val = st && st.count ? (st.sum / st.count).toFixed(2) : "-";
+                  return `<td class="py-2 px-3 font-mono text-xs">${val}</td>`;
+                }).join("")}
+                <td class="py-2 px-3.5 font-mono text-xs font-semibold text-sky-400">${(s.net / s.count).toFixed(2)}</td>
                 <td class="py-2 px-3.5 font-mono font-semibold">${(s.puan / s.count).toFixed(2)}</td>
               </tr>`).join("")
-          : `<tr><td colspan="6" class="py-6 px-3.5 text-center text-xs" style="color: var(--muted);">Kayıt bulunamadı.</td></tr>`;
+          : `<tr><td colspan="${scColspan}" class="py-6 px-3.5 text-center text-xs" style="color: var(--muted);">Kayıt bulunamadı.</td></tr>`;
       }
     }
 
