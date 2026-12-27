@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TYT / AYT Sonuç ve Analiz Portalı</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #0b1120; --surface: #111827; --surface-2: #1e293b; --border: #334155;
@@ -67,10 +68,10 @@
     .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 18px; }
     .card-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
     .toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin-bottom: 16px; }
     .stat-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
     .stat-card span { font-size: 12px; color: var(--muted); } .stat-card strong { display: block; font-size: 20px; margin-top: 4px; }
-    .table-wrap { border: 1px solid var(--border); border-radius: 10px; overflow: auto; max-height: 270px; }
+    .table-wrap { border: 1px solid var(--border); border-radius: 10px; overflow: auto; max-height: 290px; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 720px; }
     thead th { position: sticky; top: 0; z-index: 1; background: var(--surface-2); color: var(--muted); text-align: left; font-weight: 600; font-size: 11px; text-transform: uppercase; padding: 11px 12px; border-bottom: 1px solid var(--border); }
     tbody td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
@@ -242,8 +243,68 @@
         </div>
       </section>
 
+      <!-- SONUÇLAR & ANALİZ -->
       <section id="tab-results" class="hidden">
-        <div class="card"><h2>Sonuçlar &amp; Analiz</h2><p class="subtitle">Excel sonuç yükleme ve kurum/öğrenci analiz ekranları bir sonraki adımda bağlanacaktır.</p></div>
+        <div id="uploadResultsCard" class="card">
+          <div class="card-header">
+            <div>
+              <h2>Excel Sonuç Yükleme</h2>
+              <p class="subtitle" style="margin-bottom:0;"><code>public.exam_results</code> tablosuna kaydedilir · 4 yanlış 1 doğruyu götürür</p>
+            </div>
+            <span class="badge">Super Yetkisi</span>
+          </div>
+          <div id="resultMsg" class="alert hidden"></div>
+          <div class="grid-4" style="align-items:end;">
+            <div class="field" style="margin-bottom:0;">
+              <label for="resultUploadExamSelect">Yüklenecek Sınav</label>
+              <select id="resultUploadExamSelect"></select>
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label for="excelFileInput">Excel Dosyası (.xlsx / .xls / .csv)</label>
+              <input id="excelFileInput" type="file" accept=".xlsx,.xls,.csv" />
+            </div>
+            <div>
+              <button id="btnDownloadTemplate" type="button" class="btn-ghost btn-full">Örnek Excel İndir</button>
+            </div>
+            <div>
+              <button id="btnUploadResults" type="button" class="btn-primary btn-full">Sonuçları Yükle</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Sonuçlar &amp; Analiz</h2>
+              <p class="subtitle" style="margin-bottom:0;">Seçili sınava ait doğru, yanlış, net ve puan ortalamaları</p>
+            </div>
+            <div class="toolbar">
+              <select id="resultFilterExamSelect" style="width:auto;"></select>
+              <button id="btnRefreshResults" type="button" class="btn-ghost btn-sm">Yenile</button>
+              <button id="btnDeleteExamResults" type="button" class="btn-danger btn-sm hidden">Sınav Sonuçlarını Sil</button>
+            </div>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-card"><span>Katılımcı Sayısı</span><strong id="statCount">0</strong></div>
+            <div class="stat-card"><span>Doğru Ortalaması</span><strong id="statAvgDogru">0.00</strong></div>
+            <div class="stat-card"><span>Yanlış Ortalaması</span><strong id="statAvgYanlis">0.00</strong></div>
+            <div class="stat-card"><span>Net Ortalaması</span><strong id="statAvgNet">0.00</strong></div>
+            <div class="stat-card"><span>Puan Ortalaması</span><strong id="statAvgPuan">0.00</strong></div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Sıra</th><th>Öğrenci</th><th>Kurum / Okul</th><th>İl / İlçe</th>
+                  <th>Sınıf</th><th>Doğru</th><th>Yanlış</th><th>Net</th><th>Puan</th>
+                </tr>
+              </thead>
+              <tbody id="resultsBody"></tbody>
+            </table>
+          </div>
+        </div>
       </section>
     </main>
   </div>
@@ -280,13 +341,18 @@
     const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
     const $ = (id) => document.getElementById(id);
 
-    let currentProfile = null, allProfiles = [], academicYears = [], exams = [], editingId = null;
+    let currentProfile = null, allProfiles = [], academicYears = [], exams = [], examResults = [], editingId = null;
 
     function normalizeSlug(str) {
       const map = { ç:"c", Ç:"c", ğ:"g", Ğ:"g", ı:"i", İ:"i", ö:"o", Ö:"o", ş:"s", Ş:"s", ü:"u", Ü:"u" };
       return String(str || "").trim().replace(/[çÇğĞıİöÖşŞüÜ]/g, (c) => map[c] || c).toLowerCase().replace(/[^a-z0-9_]/g, "");
     }
     function escapeHtml(s) { return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+    function toNum(v) {
+      const s = String(v ?? "").replace(",", ".").trim();
+      const n = parseFloat(s);
+      return Number.isFinite(n) ? n : 0;
+    }
     function showAlert(el, msg, type = "err") { if (!el) return; el.textContent = msg; el.classList.remove("hidden", "alert-err", "alert-ok", "alert-warn"); el.classList.add(type === "ok" ? "alert-ok" : type === "warn" ? "alert-warn" : "alert-err"); }
     function hideAlert(el) { if (el) { el.classList.add("hidden"); el.textContent = ""; } }
 
@@ -335,6 +401,7 @@
       document.querySelectorAll(".nav button").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
       ["overview", "users", "years", "exams", "results"].forEach((t) => { const el = $(`tab-${t}`); if (el) el.classList.toggle("hidden", t !== name); });
       if (name === "users") renderProfiles();
+      if (name === "results") loadResults();
     }
     document.querySelectorAll(".nav button").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
     $("btnLogout").addEventListener("click", () => { sessionStorage.removeItem(SESSION_KEY); currentProfile = null; $("appScreen").classList.add("hidden"); $("authScreen").classList.remove("hidden"); });
@@ -354,6 +421,8 @@
       $("profilesTableTitle").textContent = isSuper ? "Kullanıcı Profilleri" : "Okul Öğrencileri";
       $("createYearCard").classList.toggle("hidden", !isSuper);
       $("createExamCard").classList.toggle("hidden", !isSuper);
+      $("uploadResultsCard").classList.toggle("hidden", !isSuper);
+      $("btnDeleteExamResults").classList.toggle("hidden", !isSuper);
       await Promise.allSettled([loadAcademicYears(), loadExams(), ...(isSuper || isOkul ? [loadProfiles()] : [])]);
       switchTab("overview");
     }
@@ -398,124 +467,4 @@
         const { error: uErr } = await supabase.from("academic_years").update({ is_active: false }).eq("is_active", true);
         if (uErr) { showAlert($("yearMsg"), "Supabase güncelleme hatası: " + uErr.message); return; }
       }
-      const { error } = await supabase.from("academic_years").upsert({ name, is_active: isActive }, { onConflict: "name" });
-      if (error) { showAlert($("yearMsg"), "Supabase kayıt hatası: " + error.message); return; }
-      $("newYearName").value = ""; showAlert($("yearMsg"), `"${name}" Supabase'e kaydedildi.`, "ok");
-      await loadAcademicYears();
-    });
-    $("btnRefreshYears").addEventListener("click", loadAcademicYears);
-
-    async function loadExams() {
-      const { data, error } = await supabase.from("exams").select("*").order("id", { ascending: false });
-      if (error) { showAlert($("examMsg"), "Supabase okuma hatası (exams): " + error.message); exams = []; $("navExamsCount").textContent = "0"; renderExams(); return; }
-      exams = data || []; $("navExamsCount").textContent = String(exams.length); renderExams();
-    }
-
-    function renderExams() {
-      const filter = $("examYearFilter").value || "all";
-      const rows = filter === "all" ? exams : exams.filter((x) => {
-        const yrObj = academicYears.find((y) => String(y.id) === String(filter));
-        return String(x.academic_year_id) === String(filter) || (yrObj && x.akademik_yil === yrObj.name);
-      });
-      const isSuper = currentProfile?.role === "super";
-      $("examsBody").innerHTML = rows.map((x) => {
-        const yr = academicYears.find((y) => String(y.id) === String(x.academic_year_id))?.name || x.akademik_yil || "-";
-        return `<tr><td><strong>${escapeHtml(x.sinav_adi || x.name || "-")}</strong></td><td><span class="badge">${escapeHtml(x.tur || x.sinav_turu || x.exam_type || "-")}</span></td><td>${escapeHtml(yr)}</td><td>${escapeHtml(x.tarih || x.sinav_tarihi || x.exam_date || "-")}</td><td>${isSuper ? `<button class="btn-danger btn-sm" data-delexam="${x.id}">Sil</button>` : "-"}</td></tr>`;
-      }).join("") || `<tr><td colspan="5" style="text-align:center;color:var(--muted);">Sınav kaydı yok.</td></tr>`;
-      $("examsBody").querySelectorAll("[data-delexam]").forEach((b) => b.addEventListener("click", async () => {
-        const { error } = await supabase.from("exams").delete().eq("id", b.dataset.delexam);
-        if (error) { showAlert($("examMsg"), "Supabase silme hatası: " + error.message); return; }
-        await loadExams();
-      }));
-    }
-
-    $("createExamForm").addEventListener("submit", async (e) => {
-      e.preventDefault(); hideAlert($("examMsg"));
-      const examName = $("examNameInput").value.trim(), examType = $("examTypeSelect").value, examDate = $("examDateInput").value, yearId = $("examYearSelect").value || null;
-      const selectedYear = academicYears.find((y) => String(y.id) === String(yearId));
-      const yearName = selectedYear?.name || $("examYearSelect").selectedOptions?.[0]?.textContent?.replace(/\s*\(.*?\)\s*$/, "").trim() || null;
-      const { error } = await supabase.from("exams").insert({ name: examName, sinav_adi: examName, exam_type: examType, tur: examType, exam_date: examDate, academic_year_id: yearId, akademik_yil: yearName });
-      if (error) { showAlert($("examMsg"), "Supabase kayıt hatası: " + error.message); return; }
-      $("examNameInput").value = ""; showAlert($("examMsg"), "Sınav kaydedildi.", "ok");
-      await loadExams();
-    });
-    $("examYearFilter").addEventListener("change", renderExams);
-    $("btnRefreshExams").addEventListener("click", loadExams);
-
-    function syncNewUserForm() {
-      const role = $("newRole").value, il = normalizeSlug($("newIl").value), ilce = normalizeSlug($("newIlce").value), kurum = normalizeSlug($("newKurum").value), ogrenci = normalizeSlug($("newOgrenciNo").value);
-      $("newIlce").disabled = role === "il" || role === "super";
-      $("newKurum").disabled = role === "il" || role === "ilce" || role === "super";
-      $("newOgrenciNo").disabled = role !== "ogrenci";
-      $("newUsername").value = role === "super" ? "superadmin" : role === "il" ? il : role === "ilce" ? ilce : role === "okul" ? kurum : (kurum && ogrenci ? `${kurum}_${ogrenci}` : "");
-    }
-    ["newRole","newIl","newIlce","newKurum","newOgrenciNo"].forEach((id) => $(id).addEventListener("input", syncNewUserForm));
-    $("newRole").addEventListener("change", syncNewUserForm); syncNewUserForm();
-
-    $("createUserForm").addEventListener("submit", async (e) => {
-      e.preventDefault(); hideAlert($("userFormMsg"));
-      const role = $("newRole").value, username = $("newUsername").value.trim(), password = $("newPass").value.trim() || "123456";
-      const il = $("newIl").value.trim() || "Rize", ilce = $("newIlce").disabled ? null : ($("newIlce").value.trim() || null);
-      const kurum = $("newKurum").disabled ? null : ($("newKurum").value.trim() || null), ogrenci = $("newOgrenciNo").disabled ? null : ($("newOgrenciNo").value.trim() || null);
-      const fullName = $("newFullName").value.trim() || username;
-      if (kurum) await supabase.from("institutions").upsert({ kurum_kodu: kurum, il, ilce: ilce || "Merkez", okul_adi: fullName }, { onConflict: "kurum_kodu", ignoreDuplicates: true });
-      const { error } = await supabase.from("profiles").insert({ role, username, full_name: fullName, password, il, ilce, kurum_kodu: kurum, ogrenci_no: ogrenci, is_active: true });
-      if (error) { showAlert($("userFormMsg"), error.message); return; }
-      $("newFullName").value = ""; $("newOgrenciNo").value = ""; $("newPass").value = "123456"; syncNewUserForm();
-      showAlert($("userFormMsg"), `Kullanıcı kaydedildi: ${username}`, "ok"); await loadProfiles();
-    });
-
-    async function loadProfiles() {
-      if (!currentProfile) return;
-      const isSuper = currentProfile.role === "super", isOkul = currentProfile.role === "okul";
-      if (!isSuper && !isOkul) { allProfiles = []; return; }
-      let q = supabase.from("profiles").select("*").order("created_at", { ascending: false });
-      if (isOkul) q = q.eq("role", "ogrenci").eq("kurum_kodu", String(currentProfile.kurum_kodu || ""));
-      const { data, error } = await q;
-      if (error) { showAlert(isSuper ? $("userFormMsg") : $("schoolActionMsg"), "Kullanıcılar yüklenemedi: " + error.message); allProfiles = []; $("navUsersCount").textContent = "0"; renderProfiles(); return; }
-      allProfiles = data || []; $("navUsersCount").textContent = String(allProfiles.length); renderProfiles();
-    }
-
-    function renderProfiles() {
-      const isSuper = currentProfile.role === "super", f = isSuper ? $("roleFilter").value : "all";
-      const rows = f === "all" ? allProfiles : allProfiles.filter((p) => p.role === f);
-      $("profileCount").textContent = `${rows.length} kayıt`;
-      $("profilesBody").innerHTML = rows.map((p) => `<tr><td><strong>${escapeHtml(p.full_name || "-")}</strong></td><td><code>${escapeHtml(p.username)}</code></td><td><span class="badge badge-role">${escapeHtml(p.role)}</span></td><td>${escapeHtml([p.il, p.ilce].filter(Boolean).join(" / ") || "-")}</td><td>${escapeHtml(p.kurum_kodu || "-")}</td><td>${escapeHtml(p.ogrenci_no || "-")}</td><td><span class="badge ${p.is_active ? "badge-ok" : "badge-off"}">${p.is_active ? "Aktif" : "Pasif"}</span></td><td><div class="actions"><button class="btn-ghost btn-sm" data-edit="${p.id}">Düzenle</button>${isSuper ? `<button class="btn-danger btn-sm" data-del="${p.id}">Sil</button>` : ""}</div></td></tr>`).join("") || `<tr><td colspan="8" style="text-align:center;color:var(--muted);">Kayıt bulunamadı.</td></tr>`;
-      $("profilesBody").querySelectorAll("[data-edit]").forEach((b) => b.addEventListener("click", () => openEditModal(b.dataset.edit)));
-      $("profilesBody").querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", async () => {
-        const { error } = await supabase.from("profiles").delete().eq("id", b.dataset.del);
-        if (error) { showAlert($("userFormMsg"), "Silme hatası: " + error.message); return; }
-        showAlert($("userFormMsg"), "Kullanıcı silindi.", "ok"); await loadProfiles();
-      }));
-    }
-    $("roleFilter").addEventListener("change", renderProfiles); $("btnRefreshProfiles").addEventListener("click", loadProfiles);
-
-    function openEditModal(id) {
-      const p = allProfiles.find((x) => x.id === id); if (!p) return; editingId = id;
-      const isSuper = currentProfile.role === "super"; hideAlert($("editMsg"));
-      $("editMeta").textContent = `${p.username} · ${p.id}`; $("editFullName").value = p.full_name || ""; $("editRole").value = p.role;
-      $("editIl").value = p.il || ""; $("editIlce").value = p.ilce || ""; $("editKurum").value = p.kurum_kodu || ""; $("editOgrenciNo").value = p.ogrenci_no || "";
-      $("editIsActive").value = p.is_active ? "true" : "false"; $("editNewPass").value = "";
-      ["editRole","editIl","editIlce","editKurum","editOgrenciNo","editIsActive"].forEach((k) => $(k).disabled = !isSuper);
-      $("editModal").classList.remove("hidden");
-    }
-    $("btnCloseEdit").addEventListener("click", () => $("editModal").classList.add("hidden"));
-    $("btnCancelEdit").addEventListener("click", () => $("editModal").classList.add("hidden"));
-    $("btnSaveEdit").addEventListener("click", async () => {
-      if (!editingId) return;
-      const isSuper = currentProfile.role === "super", pass = $("editNewPass").value.trim();
-      if (pass.length > 0 && pass.length < 6) { showAlert($("editMsg"), "Şifre en az 6 karakter olmalıdır."); return; }
-      const patch = isSuper ? { full_name: $("editFullName").value.trim() || null, role: $("editRole").value, il: $("editIl").value.trim() || null, ilce: $("editIlce").value.trim() || null, kurum_kodu: $("editKurum").value.trim() || null, ogrenci_no: $("editOgrenciNo").value.trim() || null, is_active: $("editIsActive").value === "true" } : { full_name: $("editFullName").value.trim() || null };
-      if (pass.length >= 6) patch.password = pass;
-      let q = supabase.from("profiles").update(patch).eq("id", editingId);
-      if (!isSuper) q = q.eq("role", "ogrenci").eq("kurum_kodu", currentProfile.kurum_kodu || "");
-      const { error } = await q;
-      if (error) { showAlert($("editMsg"), error.message); return; }
-      $("editModal").classList.add("hidden"); showAlert(isSuper ? $("userFormMsg") : $("schoolActionMsg"), "Güncellendi.", "ok"); await loadProfiles();
-    });
-
-    const saved = sessionStorage.getItem(SESSION_KEY);
-    if (saved) { try { const p = JSON.parse(saved); if (p?.is_active) { currentProfile = p; enterApp(); } } catch {} }
-  </script>
-</body>
-</html>
+      const { error } =
