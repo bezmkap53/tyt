@@ -593,7 +593,7 @@
               </div>
             </div>
             <p class="text-[11px]" style="color: var(--muted);">
-              * Öğrenci cevapları dosyasında <strong>Cevap Anahtarı</strong> satırı varsa otomatik algılanır; yoksa 3. kutudan ayrı cevap anahtarı dosyası seçebilirsiniz.
+              * Öğrenci cevapları dosyasında ayrı bir <strong>Cevap Anahtarı</strong> sayfası (sekmesi) veya satırı varsa otomatik algılanır; yoksa 3. kutudan ayrı cevap anahtarı dosyası seçebilirsiniz.
             </p>
           </div>
 
@@ -1573,27 +1573,82 @@
 
       $("btnUploadResults").disabled = true;
       try {
-        const readSheetRows = async (f) => {
+        const readWorkbook = async (f) => {
           const buf = await f.arrayBuffer();
-          const wb = XLSX.read(buf, { type: "array" });
-          const ws = wb.Sheets[wb.SheetNames[0]];
-          return XLSX.utils.sheet_to_json(ws, { defval: "" });
+          return XLSX.read(buf, { type: "array" });
         };
 
-        const rawRows = await readSheetRows(file);
+        const wb = await readWorkbook(file);
+        const sheetNames = wb.SheetNames || [];
+        if (!sheetNames.length) {
+          showAlert($("resultMsg"), "Excel dosyasında sayfa bulunamadı.");
+          return;
+        }
+
+        // Öğrenci verisi sayfasını ve varsa alttaki "Cevap Anahtarı" sayfasını otomatik tespit et
+        const isAnswerKeySheetName = (name) => {
+          const n = normalizeSlug(name);
+          return n.includes("cevap") || n.includes("anahtar") || n.includes("answerkey") || n === "key";
+        };
+
+        const keySheetName = sheetNames.find((n) => isAnswerKeySheetName(n)) || null;
+        const studentSheetName = sheetNames.find((n) => n !== keySheetName) || sheetNames[0];
+
+        const rawRows = XLSX.utils.sheet_to_json(wb.Sheets[studentSheetName], { defval: "" });
         if (!rawRows.length) {
-          showAlert($("resultMsg"), "Excel dosyası boş.");
+          showAlert($("resultMsg"), `"${studentSheetName}" sayfası boş.`);
           return;
         }
 
         // 1) Ayrı cevap anahtarı dosyası yüklendiyse onu kullan
         let answerKeyRow = null;
+        let answerKeySource = "";
         if (keyFile) {
-          const keyRows = await readSheetRows(keyFile);
-          if (keyRows.length) answerKeyRow = keyRows[0];
+          const keyWb = await readWorkbook(keyFile);
+          const keySheet = keyWb.SheetNames.find((n) => isAnswerKeySheetName(n)) || keyWb.SheetNames[0];
+          const keyRows = XLSX.utils.sheet_to_json(keyWb.Sheets[keySheet], { defval: "" });
+          if (keyRows.length) {
+            answerKeyRow = keyRows[0];
+            answerKeySource = `Harici dosya (${keySheet})`;
+          }
         }
 
-        // 2) Dosya içinde "Cevap Anahtarı" satırı var mı kontrol et
+        // 2) Aynı dosya içinde ayrı "Cevap Anahtarı" sayfası (sekmesi) varsa onu oku
+        if (!answerKeyRow && keySheetName) {
+          const keyRows = XLSX.utils.sheet_to_json(wb.Sheets[keySheetName], { defval: "" });
+          if (keyRows.length) {
+            // Tek satırda soru sütunları varsa doğrudan al; dikey (Soru No | Cevap) formatındaysa dönüştür
+            const firstKeyRow = keyRows[0];
+            const firstKeys = Object.keys(firstKeyRow);
+            const hasHorizontalOpts = firstKeys.filter((k) => /^[A-E]$/i.test(String(firstKeyRow[k] ?? "").trim())).length >= 5;
+
+            if (hasHorizontalOpts) {
+              answerKeyRow = firstKeyRow;
+            } else {
+              const verticalMap = {};
+              const sampleCols = Object.keys(rawRows[0] || {});
+              keyRows.forEach((kr, i) => {
+                const qNo = String(getField(kr, ["Soru No", "Soru", "No", "soru_no", "soruno"]) || (i + 1)).trim();
+                const ans = String(getField(kr, ["Cevap", "Doğru Cevap", "Anahtar", "A", "Kitapçık A", "cevap", "dogru"]) || "").trim().toUpperCase();
+                if (!/^[A-E]$/.test(ans)) return;
+                // Öğrenci sayfasındaki eşleşen soru sütunu adına bağla
+                const matchedCol = sampleCols.find((sc) => {
+                  const sn = normalizeSlug(sc);
+                  return sn === qNo || sn.endsWith(qNo);
+                });
+                verticalMap[matchedCol || qNo] = ans;
+              });
+              if (Object.keys(verticalMap).length >= 5) {
+                answerKeyRow = verticalMap;
+              }
+            }
+            if (answerKeyRow) {
+              answerKeySource = `"${keySheetName}" sayfası`;
+            }
+          }
+        }
+
+        // 3) Aynı sayfada "Cevap Anahtarı" satırı var mı kontrol et
         const isAnswerKeyRow = (r) => {
           const joined = Object.values(r).slice(0, 6).map((v) => normalizeSlug(v)).join(" ");
           return joined.includes("cevapanahtari") || joined.includes("anahtar") || joined.includes("answerkey");
@@ -1602,7 +1657,10 @@
         const studentRows = [];
         rawRows.forEach((r) => {
           if (isAnswerKeyRow(r)) {
-            if (!answerKeyRow) answerKeyRow = r;
+            if (!answerKeyRow) {
+              answerKeyRow = r;
+              answerKeySource = "Aynı sayfadaki Cevap Anahtarı satırı";
+            }
           } else {
             studentRows.push(r);
           }
@@ -1766,8 +1824,9 @@
           showAlert($("resultMsg"), "Geçerli öğrenci satırı bulunamadı (Kurum Kodu ve Öğrenci No zorunlu).");
           return;
         }
-
-        const modeInfo = useQuestionGrading ? `Soru soru değerlendirildi (${qCols.length} soru)` : "Özet D/Y sütunlarından okundu";
+        const modeInfo = useQuestionGrading
+          ? `Soru soru değerlendirildi (${qCols.length} soru · ${answerKeySource || "Cevap Anahtarı"})`
+          : "Özet D/Y sütunlarından okundu";
         const warnNotes = [modeInfo];
         if (skippedRows.length) {
           warnNotes.push(`Atlanan satır: ${skippedRows.join(", ")}`);
