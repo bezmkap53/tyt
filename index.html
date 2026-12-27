@@ -467,4 +467,300 @@
         const { error: uErr } = await supabase.from("academic_years").update({ is_active: false }).eq("is_active", true);
         if (uErr) { showAlert($("yearMsg"), "Supabase güncelleme hatası: " + uErr.message); return; }
       }
-      const { error } =
+      const { error } = await supabase.from("academic_years").upsert({ name, is_active: isActive }, { onConflict: "name" });
+      if (error) { showAlert($("yearMsg"), "Supabase kayıt hatası: " + error.message); return; }
+      $("newYearName").value = ""; showAlert($("yearMsg"), `"${name}" Supabase'e kaydedildi.`, "ok");
+      await loadAcademicYears();
+    });
+    $("btnRefreshYears").addEventListener("click", loadAcademicYears);
+
+    function syncExamDropdowns() {
+      const opts = exams.map((x) => {
+        const name = x.sinav_adi || x.name || "-";
+        const type = x.tur || x.sinav_turu || x.exam_type || "";
+        const yr = academicYears.find((y) => String(y.id) === String(x.academic_year_id))?.name || x.akademik_yil || "";
+        return `<option value="${escapeHtml(x.id)}">${escapeHtml(name)} (${escapeHtml(type)}${yr ? " · " + escapeHtml(yr) : ""})</option>`;
+      }).join("");
+      $("resultUploadExamSelect").innerHTML = opts || `<option value="">Önce sınav ekleyin</option>`;
+      $("resultFilterExamSelect").innerHTML = `<option value="all">Tüm Sınavlar</option>` + opts;
+    }
+
+    async function loadExams() {
+      const { data, error } = await supabase.from("exams").select("*").order("id", { ascending: false });
+      if (error) { showAlert($("examMsg"), "Supabase okuma hatası (exams): " + error.message); exams = []; $("navExamsCount").textContent = "0"; renderExams(); syncExamDropdowns(); return; }
+      exams = data || []; $("navExamsCount").textContent = String(exams.length); renderExams(); syncExamDropdowns();
+    }
+
+    function renderExams() {
+      const filter = $("examYearFilter").value || "all";
+      const rows = filter === "all" ? exams : exams.filter((x) => {
+        const yrObj = academicYears.find((y) => String(y.id) === String(filter));
+        return String(x.academic_year_id) === String(filter) || (yrObj && x.akademik_yil === yrObj.name);
+      });
+      const isSuper = currentProfile?.role === "super";
+      $("examsBody").innerHTML = rows.map((x) => {
+        const yr = academicYears.find((y) => String(y.id) === String(x.academic_year_id))?.name || x.akademik_yil || "-";
+        return `<tr><td><strong>${escapeHtml(x.sinav_adi || x.name || "-")}</strong></td><td><span class="badge">${escapeHtml(x.tur || x.sinav_turu || x.exam_type || "-")}</span></td><td>${escapeHtml(yr)}</td><td>${escapeHtml(x.tarih || x.sinav_tarihi || x.exam_date || "-")}</td><td>${isSuper ? `<button class="btn-danger btn-sm" data-delexam="${x.id}">Sil</button>` : "-"}</td></tr>`;
+      }).join("") || `<tr><td colspan="5" style="text-align:center;color:var(--muted);">Sınav kaydı yok.</td></tr>`;
+      $("examsBody").querySelectorAll("[data-delexam]").forEach((b) => b.addEventListener("click", async () => {
+        const { error } = await supabase.from("exams").delete().eq("id", b.dataset.delexam);
+        if (error) { showAlert($("examMsg"), "Supabase silme hatası: " + error.message); return; }
+        await loadExams();
+      }));
+    }
+
+    $("createExamForm").addEventListener("submit", async (e) => {
+      e.preventDefault(); hideAlert($("examMsg"));
+      const examName = $("examNameInput").value.trim(), examType = $("examTypeSelect").value, examDate = $("examDateInput").value, yearId = $("examYearSelect").value || null;
+      const selectedYear = academicYears.find((y) => String(y.id) === String(yearId));
+      const yearName = selectedYear?.name || $("examYearSelect").selectedOptions?.[0]?.textContent?.replace(/\s*\(.*?\)\s*$/, "").trim() || null;
+      const { error } = await supabase.from("exams").insert({ name: examName, sinav_adi: examName, exam_type: examType, tur: examType, exam_date: examDate, academic_year_id: yearId, akademik_yil: yearName });
+      if (error) { showAlert($("examMsg"), "Supabase kayıt hatası: " + error.message); return; }
+      $("examNameInput").value = ""; showAlert($("examMsg"), "Sınav kaydedildi.", "ok");
+      await loadExams();
+    });
+    $("examYearFilter").addEventListener("change", renderExams);
+    $("btnRefreshExams").addEventListener("click", loadExams);
+
+    // SONUÇLAR & EXCEL YÜKLEME
+    const TYT_SUBJECTS = ["Türkçe", "Sosyal", "Matematik", "Fen"];
+    const AYT_SUBJECTS = ["Matematik", "Fen", "Edebiyat-Sosyal1", "Sosyal2"];
+
+    function getField(row, keys) {
+      for (const k of keys) {
+        for (const rk of Object.keys(row)) {
+          if (normalizeSlug(rk) === normalizeSlug(k)) return row[rk];
+        }
+      }
+      return "";
+    }
+
+    $("btnDownloadTemplate").addEventListener("click", () => {
+      const examId = $("resultUploadExamSelect").value;
+      const exam = exams.find((x) => String(x.id) === String(examId));
+      const type = String(exam?.tur || exam?.sinav_turu || exam?.exam_type || "TYT").toUpperCase();
+      const subjects = type === "AYT" ? AYT_SUBJECTS : TYT_SUBJECTS;
+      const sample = {
+        "Kurum Kodu": "123456", "Öğrenci No": "101", "Ad Soyad": "Ali Yılmaz",
+        "Sınıf": "12A", "İl": "Rize", "İlçe": "Merkez", "Okul Adı": "Rize Anadolu Lisesi"
+      };
+      subjects.forEach((s) => { sample[`${s} D`] = 0; sample[`${s} Y`] = 0; });
+      sample["Puan"] = 350.25;
+      const ws = XLSX.utils.json_to_sheet([sample]);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Sonuclar");
+      XLSX.writeFile(wb, `${type}_ornek_sonuc_sablonu.xlsx`);
+    });
+
+    $("btnUploadResults").addEventListener("click", async () => {
+      hideAlert($("resultMsg"));
+      const examId = $("resultUploadExamSelect").value;
+      const file = $("excelFileInput").files?.[0];
+      if (!examId) { showAlert($("resultMsg"), "Lütfen önce bir sınav seçin."); return; }
+      if (!file) { showAlert($("resultMsg"), "Lütfen bir Excel dosyası seçin."); return; }
+      const exam = exams.find((x) => String(x.id) === String(examId));
+      const type = String(exam?.tur || exam?.sinav_turu || exam?.exam_type || "TYT").toUpperCase();
+      const subjects = type === "AYT" ? AYT_SUBJECTS : TYT_SUBJECTS;
+
+      $("btnUploadResults").disabled = true;
+      try {
+        const buf = await file.arrayBuffer();
+        const wb = XLSX.read(buf, { type: "array" });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const rawRows = XLSX.utils.sheet_to_json(ws, { defval: "" });
+        if (!rawRows.length) { showAlert($("resultMsg"), "Excel dosyası boş."); return; }
+
+        const payload = rawRows.map((r) => {
+          const kurumKodu = String(getField(r, ["Kurum Kodu", "kurum_kodu", "kurum"]) || "").trim();
+          const ogrenciNo = String(getField(r, ["Öğrenci No", "ogrenci_no", "okul_no", "no"]) || "").trim();
+          if (!kurumKodu || !ogrenciNo) return null;
+
+          const detail = {};
+          let totD = 0, totY = 0;
+          subjects.forEach((s) => {
+            const d = toNum(getField(r, [`${s} D`, `${s}_d`, `${s} Dogru`, `${s} Doğru`]));
+            const y = toNum(getField(r, [`${s} Y`, `${s}_y`, `${s} Yanlis`, `${s} Yanlış`]));
+            const n = Number((d - y / 4).toFixed(2));
+            detail[s] = { d, y, net: n };
+            totD += d; totY += y;
+          });
+
+          const totalNet = Number((totD - totY / 4).toFixed(2));
+          const puan = toNum(getField(r, ["Puan", "puan", "TYT Puan", "AYT Puan", "Skor"]));
+          return {
+            exam_id: String(examId),
+            academic_year_id: exam?.academic_year_id ? String(exam.academic_year_id) : null,
+            akademik_yil: exam?.akademik_yil || academicYears.find((y) => String(y.id) === String(exam?.academic_year_id))?.name || null,
+            sinav_turu: type,
+            il: String(getField(r, ["İl", "il"]) || "Rize").trim(),
+            ilce: String(getField(r, ["İlçe", "ilce"]) || "").trim() || null,
+            kurum_kodu: kurumKodu,
+            okul_adi: String(getField(r, ["Okul Adı", "okul_adi", "Kurum Adı"]) || "").trim() || null,
+            ogrenci_no: ogrenciNo,
+            ad_soyad: String(getField(r, ["Ad Soyad", "ad_soyad", "Öğrenci", "Ad"]) || "").trim() || ogrenciNo,
+            sinif: String(getField(r, ["Sınıf", "sinif", "Şube"]) || "").trim() || null,
+            ders_detay: detail,
+            toplam_dogru: totD,
+            toplam_yanlis: totY,
+            toplam_bos: 0,
+            toplam_net: totalNet,
+            puan
+          };
+        }).filter(Boolean);
+
+        if (!payload.length) { showAlert($("resultMsg"), "Geçerli satır bulunamadı (Kurum Kodu ve Öğrenci No zorunlu)."); return; }
+
+        const { error } = await supabase.from("exam_results").upsert(payload, { onConflict: "exam_id,kurum_kodu,ogrenci_no" });
+        if (error) { showAlert($("resultMsg"), "Supabase kayıt hatası: " + error.message); return; }
+
+        $("excelFileInput").value = "";
+        showAlert($("resultMsg"), `${payload.length} öğrenci sonucu başarıyla yüklendi.`, "ok");
+        $("resultFilterExamSelect").value = String(examId);
+        await loadResults();
+      } catch (err) {
+        showAlert($("resultMsg"), "Excel okuma hatası: " + err.message);
+      } finally {
+        $("btnUploadResults").disabled = false;
+      }
+    });
+
+    async function loadResults() {
+      if (!currentProfile) return;
+      let q = supabase.from("exam_results").select("*").order("puan", { ascending: false });
+      const filterExam = $("resultFilterExamSelect").value;
+      if (filterExam && filterExam !== "all") q = q.eq("exam_id", filterExam);
+
+      if (currentProfile.role === "il" && currentProfile.il) q = q.eq("il", currentProfile.il);
+      if (currentProfile.role === "ilce" && currentProfile.ilce) q = q.eq("ilce", currentProfile.ilce);
+      if (currentProfile.role === "okul" && currentProfile.kurum_kodu) q = q.eq("kurum_kodu", currentProfile.kurum_kodu);
+      if (currentProfile.role === "ogrenci") {
+        q = q.eq("kurum_kodu", currentProfile.kurum_kodu || "").eq("ogrenci_no", currentProfile.ogrenci_no || "");
+      }
+
+      const { data, error } = await q;
+      if (error) {
+        showAlert($("resultMsg"), "Supabase okuma hatası (exam_results): " + error.message);
+        examResults = [];
+        renderResults();
+        return;
+      }
+      examResults = data || [];
+      renderResults();
+    }
+
+    function renderResults() {
+      const n = examResults.length;
+      const sumD = examResults.reduce((a, r) => a + toNum(r.toplam_dogru), 0);
+      const sumY = examResults.reduce((a, r) => a + toNum(r.toplam_yanlis), 0);
+      const sumNet = examResults.reduce((a, r) => a + toNum(r.toplam_net), 0);
+      const sumP = examResults.reduce((a, r) => a + toNum(r.puan), 0);
+
+      $("statCount").textContent = String(n);
+      $("statAvgDogru").textContent = n ? (sumD / n).toFixed(2) : "0.00";
+      $("statAvgYanlis").textContent = n ? (sumY / n).toFixed(2) : "0.00";
+      $("statAvgNet").textContent = n ? (sumNet / n).toFixed(2) : "0.00";
+      $("statAvgPuan").textContent = n ? (sumP / n).toFixed(2) : "0.00";
+
+      $("resultsBody").innerHTML = examResults.map((r, i) => `
+        <tr>
+          <td><strong>${i + 1}</strong></td>
+          <td><strong>${escapeHtml(r.ad_soyad || "-")}</strong><div style="font-size:11px;color:var(--muted);">No: ${escapeHtml(r.ogrenci_no)}</div></td>
+          <td>${escapeHtml(r.okul_adi || "-")}<div style="font-size:11px;color:var(--muted);">Kod: ${escapeHtml(r.kurum_kodu)}</div></td>
+          <td>${escapeHtml([r.il, r.ilce].filter(Boolean).join(" / ") || "-")}</td>
+          <td>${escapeHtml(r.sinif || "-")}</td>
+          <td>${toNum(r.toplam_dogru)}</td>
+          <td>${toNum(r.toplam_yanlis)}</td>
+          <td><strong>${toNum(r.toplam_net).toFixed(2)}</strong></td>
+          <td><strong>${toNum(r.puan).toFixed(2)}</strong></td>
+        </tr>
+      `).join("") || `<tr><td colspan="9" style="text-align:center;color:var(--muted);">Sonuç kaydı bulunamadı.</td></tr>`;
+    }
+
+    $("resultFilterExamSelect").addEventListener("change", loadResults);
+    $("btnRefreshResults").addEventListener("click", loadResults);
+    $("btnDeleteExamResults").addEventListener("click", async () => {
+      const examId = $("resultFilterExamSelect").value;
+      if (!examId || examId === "all") { showAlert($("resultMsg"), "Silmek için önce belirli bir sınav seçin.", "warn"); return; }
+      const { error } = await supabase.from("exam_results").delete().eq("exam_id", examId);
+      if (error) { showAlert($("resultMsg"), "Silme hatası: " + error.message); return; }
+      showAlert($("resultMsg"), "Seçili sınavın sonuçları silindi.", "ok");
+      await loadResults();
+    });
+
+    function syncNewUserForm() {
+      const role = $("newRole").value, il = normalizeSlug($("newIl").value), ilce = normalizeSlug($("newIlce").value), kurum = normalizeSlug($("newKurum").value), ogrenci = normalizeSlug($("newOgrenciNo").value);
+      $("newIlce").disabled = role === "il" || role === "super";
+      $("newKurum").disabled = role === "il" || role === "ilce" || role === "super";
+      $("newOgrenciNo").disabled = role !== "ogrenci";
+      $("newUsername").value = role === "super" ? "superadmin" : role === "il" ? il : role === "ilce" ? ilce : role === "okul" ? kurum : (kurum && ogrenci ? `${kurum}_${ogrenci}` : "");
+    }
+    ["newRole","newIl","newIlce","newKurum","newOgrenciNo"].forEach((id) => $(id).addEventListener("input", syncNewUserForm));
+    $("newRole").addEventListener("change", syncNewUserForm); syncNewUserForm();
+
+    $("createUserForm").addEventListener("submit", async (e) => {
+      e.preventDefault(); hideAlert($("userFormMsg"));
+      const role = $("newRole").value, username = $("newUsername").value.trim(), password = $("newPass").value.trim() || "123456";
+      const il = $("newIl").value.trim() || "Rize", ilce = $("newIlce").disabled ? null : ($("newIlce").value.trim() || null);
+      const kurum = $("newKurum").disabled ? null : ($("newKurum").value.trim() || null), ogrenci = $("newOgrenciNo").disabled ? null : ($("newOgrenciNo").value.trim() || null);
+      const fullName = $("newFullName").value.trim() || username;
+      if (kurum) await supabase.from("institutions").upsert({ kurum_kodu: kurum, il, ilce: ilce || "Merkez", okul_adi: fullName }, { onConflict: "kurum_kodu", ignoreDuplicates: true });
+      const { error } = await supabase.from("profiles").insert({ role, username, full_name: fullName, password, il, ilce, kurum_kodu: kurum, ogrenci_no: ogrenci, is_active: true });
+      if (error) { showAlert($("userFormMsg"), error.message); return; }
+      $("newFullName").value = ""; $("newOgrenciNo").value = ""; $("newPass").value = "123456"; syncNewUserForm();
+      showAlert($("userFormMsg"), `Kullanıcı kaydedildi: ${username}`, "ok"); await loadProfiles();
+    });
+
+    async function loadProfiles() {
+      if (!currentProfile) return;
+      const isSuper = currentProfile.role === "super", isOkul = currentProfile.role === "okul";
+      if (!isSuper && !isOkul) { allProfiles = []; return; }
+      let q = supabase.from("profiles").select("*").order("created_at", { ascending: false });
+      if (isOkul) q = q.eq("role", "ogrenci").eq("kurum_kodu", String(currentProfile.kurum_kodu || ""));
+      const { data, error } = await q;
+      if (error) { showAlert(isSuper ? $("userFormMsg") : $("schoolActionMsg"), "Kullanıcılar yüklenemedi: " + error.message); allProfiles = []; $("navUsersCount").textContent = "0"; renderProfiles(); return; }
+      allProfiles = data || []; $("navUsersCount").textContent = String(allProfiles.length); renderProfiles();
+    }
+
+    function renderProfiles() {
+      const isSuper = currentProfile.role === "super", f = isSuper ? $("roleFilter").value : "all";
+      const rows = f === "all" ? allProfiles : allProfiles.filter((p) => p.role === f);
+      $("profileCount").textContent = `${rows.length} kayıt`;
+      $("profilesBody").innerHTML = rows.map((p) => `<tr><td><strong>${escapeHtml(p.full_name || "-")}</strong></td><td><code>${escapeHtml(p.username)}</code></td><td><span class="badge badge-role">${escapeHtml(p.role)}</span></td><td>${escapeHtml([p.il, p.ilce].filter(Boolean).join(" / ") || "-")}</td><td>${escapeHtml(p.kurum_kodu || "-")}</td><td>${escapeHtml(p.ogrenci_no || "-")}</td><td><span class="badge ${p.is_active ? "badge-ok" : "badge-off"}">${p.is_active ? "Aktif" : "Pasif"}</span></td><td><div class="actions"><button class="btn-ghost btn-sm" data-edit="${p.id}">Düzenle</button>${isSuper ? `<button class="btn-danger btn-sm" data-del="${p.id}">Sil</button>` : ""}</div></td></tr>`).join("") || `<tr><td colspan="8" style="text-align:center;color:var(--muted);">Kayıt bulunamadı.</td></tr>`;
+      $("profilesBody").querySelectorAll("[data-edit]").forEach((b) => b.addEventListener("click", () => openEditModal(b.dataset.edit)));
+      $("profilesBody").querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", async () => {
+        const { error } = await supabase.from("profiles").delete().eq("id", b.dataset.del);
+        if (error) { showAlert($("userFormMsg"), "Silme hatası: " + error.message); return; }
+        showAlert($("userFormMsg"), "Kullanıcı silindi.", "ok"); await loadProfiles();
+      }));
+    }
+    $("roleFilter").addEventListener("change", renderProfiles); $("btnRefreshProfiles").addEventListener("click", loadProfiles);
+
+    function openEditModal(id) {
+      const p = allProfiles.find((x) => x.id === id); if (!p) return; editingId = id;
+      const isSuper = currentProfile.role === "super"; hideAlert($("editMsg"));
+      $("editMeta").textContent = `${p.username} · ${p.id}`; $("editFullName").value = p.full_name || ""; $("editRole").value = p.role;
+      $("editIl").value = p.il || ""; $("editIlce").value = p.ilce || ""; $("editKurum").value = p.kurum_kodu || ""; $("editOgrenciNo").value = p.ogrenci_no || "";
+      $("editIsActive").value = p.is_active ? "true" : "false"; $("editNewPass").value = "";
+      ["editRole","editIl","editIlce","editKurum","editOgrenciNo","editIsActive"].forEach((k) => $(k).disabled = !isSuper);
+      $("editModal").classList.remove("hidden");
+    }
+    $("btnCloseEdit").addEventListener("click", () => $("editModal").classList.add("hidden"));
+    $("btnCancelEdit").addEventListener("click", () => $("editModal").classList.add("hidden"));
+    $("btnSaveEdit").addEventListener("click", async () => {
+      if (!editingId) return;
+      const isSuper = currentProfile.role === "super", pass = $("editNewPass").value.trim();
+      if (pass.length > 0 && pass.length < 6) { showAlert($("editMsg"), "Şifre en az 6 karakter olmalıdır."); return; }
+      const patch = isSuper ? { full_name: $("editFullName").value.trim() || null, role: $("editRole").value, il: $("editIl").value.trim() || null, ilce: $("editIlce").value.trim() || null, kurum_kodu: $("editKurum").value.trim() || null, ogrenci_no: $("editOgrenciNo").value.trim() || null, is_active: $("editIsActive").value === "true" } : { full_name: $("editFullName").value.trim() || null };
+      if (pass.length >= 6) patch.password = pass;
+      let q = supabase.from("profiles").update(patch).eq("id", editingId);
+      if (!isSuper) q = q.eq("role", "ogrenci").eq("kurum_kodu", currentProfile.kurum_kodu || "");
+      const { error } = await q;
+      if (error) { showAlert($("editMsg"), error.message); return; }
+      $("editModal").classList.add("hidden"); showAlert(isSuper ? $("userFormMsg") : $("schoolActionMsg"), "Güncellendi.", "ok"); await loadProfiles();
+    });
+
+    const saved = sessionStorage.getItem(SESSION_KEY);
+    if (saved) { try { const p = JSON.parse(saved); if (p?.is_active) { currentProfile = p; enterApp(); } } catch {} }
+  </script>
+</body>
+</html>
