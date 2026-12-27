@@ -1622,7 +1622,8 @@
         // Öğrenci verisi sayfasını ve varsa alttaki "Cevap Anahtarı" sayfasını otomatik tespit et
         const isAnswerKeySheetName = (name) => {
           const n = normalizeSlug(name);
-          return n.includes("cevap") || n.includes("anahtar") || n.includes("answerkey") || n === "key";
+          if (n.includes("ogrenci") || n.includes("student")) return false;
+          return n.includes("anahtar") || n.includes("answerkey") || n === "key" || n.includes("cevap_anahtari");
         };
 
         // 1) Aynı dosya içinde ayrı "Cevap Anahtarı" sayfası (sekmesi) varsa A ve B kitapçığını oku
