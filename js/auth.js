@@ -1,6 +1,18 @@
-import { supabase } from "./config.js";
+import { supabase, SESSION_KEY } from "./config.js";
 import { state } from "./state.js";
-import { $, normalizeSlug, showAlert, hideAlert, saveSessionProfile, clearSessionProfile } from "./utils.js";
+import { $, normalizeSlug, showAlert, hideAlert } from "./utils.js";
+
+export function saveSessionProfile(profile) {
+  try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(profile)); } catch {}
+}
+
+export function loadSessionProfile() {
+  try { return JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null"); } catch { return null; }
+}
+
+export function clearSessionProfile() {
+  try { sessionStorage.removeItem(SESSION_KEY); } catch {}
+}
 
 export function syncLoginRoleUI() {
   const role = $("loginRole")?.value;
@@ -38,31 +50,22 @@ export function bindAuthEvents(onLoginSuccess) {
   $("loginOgrenciNo")?.addEventListener("input", syncStudentPreview);
   syncLoginRoleUI();
 
-  const loginForm = $("loginForm");
-  if (!loginForm) {
-    console.warn("loginForm bulunamadı.");
-    return;
-  }
-
-  loginForm.addEventListener("submit", async (e) => {
+  $("loginForm")?.addEventListener("submit", async (e) => {
     e.preventDefault();
-    e.stopPropagation();
     hideAlert($("loginMsg"));
 
-    const role = $("loginRole")?.value || "super";
-    const password = $("loginPassword")?.value || "";
+    const role = $("loginRole").value;
+    const password = $("loginPassword").value;
     const username = role === "ogrenci"
-      ? `${normalizeSlug($("loginKurumKodu")?.value)}_${normalizeSlug($("loginOgrenciNo")?.value)}`
-      : normalizeSlug($("loginUsername")?.value);
+      ? `${normalizeSlug($("loginKurumKodu").value)}_${normalizeSlug($("loginOgrenciNo").value)}`
+      : normalizeSlug($("loginUsername").value);
 
     if (!username || username === "_") {
       showAlert($("loginMsg"), "Lütfen giriş bilgilerini eksiksiz girin.");
       return;
     }
 
-    const btnLogin = $("btnLogin");
-    if (btnLogin) btnLogin.disabled = true;
-
+    $("btnLogin").disabled = true;
     try {
       const { data: rows, error } = await supabase.rpc("login_with_profile", {
         p_role: role,
@@ -74,23 +77,16 @@ export function bindAuthEvents(onLoginSuccess) {
         showAlert($("loginMsg"), "Supabase giriş hatası: " + error.message);
         return;
       }
-
-      const profile = Array.isArray(rows) ? rows[0] : rows;
-      if (!profile) {
+      if (!rows || !rows.length) {
         showAlert($("loginMsg"), "Rol, kullanıcı adı veya şifre hatalı.");
         return;
       }
 
-      state.currentProfile = profile;
+      state.currentProfile = rows[0];
       saveSessionProfile(state.currentProfile);
-      if (typeof onLoginSuccess === "function") {
-        await onLoginSuccess();
-      }
-    } catch (err) {
-      console.error("Giriş işlemi hatası:", err);
-      showAlert($("loginMsg"), "Beklenmeyen bir hata oluştu: " + (err?.message || err));
+      await onLoginSuccess();
     } finally {
-      if (btnLogin) btnLogin.disabled = false;
+      $("btnLogin").disabled = false;
     }
   });
 
