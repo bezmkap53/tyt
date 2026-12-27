@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TYT / AYT Sonuç ve Analiz Portalı</title>
+  <style>
+    :root { --bg:#0f172a; --card:#1e293b; --line:#334155; --text:#f8fafc; --muted:#94a3b8; --accent:#38bdf8; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 24px; }
+    .wrap { max-width: 980px; margin: 0 auto; display: grid; gap: 16px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+    h1, h2, h3 { margin: 0 0 10px; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    input, select, button {
+      padding: 9px 12px; border-radius: 8px; border: 1px solid var(--line);
+      background: #0f172a; color: var(--text); font-size: 14px;
+    }
+    button { background: var(--accent); color: #082f49; font-weight: 600; cursor: pointer; border: none; }
+    button.secondary { background: transparent; color: var(--text); border: 1px solid var(--line); }
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; background: #0f172a; border: 1px solid var(--line); font-size: 12px; }
+    .msg { font-size: 13px; color: var(--muted); margin-top: 8px; white-space: pre-wrap; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+    th, td { border-bottom: 1px solid var(--line); padding: 8px; text-align: left; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>TYT / AYT Sonuç Portalı</h1>
+      <div id="authBox" class="row">
+        <input id="email" type="email" placeholder="E-posta (super / il / ilce / okul)" />
+        <input id="password" type="password" placeholder="Şifre" />
+        <button id="btnLogin">Giriş Yap</button>
+      </div>
+      <div id="sessionBox" class="row hidden">
+        <span id="whoami" class="badge"></span>
+        <button id="btnLogout" class="secondary">Çıkış</button>
+      </div>
+      <div id="authMsg" class="msg"></div>
+    </div>
+
+    <div class="card">
+      <h2>Öğrenci Sonuç Sorgu (Kurum Kodu + Öğrenci No)</h2>
+      <div class="row">
+        <input id="examId" type="text" placeholder="Sınav UUID" style="min-width:260px;" />
+        <input id="kurumKodu" type="text" placeholder="Kurum Kodu" />
+        <input id="ogrenciNo" type="text" placeholder="Öğrenci No" />
+        <button id="btnLookup">Sorgula</button>
+      </div>
+      <div id="lookupMsg" class="msg"></div>
+      <div id="lookupResult"></div>
+    </div>
+
+    <div id="superPanel" class="card hidden">
+      <h2>Super Admin: Kurum &amp; Profil Yönetimi</h2>
+      <div class="row">
+        <input id="newKurumKodu" type="text" placeholder="Kurum Kodu" />
+        <input id="newIl" type="text" placeholder="İl (örn: Rize)" />
+        <input id="newIlce" type="text" placeholder="İlçe" />
+        <input id="newOkul" type="text" placeholder="Okul Adı" />
+        <button id="btnAddInst">Kurum Ekle</button>
+      </div>
+      <div id="superMsg" class="msg"></div>
+      <table>
+        <thead>
+          <tr><th>Ad Soyad</th><th>Kullanıcı</th><th>Rol</th><th>İl / İlçe</th><th>Kurum Kodu</th><th>Aktif</th></tr>
+        </thead>
+        <tbody id="profilesBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script type="module">
+    import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+    const SUPABASE_URL = "https://ahiwvrqmwrcgxmavksys.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_ZkE4mxQMrbtnf6bvqoDqzQ_-LnuHbiA";
+    const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const $ = (id) => document.getElementById(id);
+
+    async function renderSession() {
+      const { data: { session } } = await supabase.auth.getSession();
+      const user = session?.user;
+
+      if (!user) {
+        $("authBox").classList.remove("hidden");
+        $("sessionBox").classList.add("hidden");
+        $("superPanel").classList.add("hidden");
+        return;
+      }
+
+      $("authBox").classList.add("hidden");
+      $("sessionBox").classList.remove("hidden");
+
+      const { data: profile, error } = await supabase
+        .from("profiles")
+        .select("role, username, full_name, il, ilce, kurum_kodu, ogrenci_no, is_active")
+        .eq("id", user.id)
+        .single();
+
+      if (error) {
+        $("authMsg").textContent = "Profil okunamadı: " + error.message;
+        return;
+      }
+
+      $("whoami").textContent =
+        `${profile.full_name || user.email} · rol: ${profile.role}` +
+        (profile.kurum_kodu ? ` · kurum: ${profile.kurum_kodu}` : "") +
+        (profile.il ? ` · ${profile.il}${profile.ilce ? "/" + profile.ilce : ""}` : "");
+
+      if (profile.role === "super") {
+        $("superPanel").classList.remove("hidden");
+        await loadProfiles();
+      } else {
+        $("superPanel").classList.add("hidden");
+      }
+    }
+
+    async function loadProfiles() {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("full_name, username, role, il, ilce, kurum_kodu, is_active")
+        .order("role");
+
+      if (error) {
+        $("superMsg").textContent = "Profiller alınamadı: " + error.message;
+        return;
+      }
+
+      $("profilesBody").innerHTML = (data || []).map((p) => `
+        <tr>
+          <td>${p.full_name || "-"}</td>
+          <td>${p.username || "-"}</td>
+          <td>${p.role}</td>
+          <td>${[p.il, p.ilce].filter(Boolean).join(" / ") || "-"}</td>
+          <td>${p.kurum_kodu || "-"}</td>
+          <td>${p.is_active ? "Evet" : "Hayır"}</td>
+        </tr>
+      `).join("");
+    }
+
+    $("btnLogin").addEventListener("click", async () => {
+      $("authMsg").textContent = "Giriş yapılıyor...";
+      const { error } = await supabase.auth.signInWithPassword({
+        email: $("email").value.trim(),
+        password: $("password").value
+      });
+      $("authMsg").textContent = error ? "Hata: " + error.message : "Giriş başarılı.";
+      await renderSession();
+    });
+
+    $("btnLogout").addEventListener("click", async () => {
+      await supabase.auth.signOut();
+      $("authMsg").textContent = "Çıkış yapıldı.";
+      await renderSession();
+    });
+
+    $("btnAddInst").addEventListener("click", async () => {
+      const payload = {
+        kurum_kodu: $("newKurumKodu").value.trim(),
+        il: $("newIl").value.trim(),
+        ilce: $("newIlce").value.trim(),
+        okul_adi: $("newOkul").value.trim()
+      };
+      const { error } = await supabase.from("institutions").upsert(payload);
+      $("superMsg").textContent = error ? "Hata: " + error.message : "Kurum kaydedildi.";
+    });
+
+    $("btnLookup").addEventListener("click", async () => {
+      $("lookupMsg").textContent = "Sorgulanıyor...";
+      $("lookupResult").innerHTML = "";
+      const { data, error } = await supabase.rpc("get_student_exam_result", {
+        p_exam_id: $("examId").value.trim(),
+        p_kurum_kodu: $("kurumKodu").value.trim(),
+        p_ogrenci_no: $("ogrenciNo").value.trim()
+      });
+
+      if (error) {
+        $("lookupMsg").textContent = "Hata: " + error.message;
+        return;
+      }
+      const row = data?.[0];
+      if (!row) {
+        $("lookupMsg").textContent = "Kayıt bulunamadı.";
+        return;
+      }
+      $("lookupMsg").textContent = `${row.ad_soyad} (${row.sinif || ""}${row.sube || ""} · ${row.alan || ""})`;
+      $("lookupResult").innerHTML = `
+        <table>
+          <thead><tr><th>TYT</th><th>SAY</th><th>EA</th><th>SÖZ</th><th>DİL</th><th>Kurum Sıra</th></tr></thead>
+          <tbody><tr>
+            <td>${row.tyt_puan ?? "-"}</td><td>${row.say_puan ?? "-"}</td><td>${row.ea_puan ?? "-"}</td>
+            <td>${row.soz_puan ?? "-"}</td><td>${row.dil_puan ?? "-"}</td><td>${row.kurum_sira ?? "-"}</td>
+          </tr></tbody>
+        </table>
+      `;
+    });
+
+    supabase.auth.onAuthStateChange(() => renderSession());
+    renderSession();
+  </script>
+</body>
+</html>
