@@ -1037,6 +1037,31 @@
     let editingId = null;
     let deletingId = null;
 
+    const REPORT_SUBJECT_ORDER = [
+      "Türkçe",
+      "Tarih",
+      "Coğrafya",
+      "Felsefe",
+      "Din Kültürü ve Ahlak Bilgisi",
+      "Temel Matematik",
+      "Fizik",
+      "Kimya",
+      "Biyoloji",
+      "Matematik",
+      "Fen",
+      "Edebiyat-Sosyal1",
+      "Sosyal2"
+    ];
+
+    function getReportSubjectOrder(name) {
+      const idx = REPORT_SUBJECT_ORDER.indexOf(name);
+      return idx === -1 ? 999 : idx;
+    }
+
+    function sortSubjectEntries(entries) {
+      return [...entries].sort((a, b) => getReportSubjectOrder(a[0]) - getReportSubjectOrder(b[0]));
+    }
+
     function customConfirm(message) {
       return new Promise((resolve) => {
         const modal = $("confirmActionModal");
@@ -1801,11 +1826,11 @@
     // --- CEVAP ANAHTARI ---
     const TYT_SUBJECTS = [
       { key: "turkce", label: "Türkçe", group: "Türkçe", max: 40, aliases: ["turkce", "tr", "tur", "tyt turkce", "tyt_turkce"] },
-      { key: "temel_matematik", label: "Temel Matematik", group: "Temel Matematik", max: 40, aliases: ["temel_matematik", "temel matematik", "matematik", "mat", "temel_mat", "tyt matematik", "tyt mat", "tmat"] },
       { key: "tarih", label: "Tarih", group: "Sosyal Bilimler", max: 5, aliases: ["tarih", "tar", "sos tarih"] },
       { key: "cografya", label: "Coğrafya", group: "Sosyal Bilimler", max: 5, aliases: ["cografya", "cog", "sos cografya"] },
       { key: "felsefe", label: "Felsefe", group: "Sosyal Bilimler", max: 5, aliases: ["felsefe", "fel", "sos felsefe"] },
       { key: "din_kulturu", label: "Din Kültürü ve Ahlak Bilgisi", group: "Sosyal Bilimler", max: 5, aliases: ["din_kulturu", "din kulturu", "din kulturu ve ahlak bilgisi", "dkab", "din"] },
+      { key: "temel_matematik", label: "Temel Matematik", group: "Temel Matematik", max: 40, aliases: ["temel_matematik", "temel matematik", "matematik", "mat", "temel_mat", "tyt matematik", "tyt mat", "tmat"] },
       { key: "fizik", label: "Fizik", group: "Fen Bilimleri", max: 7, aliases: ["fizik", "fiz", "fen fizik"] },
       { key: "kimya", label: "Kimya", group: "Fen Bilimleri", max: 7, aliases: ["kimya", "kim", "fen kimya"] },
       { key: "biyoloji", label: "Biyoloji", group: "Fen Bilimleri", max: 6, aliases: ["biyoloji", "biy", "biyo", "fen biyoloji"] }
@@ -2953,7 +2978,7 @@
         const okulRank = computeRank(r, rankPool, (x) => String(x.exam_id) === String(r.exam_id) && String(x.kurum_kodu || "") === String(r.kurum_kodu || ""));
 
         const det = r.ders_detay && typeof r.ders_detay === "object" ? r.ders_detay : {};
-        const entries = Object.entries(det);
+        const entries = sortSubjectEntries(Object.entries(det));
 
         let sumD = 0, sumY = 0, sumB = 0, sumNet = 0;
         const subjectRowsHtml = entries.length
@@ -3779,16 +3804,7 @@
         });
       });
 
-      const SUBJECT_ORDER = [
-        "Türkçe", "Tarih", "Coğrafya", "Felsefe", "Din Kültürü ve Ahlak Bilgisi",
-        "Temel Matematik", "Matematik", "Fizik", "Kimya", "Biyoloji", "Fen",
-        "Edebiyat-Sosyal1", "Sosyal2"
-      ];
-      const getSubjectOrder = (name) => {
-        const idx = SUBJECT_ORDER.indexOf(name);
-        return idx === -1 ? 999 : idx;
-      };
-      const subList = [...subjectStats.entries()].sort((a, b) => getSubjectOrder(a[0]) - getSubjectOrder(b[0]));
+      const subList = sortSubjectEntries([...subjectStats.entries()]);
       if ($("anSubjectCount")) $("anSubjectCount").textContent = `${subList.length} ders`;
       const subBody = $("anSubjectsBody");
       if (subBody) {
