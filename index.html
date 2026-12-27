@@ -163,7 +163,6 @@
         .replace(/\s+/g, ' ')
         .trim();
 
-      // ÖNEMLİ: "Din Kültürü" içinde "tür" geçtiği için her zaman Türkçe'den önce kontrol et
       if (c.includes('dkab') || c.includes('din') || c.includes('ahlak')) {
         return { ders: 'Din Kültürü ve Ahlak Bilgisi', soruNo, key: rawDers };
       }
@@ -181,7 +180,6 @@
     }
 
     function buildKeyMap(rows) {
-      // map[ders][soruNo] = { A, B, bToA }
       const map = {};
       for (const r of rows) {
         const parsed = parseSoruBasligi(r['Soru']);
@@ -229,4 +227,111 @@
     let currentKeyMap = {};
 
     function renderStudent(index) {
-      const
+      const container = document.getElementById('studentChips');
+      const ogr = currentStudents[index];
+      if (!ogr) {
+        container.innerHTML = '<span class="meta">Öğrenci bulunamadı.</span>';
+        return;
+      }
+
+      const kitapcik = String(ogr['Kitapçık'] || 'A').trim().toUpperCase();
+      const grouped = {};
+      for (const d of DERS_SIRASI) grouped[d] = [];
+
+      for (const [col, val] of Object.entries(ogr)) {
+        const info = parseSoruBasligi(col);
+        if (!info || !grouped[info.ders]) continue;
+        const dogru = getCorrectAnswer(currentKeyMap, info.ders, info.soruNo, kitapcik);
+        const box = formatSoruKutusu(info.soruNo, val, dogru);
+        grouped[info.ders].push({ soruNo: info.soruNo, ...box });
+      }
+
+      container.innerHTML = DERS_SIRASI.map((ders) => {
+        const list = grouped[ders].sort((a, b) => a.soruNo - b.soruNo);
+        if (!list.length) return '';
+        return `
+          <div class="ders-blok">
+            <div class="ders-baslik">${ders} (${kitapcik} Kitapçığı)</div>
+            <div class="chips">
+              ${list.map((q) => `<span class="q-chip q-${q.durum}">${q.etiket}</span>`).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderAverages(students, keyMap) {
+      const totals = {};
+      for (const d of DERS_SIRASI) totals[d] = { d: 0, y: 0, b: 0 };
+      const count = students.length || 1;
+
+      for (const ogr of students) {
+        const kitapcik = String(ogr['Kitapçık'] || 'A').trim().toUpperCase();
+        for (const [col, val] of Object.entries(ogr)) {
+          const info = parseSoruBasligi(col);
+          if (!info || !totals[info.ders]) continue;
+
+          const ogrAns = String(val ?? '').trim().toUpperCase();
+          const dogruAns = getCorrectAnswer(keyMap, info.ders, info.soruNo, kitapcik);
+
+          if (!ogrAns || ogrAns === '-' || ogrAns === '—') {
+            totals[info.ders].b += 1;
+          } else if (dogruAns && ogrAns === dogruAns) {
+            totals[info.ders].d += 1;
+          } else if (dogruAns) {
+            totals[info.ders].y += 1;
+          }
+        }
+      }
+
+      const tbody = document.getElementById('avgBody');
+      tbody.innerHTML = DERS_SIRASI.map((ders) => {
+        const dOrt = totals[ders].d / count;
+        const yOrt = totals[ders].y / count;
+        const bOrt = totals[ders].b / count;
+        const netOrt = dOrt - yOrt / 4;
+        return `
+          <tr>
+            <td>${ders}</td>
+            <td class="num ok">${dOrt.toFixed(2)}</td>
+            <td class="num err">${yOrt.toFixed(2)}</td>
+            <td class="num">${bOrt.toFixed(2)}</td>
+            <td class="num"><strong>${netOrt.toFixed(2)}</strong></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('excelInput').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(buf, { type: 'array' });
+
+      const stuSheet = wb.Sheets['Ogrenci_Sonuclari'] || wb.Sheets[wb.SheetNames[0]];
+      const keySheet = wb.Sheets['Cevap_Anahtari'];
+
+      currentStudents = XLSX.utils.sheet_to_json(stuSheet, { defval: '' });
+      const keyRows = keySheet ? XLSX.utils.sheet_to_json(keySheet, { defval: '' }) : [];
+      currentKeyMap = buildKeyMap(keyRows);
+
+      const select = document.getElementById('studentSelect');
+      select.innerHTML = currentStudents
+        .map((s, i) => `<option value="${i}">${s['Öğrenci No'] || ''} - ${s['Ad Soyad'] || 'Öğrenci ' + (i + 1)} (${s['Kitapçık'] || 'A'})</option>`)
+        .join('');
+      select.disabled = currentStudents.length === 0;
+
+      document.getElementById('statusText').textContent =
+        `${file.name} yüklendi — ${currentStudents.length} öğrenci, Cevap_Anahtari: ${keySheet ? 'var' : 'yok'}.`;
+
+      renderAverages(currentStudents, currentKeyMap);
+      if (currentStudents.length > 0) renderStudent(0);
+    });
+
+    document.getElementById('studentSelect').addEventListener('change', (e) => {
+      renderStudent(Number(e.target.value));
+    });
+  </script>
+</body>
+</html>
