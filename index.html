@@ -1403,23 +1403,34 @@
     // --- SONUÇLAR & ANALİZ (DOĞRUDAN SUPABASE) ---
     // TYT Dersleri ve Soru Dağılımı (120 Soru) - alt dersler
     const TYT_SUBJECTS = [
-      { key: "turkce", label: "Türkçe", group: "Türkçe", max: 40 },
-      { key: "temel_matematik", label: "Temel Matematik", group: "Temel Matematik", max: 40 },
-      { key: "tarih", label: "Tarih", group: "Sosyal Bilimler", max: 5 },
-      { key: "cografya", label: "Coğrafya", group: "Sosyal Bilimler", max: 5 },
-      { key: "felsefe", label: "Felsefe", group: "Sosyal Bilimler", max: 5 },
-      { key: "din_kulturu", label: "Din Kültürü ve Ahlak Bilgisi", group: "Sosyal Bilimler", max: 5 },
-      { key: "fizik", label: "Fizik", group: "Fen Bilimleri", max: 7 },
-      { key: "kimya", label: "Kimya", group: "Fen Bilimleri", max: 7 },
-      { key: "biyoloji", label: "Biyoloji", group: "Fen Bilimleri", max: 6 }
+      { key: "turkce", label: "Türkçe", group: "Türkçe", max: 40, aliases: ["turkce", "tr", "tur"] },
+      { key: "temel_matematik", label: "Temel Matematik", group: "Temel Matematik", max: 40, aliases: ["temel_matematik", "matematik", "mat", "temel_mat"] },
+      { key: "tarih", label: "Tarih", group: "Sosyal Bilimler", max: 5, aliases: ["tarih", "tar"] },
+      { key: "cografya", label: "Coğrafya", group: "Sosyal Bilimler", max: 5, aliases: ["cografya", "cog"] },
+      { key: "felsefe", label: "Felsefe", group: "Sosyal Bilimler", max: 5, aliases: ["felsefe", "fel"] },
+      { key: "din_kulturu", label: "Din Kültürü ve Ahlak Bilgisi", group: "Sosyal Bilimler", max: 5, aliases: ["din_kulturu", "dkab", "din"] },
+      { key: "fizik", label: "Fizik", group: "Fen Bilimleri", max: 7, aliases: ["fizik", "fiz"] },
+      { key: "kimya", label: "Kimya", group: "Fen Bilimleri", max: 7, aliases: ["kimya", "kim"] },
+      { key: "biyoloji", label: "Biyoloji", group: "Fen Bilimleri", max: 6, aliases: ["biyoloji", "biy", "biyo"] }
     ];
 
     const AYT_SUBJECTS = [
-      { key: "matematik", label: "Matematik", group: "Matematik", max: 40 },
-      { key: "fen", label: "Fen", group: "Fen", max: 40 },
-      { key: "edebiyat_sosyal1", label: "Edebiyat-Sosyal1", group: "Edebiyat-Sosyal1", max: 40 },
-      { key: "sosyal2", label: "Sosyal2", group: "Sosyal2", max: 40 }
+      { key: "matematik", label: "Matematik", group: "Matematik", max: 40, aliases: ["matematik", "mat"] },
+      { key: "fen", label: "Fen", group: "Fen", max: 40, aliases: ["fen", "fen_bilimleri"] },
+      { key: "edebiyat_sosyal1", label: "Edebiyat-Sosyal1", group: "Edebiyat-Sosyal1", max: 40, aliases: ["edebiyat_sosyal1", "tde_sos1", "edebiyat"] },
+      { key: "sosyal2", label: "Sosyal2", group: "Sosyal2", max: 40, aliases: ["sosyal2", "sos2"] }
     ];
+
+    function buildSubjectKeys(subject, suffixList) {
+      const bases = [subject.label, subject.key, ...(subject.aliases || [])];
+      const keys = [];
+      bases.forEach((b) => {
+        suffixList.forEach((sf) => {
+          keys.push(`${b} ${sf}`, `${b}_${sf}`, `${b}${sf}`);
+        });
+      });
+      return keys;
+    }
 
     function getField(row, keys) {
       for (const k of keys) {
@@ -1492,8 +1503,8 @@
         }
 
         const payload = rawRows.map((r) => {
-          const kurumKodu = String(getField(r, ["Kurum Kodu", "kurum_kodu", "kurum"]) || "").trim();
-          const ogrenciNo = String(getField(r, ["Öğrenci No", "ogrenci_no", "okul_no", "no"]) || "").trim();
+          const kurumKodu = String(getField(r, ["Kurum Kodu", "kurum_kodu", "kurum", "okul_kodu", "kodu"]) || "").trim();
+          const ogrenciNo = String(getField(r, ["Öğrenci No", "ogrenci_no", "okul_no", "ogr_no", "no", "numara"]) || "").trim();
           if (!kurumKodu || !ogrenciNo) return null;
 
           const detail = {};
@@ -1501,30 +1512,33 @@
           let totY = 0;
           let totBos = 0;
           subjects.forEach((s) => {
-            const d = toNum(getField(r, [`${s.label} D`, `${s.label}_d`, `${s.label} Dogru`, `${s.label} Doğru`, `${s.key} D`, `${s.key}_d`]));
-            const y = toNum(getField(r, [`${s.label} Y`, `${s.label}_y`, `${s.label} Yanlis`, `${s.label} Yanlış`, `${s.key} Y`, `${s.key}_y`]));
-            const b = Math.max(0, s.max - d - y);
-            const n = Number((d - y / 4).toFixed(2));
+            const d = toNum(getField(r, buildSubjectKeys(s, ["D", "Dogru", "Doğru"])));
+            const y = toNum(getField(r, buildSubjectKeys(s, ["Y", "Yanlis", "Yanlış"])));
+            const bRaw = getField(r, buildSubjectKeys(s, ["B", "Bos", "Boş"]));
+            const b = bRaw !== "" ? toNum(bRaw) : Math.max(0, s.max - d - y);
+            const nRaw = getField(r, buildSubjectKeys(s, ["N", "Net"]));
+            const n = nRaw !== "" ? toNum(nRaw) : Number((d - y / 4).toFixed(2));
             detail[s.label] = { d, y, b, net: n, max: s.max, group: s.group };
             totD += d;
             totY += y;
             totBos += b;
           });
 
-          const totalNet = Number((totD - totY / 4).toFixed(2));
-          const puan = toNum(getField(r, ["Puan", "puan", "TYT Puan", "AYT Puan", "Skor"]));
+          const totalNetRaw = getField(r, ["Toplam Net", "toplam_net", "Net", "net"]);
+          const totalNet = totalNetRaw !== "" ? toNum(totalNetRaw) : Number((totD - totY / 4).toFixed(2));
+          const puan = toNum(getField(r, ["Puan", "puan", "TYT Puan", "TYT Puanı", "AYT Puan", "AYT Puanı", "Skor", "Toplam Puan"]));
           return {
             exam_id: String(examId),
             academic_year_id: exam?.academic_year_id ? String(exam.academic_year_id) : null,
             akademik_yil: exam?.akademik_yil || getAcademicYearNameById(exam?.academic_year_id, null),
             sinav_turu: type,
-            il: String(getField(r, ["İl", "il"]) || "Rize").trim(),
+            il: String(getField(r, ["İl", "il", "Sehir", "Şehir"]) || "Rize").trim(),
             ilce: String(getField(r, ["İlçe", "ilce"]) || "").trim() || null,
             kurum_kodu: kurumKodu,
-            okul_adi: String(getField(r, ["Okul Adı", "okul_adi", "Kurum Adı"]) || "").trim() || null,
+            okul_adi: String(getField(r, ["Okul Adı", "okul_adi", "Kurum Adı", "kurum_adi", "Okul", "Kurum"]) || "").trim() || null,
             ogrenci_no: ogrenciNo,
-            ad_soyad: String(getField(r, ["Ad Soyad", "ad_soyad", "Öğrenci", "Ad"]) || "").trim() || ogrenciNo,
-            sinif: String(getField(r, ["Sınıf", "sinif", "Şube"]) || "").trim() || null,
+            ad_soyad: String(getField(r, ["Ad Soyad", "ad_soyad", "Öğrenci Adı", "Öğrenci", "Adi Soyadi", "Adı Soyadı", "Ad"]) || "").trim() || ogrenciNo,
+            sinif: String(getField(r, ["Sınıf", "sinif", "Şube", "sube", "Sınıf/Şube", "Sinif/Sube"]) || "").trim() || null,
             ders_detay: detail,
             toplam_dogru: totD,
             toplam_yanlis: totY,
