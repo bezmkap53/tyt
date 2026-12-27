@@ -92,7 +92,7 @@
           </div>
           <h1 class="text-xl sm:text-2xl font-bold tracking-tight">TYT ve AYT Sonuç ve Analiz Portalı</h1>
           <p class="text-xs sm:text-sm" style="color: var(--muted);">
-            Kurum kodu ve öğrenci no ile güvenli sonuç sorgulama · 5 rollü (super, il, ilce, okul, ogrenci) yönetim altyapısı
+            Kullanıcı adı veya kurum kodu ile giriş · 5 rollü (super, il, ilce, okul, ogrenci) yönetim altyapısı
           </p>
         </div>
 
@@ -107,13 +107,13 @@
       </div>
     </header>
 
-    <!-- 1. Giriş Kartı -->
+    <!-- 1. Giriş Kartı (Sadece Kullanıcı Adı / Kurum Kodu ve Şifre) -->
     <section class="panel rounded-2xl p-5 shadow-md space-y-4">
       <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 class="text-base sm:text-lg font-semibold">1. Kurumsal &amp; Yönetici Girişi</h2>
           <p class="text-xs" style="color: var(--muted);">
-            Supabase Auth bağlantısı (<span class="font-mono">ahiwvrqmwrcgxmavksys.supabase.co</span>) · Varsayılan şifre <span class="font-mono">123456</span>
+            Arka planda kullanıcı adına otomatik <span class="font-mono">@kurum.local</span> eklenir · Varsayılan şifre <span class="font-mono">123456</span>
           </p>
         </div>
         <div id="roleBadges" class="flex flex-wrap items-center gap-1.5">
@@ -126,7 +126,7 @@
       </div>
 
       <div id="authForm" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        <input id="loginEmail" type="email" value="super@rize.edu.tr" placeholder="E-posta" class="field rounded-xl px-3.5 py-2.5 text-sm lg:col-span-2" />
+        <input id="loginUsername" type="text" value="superadmin" placeholder="Kullanıcı Adı / Kurum Kodu" class="field rounded-xl px-3.5 py-2.5 text-sm lg:col-span-2" />
         <input id="loginPassword" type="password" value="123456" placeholder="Şifre (varsayılan: 123456)" class="field rounded-xl px-3.5 py-2.5 text-sm" />
         <select id="loginRoleHint" class="field rounded-xl px-3.5 py-2.5 text-sm" title="Demo modda rol ön izlemesi">
           <option value="super" selected>Demo Rol: super</option>
@@ -151,7 +151,7 @@
       </div>
 
       <div id="authMsg" class="text-xs sm:text-sm" style="color: var(--muted);">
-        Hazır. Hızlı ön izleme için <strong>Giriş Yap</strong> butonuna basabilirsiniz.
+        Hazır. E-posta girmeden kullanıcı adı / kurum kodu ile giriş yapabilirsiniz.
       </div>
     </section>
 
@@ -161,7 +161,7 @@
         <div>
           <h2 class="text-base sm:text-lg font-semibold">2. Öğrenci Sonuç Sorgu</h2>
           <p class="text-xs" style="color: var(--muted);">
-            RPC (<span class="font-mono">get_student_exam_result</span>) üzerinden kurum kodu + öğrenci no ile sorgulama
+            RPC (<span class="font-mono">get_student_exam_result</span>) üzerinden Sınav UUID, Kurum Kodu ve Öğrenci No ile sorgulama
           </p>
         </div>
         <div class="flex flex-wrap gap-1.5 text-xs">
@@ -175,10 +175,7 @@
       </div>
 
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        <select id="examSelect" class="field rounded-xl px-3.5 py-2.5 text-sm lg:col-span-2">
-          <option value="exam-2026-1">2026-2027 · 1. Türkiye Geneli TYT-AYT</option>
-          <option value="exam-2026-2">2026-2027 · 2. İl Geneli TYT-AYT</option>
-        </select>
+        <input id="lookupExamId" type="text" value="exam-2026-1" placeholder="Sınav UUID" class="field rounded-xl px-3.5 py-2.5 text-sm lg:col-span-2 font-mono" />
         <input id="lookupKurum" type="text" value="965412" placeholder="Kurum Kodu" class="field rounded-xl px-3.5 py-2.5 text-sm" />
         <input id="lookupOgrNo" type="text" value="1042" placeholder="Öğrenci No" class="field rounded-xl px-3.5 py-2.5 text-sm" />
         <button id="btnLookup" type="button" class="btn-accent rounded-xl px-4 py-2.5 text-sm font-semibold hover:opacity-95 transition cursor-pointer">
@@ -236,10 +233,10 @@
         <div>
           <h2 class="text-base sm:text-lg font-semibold">3. Super Admin: Kurum &amp; Kullanıcı Yönetimi</h2>
           <p class="text-xs" style="color: var(--muted);">
-            Kurum ekleme, şifre varsayılan <span class="font-mono">123456</span> ile kullanıcı SQL üretimi ve profil listesi ön izlemesi
+            Kurum ekleme, e-postasız kullanıcı SQL üretimi (şifre varsayılan <span class="font-mono">123456</span>) ve profil ön izlemesi
           </p>
         </div>
-        <span id="superLockHint" class="text-xs font-medium text-amber-400">Ön izleme modunda aktif</span>
+        <span id="superLockHint" class="text-xs font-medium text-emerald-400">Ön izleme modunda aktif</span>
       </div>
 
       <!-- Kurum Ekle -->
@@ -256,10 +253,10 @@
         </div>
       </div>
 
-      <!-- Yeni Kullanıcı -->
+      <!-- Yeni Kullanıcı (E-posta alanı YOK) -->
       <div class="subpanel rounded-xl p-4 space-y-3">
         <h3 class="text-sm font-semibold">Yeni Kullanıcı Oluştur (SQL Üretici + Ön İzleme)</h3>
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <select id="userRole" class="field rounded-xl px-3.5 py-2.5 text-sm">
             <option value="okul" selected>okul</option>
             <option value="ilce">ilce</option>
@@ -267,17 +264,14 @@
             <option value="ogrenci">ogrenci</option>
             <option value="super">super</option>
           </select>
-          <input id="userEmail" type="email" placeholder="E-posta (örn: 965412@kurum.local)" class="field rounded-xl px-3.5 py-2.5 text-sm lg:col-span-2" />
           <input id="userName" type="text" placeholder="Kullanıcı Adı / Kurum Kodu" class="field rounded-xl px-3.5 py-2.5 text-sm" />
           <input id="userFullName" type="text" placeholder="Ad Soyad / Okul Adı" class="field rounded-xl px-3.5 py-2.5 text-sm" />
           <input id="userPass" type="text" value="123456" placeholder="Şifre (varsayılan: 123456)" class="field rounded-xl px-3.5 py-2.5 text-sm" />
-        </div>
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div id="adminMsg" class="text-xs sm:text-sm" style="color: var(--muted);"></div>
           <button id="btnGenSql" type="button" class="btn-accent rounded-xl px-4 py-2.5 text-sm font-semibold hover:opacity-95 transition cursor-pointer">
             Kullanıcı SQL'i Oluştur
           </button>
         </div>
+        <div id="adminMsg" class="text-xs sm:text-sm" style="color: var(--muted);"></div>
 
         <!-- SQL Çıktısı -->
         <div id="sqlBox" class="hidden space-y-2 pt-2">
@@ -287,7 +281,7 @@
               Kopyala
             </button>
           </div>
-          <textarea id="sqlOutput" rows="8" readonly class="field w-full rounded-xl p-3 font-mono text-xs leading-relaxed"></textarea>
+          <textarea id="sqlOutput" rows="9" readonly class="field w-full rounded-xl p-3 font-mono text-xs leading-relaxed"></textarea>
         </div>
       </div>
 
@@ -334,7 +328,7 @@
       theme: "dark",
       demoMode: true,
       sessionRole: "super",
-      sessionLabel: "Sistem Yöneticisi (super@rize.edu.tr)",
+      sessionLabel: "Sistem Yöneticisi (superadmin)",
       loggedIn: false,
       institutions: [
         { kurum_kodu: "965412", il: "Rize", ilce: "Merkez", okul_adi: "Rize Merkez Anadolu Lisesi" },
@@ -375,6 +369,12 @@
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
+    }
+
+    function toInternalEmail(rawUsername) {
+      const clean = String(rawUsername ?? "").trim().toLowerCase().replace(/\s+/g, "");
+      if (!clean) return "";
+      return clean.includes("@") ? clean : `${clean}@kurum.local`;
     }
 
     function applyTheme() {
@@ -455,9 +455,16 @@
     });
 
     $("btnLogin").addEventListener("click", async () => {
-      const email = $("loginEmail").value.trim();
+      const username = $("loginUsername").value.trim();
+      const email = toInternalEmail(username);
       const password = $("loginPassword").value || "123456";
       const hintRole = $("loginRoleHint").value;
+
+      if (!username) {
+        $("authMsg").textContent = "Lütfen Kullanıcı Adı / Kurum Kodu girin.";
+        return;
+      }
+
       $("authMsg").textContent = "Giriş kontrol ediliyor...";
 
       if (!state.demoMode && supabaseClient) {
@@ -471,7 +478,7 @@
             .single();
           state.loggedIn = true;
           state.sessionRole = profile?.role || hintRole;
-          state.sessionLabel = `${profile?.full_name || email} (${email})`;
+          state.sessionLabel = `${profile?.full_name || username} (${username})`;
           $("authMsg").textContent = "Supabase oturumu açıldı.";
           renderAuthState();
           return;
@@ -482,8 +489,8 @@
 
       state.loggedIn = true;
       state.sessionRole = hintRole;
-      state.sessionLabel = `${email || "kullanici"} · şifre: ${password === "123456" ? "varsayılan (123456)" : "özel"}`;
-      $("authMsg").textContent = "Demo oturum açıldı.";
+      state.sessionLabel = `${username} · şifre: ${password === "123456" ? "varsayılan (123456)" : "özel"}`;
+      $("authMsg").textContent = `Demo oturum açıldı (arka plan kimliği: ${email}).`;
       renderAuthState();
     });
 
@@ -507,7 +514,7 @@
     });
 
     $("btnLookup").addEventListener("click", async () => {
-      const examId = $("examSelect").value;
+      const examId = $("lookupExamId").value.trim();
       const kurum = $("lookupKurum").value.trim();
       const ogrNo = $("lookupOgrNo").value.trim();
       $("lookupMsg").textContent = "Sorgulanıyor...";
@@ -587,7 +594,6 @@
 
     $("btnGenSql").addEventListener("click", () => {
       const role = $("userRole").value;
-      const email = $("userEmail").value.trim().toLowerCase();
       const username = $("userName").value.trim();
       const fullName = $("userFullName").value.trim();
       const password = $("userPass").value.trim() || "123456";
@@ -595,13 +601,13 @@
       const district = $("instDistrict").value.trim();
       const kurum = $("instCode").value.trim() || (role === "okul" ? username : "");
 
-      if (!email) {
-        $("adminMsg").textContent = "Lütfen kullanıcı için e-posta girin.";
+      if (!username) {
+        $("adminMsg").textContent = "Lütfen Kullanıcı Adı / Kurum Kodu girin.";
         return;
       }
 
-      const effectiveUsername = username || email.split("@")[0];
-      const effectiveFullName = fullName || effectiveUsername;
+      const autoEmail = `${username.toLowerCase().replace(/\s+/g, "")}@kurum.local`;
+      const effectiveFullName = fullName || username;
 
       const sql = `with new_user as (
   insert into auth.users (
@@ -612,7 +618,7 @@
     gen_random_uuid(),
     'authenticated',
     'authenticated',
-    '${escapeSql(email)}',
+    '${escapeSql(autoEmail)}',
     crypt('${escapeSql(password)}', gen_salt('bf')),
     now(), now(), now(),
     '{"provider":"email","providers":["email"]}'::jsonb,
@@ -621,7 +627,7 @@
   returning id
 )
 insert into public.profiles (id, role, username, full_name, il, ilce, kurum_kodu, is_active)
-select id, '${escapeSql(role)}', '${escapeSql(effectiveUsername)}', '${escapeSql(effectiveFullName)}', '${escapeSql(city)}', ${district ? `'${escapeSql(district)}'` : "null"}, ${kurum ? `'${escapeSql(kurum)}'` : "null"}, true
+select id, '${escapeSql(role)}', '${escapeSql(username)}', '${escapeSql(effectiveFullName)}', '${escapeSql(city)}', ${district ? `'${escapeSql(district)}'` : "null"}, ${kurum ? `'${escapeSql(kurum)}'` : "null"}, true
 from new_user;`;
 
       $("sqlOutput").value = sql;
@@ -629,7 +635,7 @@ from new_user;`;
 
       state.profiles.unshift({
         full_name: effectiveFullName,
-        username: effectiveUsername,
+        username,
         role,
         il: city,
         ilce: district || "-",
@@ -637,7 +643,7 @@ from new_user;`;
         is_active: true
       });
       renderProfiles();
-      $("adminMsg").textContent = `SQL üretildi (şifre: ${password}) ve kullanıcı ön izleme listesine eklendi.`;
+      $("adminMsg").textContent = `SQL üretildi (${autoEmail}, şifre: ${password}) ve ön izleme tablosuna eklendi.`;
     });
 
     $("btnCopySql").addEventListener("click", () => {
