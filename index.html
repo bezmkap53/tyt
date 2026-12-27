@@ -2016,6 +2016,8 @@
 
         let answerKeyMap = { A: null, B: null };
         let answerKeySource = "";
+        let parsedAnswerKeyRows = [];
+        let answerKeySaveNote = "";
         if (keySheetName) {
           const keyRows = XLSX.utils.sheet_to_json(wb.Sheets[keySheetName], { defval: "" });
           if (keyRows.length) {
@@ -2031,14 +2033,26 @@
               const matchRefs = {};
               keyRows.forEach((kr, idx) => {
                 const colName = String(getField(kr, ["Sütun Adı", "Sutun Adi", "Soru Adı", "Soru"]) || "").trim();
-                const qNum = String(getField(kr, ["Soru No", "Soru Numarası", "No"]) || idx + 1).trim();
+                const qNumRaw = String(getField(kr, ["Soru No", "Soru Numarası", "No"]) || idx + 1).trim();
+                const qNum = parseInt(qNumRaw, 10) || (idx + 1);
+                const dersVal = String(getField(kr, ["Ders", "Ders Adı", "Branş", "Brans"]) || "").trim();
                 const ansA = String(getField(kr, ["Doğru Cevap (A)", "Dogru Cevap (A)", "Cevap A", "A", "Doğru Cevap", "Cevap"]) || "").trim().toUpperCase();
                 const ansB = String(getField(kr, ["Doğru Cevap (B)", "Dogru Cevap (B)", "Cevap B", "B"]) || "").trim().toUpperCase();
                 const matchA = String(getField(kr, ["A Grubu Karşılığı", "A Grubu Karsiligi", "A Karsiligi", "Karşılık"]) || "").trim();
+                const kazanimVal = String(getField(kr, ["Kazanım", "Kazanim", "Konu / Kazanım", "Konu", "Öğrenme Çıktısı", "Ogrenme Ciktisi"]) || "").trim();
                 const keyLabel = colName || `Soru ${qNum}`;
                 if (/^[A-E]$/.test(ansA)) mapA[keyLabel] = ansA;
                 if (/^[A-E]$/.test(ansB)) mapB[keyLabel] = ansB;
                 if (matchA) matchRefs[keyLabel] = matchA;
+                parsedAnswerKeyRows.push({
+                  q_no: qNum,
+                  ders: dersVal,
+                  col_name: keyLabel,
+                  ans_a: /^[A-E]$/.test(ansA) ? ansA : "",
+                  match_a: matchA,
+                  ans_b: /^[A-E]$/.test(ansB) ? ansB : "",
+                  kazanim: kazanimVal
+                });
               });
               if (Object.keys(mapA).length) {
                 answerKeyMap.A = mapA;
@@ -2048,7 +2062,30 @@
                     return [k, (ref && mapA[ref]) || mapA[k]];
                   })
                 );
+                // B cevaplarını match_a üzerinden doldur
+                parsedAnswerKeyRows = parsedAnswerKeyRows.map((row) => ({
+                  ...row,
+                  ans_b: row.ans_b || (row.match_a && mapA[row.match_a]) || row.ans_a || ""
+                }));
                 answerKeySource = `"${keySheetName}" sayfası (A+B kitapçığı)`;
+
+                // Cevap anahtarını ve kazanımları Supabase'e kaydet
+                const { error: keySaveErr } = await supabase
+                  .from("exam_answer_keys")
+                  .upsert(
+                    { exam_id: String(examId), rows_json: parsedAnswerKeyRows, updated_at: new Date().toISOString() },
+                    { onConflict: "exam_id" }
+                  );
+                if (keySaveErr) {
+                  answerKeySaveNote = ` · Cevap anahtarı kayıt hatası: ${keySaveErr.message}`;
+                } else {
+                  const kazanimCount = parsedAnswerKeyRows.filter((x) => x.kazanim).length;
+                  answerKeySaveNote = ` · Cevap anahtarı (${parsedAnswerKeyRows.length} soru, ${kazanimCount} kazanım) Supabase'e işlendi`;
+                  if (String($("answerKeyExamSelect")?.value || "") === String(examId)) {
+                    currentAnswerKeyRows = parsedAnswerKeyRows;
+                    renderAnswerKeyTable();
+                  }
+                }
               }
             }
           }
@@ -2363,7 +2400,7 @@
         const autoUserNote = autoRes.created > 0
           ? ` · ${autoRes.created} yeni öğrenci hesabı oluşturuldu (şifre: 123456)`
           : (autoRes.error ? ` · Öğrenci hesabı oluşturma hatası: ${autoRes.error}` : "");
-        showAlert($("resultMsg"), `${payload.length} öğrenci sonucu ${targetTable} tablosuna yüklendi${warnSuffix}${autoUserNote}.`, !autoRes.error);
+        showAlert($("resultMsg"), `${payload.length} öğrenci sonucu ${targetTable} tablosuna yüklendi${warnSuffix}${answerKeySaveNote}${autoUserNote}.`, !autoRes.error);
         if (autoRes.created > 0) await loadProfiles();
         if ($("resultFilterExamSelect")) $("resultFilterExamSelect").value = String(examId);
         await loadResults();
