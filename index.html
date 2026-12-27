@@ -688,6 +688,9 @@
                 <button id="btnRefreshResults" type="button" class="field rounded-xl px-3 py-1.5 text-xs font-medium hover:opacity-90 transition cursor-pointer">
                   Yenile
                 </button>
+                <button id="btnPrintStudentReportCard" type="button" class="btn-accent rounded-xl px-3 py-1.5 text-xs font-semibold hover:opacity-95 transition cursor-pointer">
+                  Karne Yazdır
+                </button>
                 <button id="btnDeleteExamResults" type="button" class="hidden rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-xs font-semibold text-rose-400 hover:bg-rose-500/20 transition cursor-pointer">
                   Sınav Sonuçlarını Sil
                 </button>
@@ -745,6 +748,7 @@
                     <th class="py-2.5 px-3.5">Yanlış</th>
                     <th class="py-2.5 px-3.5">Net</th>
                     <th class="py-2.5 px-3.5">Puan</th>
+                    <th class="py-2.5 px-3.5 text-right">Karne</th>
                   </tr>
                 </thead>
                 <tbody id="resultsBody" class="divide-y" style="border-color: var(--border);"></tbody>
@@ -2778,7 +2782,7 @@
       if (!tbody) return;
 
       if (!n) {
-        tbody.innerHTML = `<tr><td colspan="9" class="py-6 px-3.5 text-center text-xs" style="color: var(--muted);">Sonuç kaydı bulunamadı.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="10" class="py-6 px-3.5 text-center text-xs" style="color: var(--muted);">Sonuç kaydı bulunamadı.</td></tr>`;
         return;
       }
 
@@ -2802,14 +2806,150 @@
             <td class="py-2 px-3.5 font-mono text-xs">${toNum(r.toplam_yanlis)}</td>
             <td class="py-2 px-3.5 font-mono font-semibold text-sky-400">${toNum(r.toplam_net).toFixed(2)}</td>
             <td class="py-2 px-3.5 font-mono font-semibold">${toNum(puanVal).toFixed(2)}</td>
+            <td class="py-2 px-3.5 text-right whitespace-nowrap">
+              <button type="button" data-karne-idx="${i}" class="rounded-lg border border-sky-500/40 bg-sky-500/10 px-2.5 py-1 text-xs font-semibold text-sky-400 hover:bg-sky-500/20 transition cursor-pointer">
+                Karne
+              </button>
+            </td>
           </tr>
         `;
       }).join("");
+
+      tbody.querySelectorAll("[data-karne-idx]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.dataset.karneIdx);
+          const row = examResults[idx];
+          if (row) printStudentReportCard([row]);
+        });
+      });
     }
 
     $("resultFilterExamSelect")?.addEventListener("change", loadResults);
     $("btnRefreshResults")?.addEventListener("click", loadResults);
-    $("btnDeleteExamResults")?.addEventListener("click", async () => {
+    function printStudentReportCard(rows) {
+      if (!Array.isArray(rows) || !rows.length) {
+        showAlert($("resultMsg"), "Yazdırılacak öğrenci karnesi bulunamadı.");
+        return;
+      }
+
+      const examMap = new Map(exams.map((ex) => [String(ex.id), ex]));
+
+      const pagesHtml = rows.map((r) => {
+        const exam = examMap.get(String(r.exam_id));
+        const examName = exam?.sinav_adi || exam?.name || "Deneme Sınavı";
+        const examType = String(r.sinav_turu || exam?.tur || exam?.sinav_turu || exam?.exam_type || "TYT").toUpperCase();
+        const examDate = formatDateTR(exam?.tarih || exam?.sinav_tarihi || exam?.exam_date);
+        const isTyt = examType === "TYT" || (!r.sinav_turu && r.ders_detay && typeof r.ders_detay === "object" && "Türkçe" in r.ders_detay);
+        const puanVal = toNum(isTyt ? calculateTytScore(r.ders_detay, r.toplam_net) : (r.puan ?? r.toplam_net));
+
+        const det = r.ders_detay && typeof r.ders_detay === "object" ? r.ders_detay : {};
+        const entries = Object.entries(det);
+        const subjectRowsHtml = entries.length
+          ? entries.map(([ders, v]) => {
+              const d = toNum(v?.d);
+              const y = toNum(v?.y);
+              const b = toNum(v?.b);
+              const net = v?.net !== undefined && v?.net !== null && v?.net !== "" ? toNum(v.net) : (d - y / 4);
+              return `
+                <tr>
+                  <td>${escapeHtml(ders)}</td>
+                  <td style="text-align:center;color:#15803d;font-weight:600;">${d}</td>
+                  <td style="text-align:center;color:#b91c1c;font-weight:600;">${y}</td>
+                  <td style="text-align:center;color:#1d4ed8;font-weight:600;">${b}</td>
+                  <td style="text-align:center;font-weight:700;">${net.toFixed(2)}</td>
+                </tr>
+              `;
+            }).join("")
+          : `<tr><td colspan="5" style="text-align:center;color:#64748b;">Ders detayı bulunamadı.</td></tr>`;
+
+        return `
+          <section class="karne-sayfa">
+            <div class="karne-header">
+              <div>
+                <h1>ÖĞRENCİ SINAV KARNESİ</h1>
+                <div class="sub">${escapeHtml(r.ad_soyad || "-")} · No: ${escapeHtml(r.ogrenci_no || "-")} · Sınıf: ${escapeHtml(r.sinif || "-")}</div>
+                <div class="muted">${escapeHtml(r.okul_adi || "-")} (Kurum: ${escapeHtml(r.kurum_kodu || "-")}) · ${escapeHtml([r.il, r.ilce].filter(Boolean).join(" / "))}</div>
+              </div>
+              <div style="text-align:right;font-size:11px;">
+                <div><strong>Sınav:</strong> ${escapeHtml(examName)} (${escapeHtml(examType)})</div>
+                <div><strong>Tarih:</strong> ${escapeHtml(examDate)}</div>
+                <div><strong>Tarihçe:</strong> ${escapeHtml(new Date().toLocaleDateString("tr-TR"))}</div>
+              </div>
+            </div>
+
+            <table>
+              <thead>
+                <tr>
+                  <th>Ders</th>
+                  <th style="text-align:center;width:70px;">Doğru</th>
+                  <th style="text-align:center;width:70px;">Yanlış</th>
+                  <th style="text-align:center;width:70px;">Boş</th>
+                  <th style="text-align:center;width:85px;">Net</th>
+                </tr>
+              </thead>
+              <tbody>${subjectRowsHtml}</tbody>
+            </table>
+
+            <div class="summary">
+              <div><strong>Toplam Doğru:</strong> ${toNum(r.toplam_dogru)}</div>
+              <div><strong>Toplam Yanlış:</strong> ${toNum(r.toplam_yanlis)}</div>
+              <div><strong>Toplam Boş:</strong> ${toNum(r.toplam_bos)}</div>
+              <div><strong>Toplam Net:</strong> ${toNum(r.toplam_net).toFixed(2)}</div>
+              <div><strong>Puan:</strong> ${puanVal.toFixed(2)}</div>
+            </div>
+          </section>
+        `;
+      }).join("");
+
+      const win = window.open("", "_blank");
+      if (!win) {
+        showAlert($("resultMsg"), "Yazdırma penceresi açılamadı. Tarayıcı pop-up engelleyicisini kontrol edin.");
+        return;
+      }
+
+      win.document.write(`<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <title>Öğrenci Karnesi</title>
+  <style>
+    body { font-family: Arial, sans-serif; color: #0f172a; margin: 14px; font-size: 11px; }
+    .karne-sayfa { page-break-after: always; break-after: page; }
+    .karne-sayfa:last-child { page-break-after: auto; break-after: auto; }
+    .karne-header { display: flex; justify-content: space-between; border-bottom: 2px solid #0f172a; padding-bottom: 8px; margin-bottom: 10px; }
+    h1 { font-size: 16px; margin: 0 0 3px 0; }
+    .sub { font-size: 12px; font-weight: 600; }
+    .muted { font-size: 10.5px; color: #475569; margin-top: 2px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11px; }
+    th, td { border: 1px solid #cbd5e1; padding: 5px 7px; text-align: left; }
+    th { background: #f1f5f9; font-weight: 700; }
+    .summary { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 10px; padding: 8px 10px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 11.5px; }
+    @media print { @page { size: A4 portrait; margin: 10mm; } body { margin: 0; } }
+  </style>
+</head>
+<body>${pagesHtml}</body>
+</html>`);
+      win.document.close();
+      win.focus();
+      setTimeout(() => win.print(), 250);
+    }
+
+    $("btnPrintStudentReportCard")?.addEventListener("click", () => {
+      if (!examResults.length) {
+        showAlert($("resultMsg"), "Yazdırılacak sonuç bulunamadı.");
+        return;
+      }
+      if (currentProfile?.role === "ogrenci" || examResults.length === 1) {
+        printStudentReportCard(examResults);
+        return;
+      }
+      if (!confirm(`${examResults.length} öğrenci için karne ayrı sayfalarda yazdırılsın mı?`)) {
+        return;
+      }
+      printStudentReportCard(examResults);
+    });
+
+        $("btnDeleteExamResults")?.addEventListener("click", async () => {
       if (currentProfile?.role !== "super") return;
       hideAlert($("resultMsg"));
       const examId = $("resultFilterExamSelect")?.value;
