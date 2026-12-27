@@ -1,1131 +1,741 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="tr" data-theme="dark">
 <head>
-  <meta charset="utf-8" />
+  <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Kurumsal ve Öğrenci Kullanıcı Yönetim Portalı</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: ["selector", '[data-theme="dark"]'],
-      theme: {
-        extend: {
-          fontFamily: { sans: ["Inter", "system-ui", "sans-serif"] }
-        }
-      }
-    };
-  </script>
+  <title>TYT / AYT Sonuç ve Analiz Portalı</title>
   <style>
     :root {
-      --bg: #070d1b;
-      --surface: #0f172a;
-      --surface-2: #162238;
-      --border: #263856;
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #334155;
       --text: #f1f5f9;
       --muted: #94a3b8;
-      --accent: #38bdf8;
-      --accent-ink: #062235;
+      --primary: #38bdf8;
+      --primary-hover: #0ea5e9;
+      --primary-text: #082f49;
+      --danger: #ef4444;
+      --danger-bg: rgba(239, 68, 68, 0.14);
+      --success: #22c55e;
+      --success-bg: rgba(34, 197, 94, 0.14);
+      --radius: 12px;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
     }
-    [data-theme="light"] {
+
+    html[data-theme="light"] {
       --bg: #f1f5f9;
       --surface: #ffffff;
       --surface-2: #f8fafc;
       --border: #cbd5e1;
       --text: #0f172a;
-      --muted: #475569;
-      --accent: #0284c7;
-      --accent-ink: #ffffff;
+      --muted: #64748b;
+      --primary: #0284c7;
+      --primary-hover: #0369a1;
+      --primary-text: #ffffff;
+      --danger: #dc2626;
+      --danger-bg: rgba(220, 38, 38, 0.1);
+      --success: #16a34a;
+      --success-bg: rgba(22, 163, 74, 0.1);
+      --shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
     }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
     body {
-      background-color: var(--bg);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
       color: var(--text);
-      font-family: "Inter", system-ui, -apple-system, sans-serif;
-      transition: background-color 0.2s ease, color 0.2s ease;
+      min-height: 100vh;
+      line-height: 1.5;
     }
-    .panel {
-      background-color: var(--surface);
+
+    .hidden { display: none !important; }
+
+    /* Giriş Ekranı */
+    .auth-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface);
       border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      box-shadow: var(--shadow);
     }
-    .subpanel {
-      background-color: var(--surface-2);
-      border: 1px solid var(--border);
+
+    .auth-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
     }
-    .field {
-      background-color: var(--surface-2);
-      border: 1px solid var(--border);
-      color: var(--text);
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--primary);
+      border: 1px solid rgba(56, 189, 248, 0.3);
     }
-    .field:focus {
-      outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
-      outline-offset: 1px;
+
+    .badge-role {
+      text-transform: uppercase;
+      font-size: 11px;
+      padding: 2px 8px;
     }
-    .btn-accent {
-      background-color: var(--accent);
-      color: var(--accent-ink);
+
+    .badge-ok {
+      background: var(--success-bg);
+      color: var(--success);
+      border-color: rgba(34, 197, 94, 0.3);
     }
-    .nav-item {
+
+    .badge-off {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border-color: rgba(239, 68, 68, 0.3);
+    }
+
+    h1 { font-size: 22px; margin-bottom: 4px; }
+    h2 { font-size: 18px; margin-bottom: 6px; }
+    h3 { font-size: 15px; margin-bottom: 8px; }
+    .subtitle { font-size: 13px; color: var(--muted); margin-bottom: 18px; }
+
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
       color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input:focus, select:focus { border-color: var(--primary); }
+    input[readonly], input:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .field { margin-bottom: 14px; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .hint-line {
+      font-size: 12px;
+      color: var(--primary);
+      margin-top: -6px;
+      margin-bottom: 12px;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      transition: background 0.15s, opacity 0.15s;
+    }
+
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--primary);
+      color: var(--primary-text);
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-ghost:hover { background: var(--surface-2); }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
+
+    .btn-full { width: 100%; }
+
+    .alert {
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      margin-bottom: 14px;
       border: 1px solid transparent;
     }
-    .nav-item:hover {
-      background-color: var(--surface-2);
+
+    .alert-err {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+
+    .alert-ok {
+      background: var(--success-bg);
+      color: var(--success);
+      border-color: rgba(34, 197, 94, 0.35);
+    }
+
+    /* Uygulama Düzeni (Sol Menü + İçerik) */
+    .app-shell {
+      display: grid;
+      grid-template-columns: 245px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 18px 14px;
+      gap: 18px;
+    }
+
+    .brand {
+      padding: 6px 8px;
+    }
+
+    .brand strong { display: block; font-size: 16px; }
+    .brand span { font-size: 12px; color: var(--muted); }
+
+    .nav {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+    }
+
+    .nav button {
+      text-align: left;
+      background: transparent;
+      color: var(--muted);
+      padding: 10px 12px;
+      font-weight: 500;
+    }
+
+    .nav button:hover {
+      background: var(--surface-2);
       color: var(--text);
     }
-    .nav-item.active {
-      background-color: color-mix(in srgb, var(--accent) 16%, transparent);
-      color: var(--accent);
-      border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+
+    .nav button.active {
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--primary);
+      font-weight: 600;
     }
-    /* Sabit ~5 satır yüksekliğinde kaydırılabilir tablo */
-    .scroll-5-rows {
-      max-height: 248px;
-      overflow-y: auto;
+
+    .sidebar-footer {
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .user-box strong { display: block; font-size: 13px; }
+    .user-box span { font-size: 12px; color: var(--muted); }
+
+    .footer-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .main {
+      padding: 24px;
+      overflow-x: hidden;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+    }
+
+    .stat-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+
+    .stat-card span { font-size: 12px; color: var(--muted); }
+    .stat-card strong { display: block; font-size: 20px; margin-top: 4px; }
+
+    /* 5 Satırlık Kaydırılabilir Tablo */
+    .table-wrap {
+      border: 1px solid var(--border);
+      border-radius: 10px;
       overflow-x: auto;
-      scrollbar-width: thin;
-      scrollbar-color: var(--border) transparent;
+      overflow-y: auto;
+      max-height: 270px; /* Başlık + ~5 satır */
     }
-    .scroll-5-rows thead th {
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      min-width: 760px;
+    }
+
+    thead th {
       position: sticky;
       top: 0;
-      z-index: 2;
-      background-color: var(--surface-2);
+      z-index: 1;
+      background: var(--surface-2);
+      color: var(--muted);
+      text-align: left;
+      font-weight: 600;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    tbody td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: rgba(148, 163, 184, 0.06); }
+
+    .actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    /* Modallar */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 520px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .modal-meta {
+      font-size: 12px;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      margin-top: 2px;
+      word-break: break-all;
+    }
+
+    .modal-foot {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    @media (max-width: 900px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar { border-right: none; border-bottom: 1px solid var(--border); }
+      .nav { flex-direction: row; flex-wrap: wrap; }
+      .grid-4 { grid-template-columns: 1fr 1fr; }
+    }
+
+    @media (max-width: 560px) {
+      .grid-2, .grid-4 { grid-template-columns: 1fr; }
     }
   </style>
 </head>
-<body class="min-h-screen antialiased">
+<body>
 
-  <!-- 1. Giriş Ekranı (E-posta alanı yok; kullanıcı adı arka planda @kurum.com'a eşlenir) -->
-  <div id="authView" class="min-h-screen flex items-center justify-center p-4">
-    <div class="w-full max-w-md space-y-4">
-      <div class="panel rounded-2xl p-6 shadow-xl space-y-5">
-        <div class="flex items-start justify-between gap-3">
-          <div class="space-y-1.5">
-            <span class="inline-flex rounded-full bg-sky-500/15 px-3 py-0.5 text-xs font-semibold text-sky-400 border border-sky-500/30">
-              TYT / AYT Portalı
-            </span>
-            <h1 class="text-xl font-bold tracking-tight">Kullanıcı Girişi</h1>
-            <p class="text-xs" style="color: var(--muted);">
-              Kullanıcı Adı / Kurum Kodu girin · Arka planda <span class="font-mono">@kurum.com</span> eşlenerek işlenir
-            </p>
-          </div>
-          <button id="btnThemeAuth" type="button" class="field shrink-0 rounded-xl px-3 py-1.5 text-xs font-medium hover:opacity-90 transition cursor-pointer">
-            Açık Tema
-          </button>
-        </div>
-
-        <div id="authBanner" class="hidden rounded-xl border px-3.5 py-2.5 text-xs font-medium"></div>
-
-        <form id="loginForm" class="space-y-3">
-          <div>
-            <label for="loginRole" class="block text-xs mb-1" style="color: var(--muted);">Rol</label>
-            <select id="loginRole" class="field w-full rounded-xl px-3.5 py-2.5 text-sm">
-              <option value="super" selected>super (Sistem Yöneticisi)</option>
-              <option value="il">il (İl MEM)</option>
-              <option value="ilce">ilce (İlçe MEM)</option>
-              <option value="okul">okul (Kurum)</option>
-              <option value="ogrenci">ogrenci (Öğrenci)</option>
-            </select>
-          </div>
-          <div id="loginUsernameWrap">
-            <label id="loginUsernameLabel" for="loginUsername" class="block text-xs mb-1" style="color: var(--muted);">Kullanıcı Adı</label>
-            <input id="loginUsername" type="text" autocomplete="username" value="superadmin" placeholder="superadmin" class="field w-full rounded-xl px-3.5 py-2.5 text-sm" />
-          </div>
-          <div id="loginStudentWrap" class="hidden space-y-1.5">
-            <div class="grid grid-cols-2 gap-2.5">
-              <div>
-                <label for="loginKurumKodu" class="block text-xs mb-1" style="color: var(--muted);">Kurum Kodu</label>
-                <input id="loginKurumKodu" type="text" inputmode="numeric" placeholder="örn: 965412" class="field w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
-              </div>
-              <div>
-                <label for="loginOgrenciNo" class="block text-xs mb-1" style="color: var(--muted);">Öğrenci No</label>
-                <input id="loginOgrenciNo" type="text" inputmode="numeric" placeholder="örn: 1042" class="field w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
-              </div>
-            </div>
-            <div id="loginStudentHint" class="text-[11px] font-mono px-1" style="color: var(--muted);">
-              Giriş yapılacak kullanıcı: <span class="text-sky-400">-</span>
-            </div>
-          </div>
-          <div>
-            <label for="loginPassword" class="block text-xs mb-1" style="color: var(--muted);">Şifre</label>
-            <input id="loginPassword" type="password" autocomplete="current-password" value="123456" placeholder="123456" class="field w-full rounded-xl px-3.5 py-2.5 text-sm" required />
-          </div>
-          <button id="btnLogin" type="submit" class="btn-accent w-full rounded-xl px-4 py-2.5 text-sm font-semibold hover:opacity-95 transition cursor-pointer">
-            Giriş Yap
-          </button>
-        </form>
-
-        <!-- Hızlı ön izleme giriş kısayolları -->
-        <div class="subpanel rounded-xl p-3 space-y-2">
-          <div class="text-[11px] font-medium" style="color: var(--muted);">Hızlı Rol Ön İzleme (Şifre: <span class="font-mono">123456</span>)</div>
-          <div class="flex flex-wrap gap-1.5">
-            <button type="button" data-quick="superadmin" data-role="super" class="field rounded-lg px-2.5 py-1 text-[11px] font-mono hover:border-sky-400 transition cursor-pointer">superadmin</button>
-            <button type="button" data-quick="rize" data-role="il" class="field rounded-lg px-2.5 py-1 text-[11px] font-mono hover:border-sky-400 transition cursor-pointer">rize</button>
-            <button type="button" data-quick="merkez" data-role="ilce" class="field rounded-lg px-2.5 py-1 text-[11px] font-mono hover:border-sky-400 transition cursor-pointer">merkez</button>
-            <button type="button" data-quick="965412" data-role="okul" class="field rounded-lg px-2.5 py-1 text-[11px] font-mono hover:border-sky-400 transition cursor-pointer">965412</button>
-            <button type="button" data-quick="965412_1042" data-role="ogrenci" class="field rounded-lg px-2.5 py-1 text-[11px] font-mono hover:border-sky-400 transition cursor-pointer">965412_1042</button>
-          </div>
-        </div>
-
-        <div class="pt-2 border-t text-[11px] flex items-center justify-between" style="border-color: var(--border); color: var(--muted);">
-          <span>5 rol: super · il · ilce · okul · ogrenci</span>
-          <span class="text-emerald-400 font-medium">Yerel Ön İzleme</span>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 2. Oturum Açıldıktan Sonra: Sol Menülü Dashboard Düzeni -->
-  <div id="appShell" class="hidden min-h-screen flex">
-
-    <!-- Mobil Menü Karartma Katmanı -->
-    <div id="sidebarOverlay" class="hidden fixed inset-0 z-30 bg-black/60 lg:hidden"></div>
-
-    <!-- Sol Menü (Sidebar) -->
-    <aside id="sidebar" class="panel fixed inset-y-0 left-0 z-40 w-64 -translate-x-full lg:translate-x-0 lg:static lg:shrink-0 transition-transform duration-200 flex flex-col border-y-0 border-l-0">
-      <div class="p-4 border-b flex items-center justify-between gap-2" style="border-color: var(--border);">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <div class="btn-accent w-9 h-9 rounded-xl flex items-center justify-center font-bold text-sm shrink-0">
-            TY
-          </div>
-          <div class="min-w-0">
-            <div class="text-sm font-bold truncate">TYT / AYT Portalı</div>
-            <div class="text-[11px] truncate" style="color: var(--muted);">Sonuç &amp; Analiz Sistemi</div>
-          </div>
-        </div>
-        <button id="btnCloseSidebar" type="button" class="lg:hidden field rounded-lg px-2 py-1 text-xs cursor-pointer">
-          Kapat
-        </button>
+  <!-- GİRİŞ EKRANI -->
+  <div id="authScreen" class="auth-wrap">
+    <div class="auth-card">
+      <div class="auth-top">
+        <span class="badge">TYT / AYT Portalı</span>
+        <button id="themeToggleAuth" class="btn-ghost btn-sm" type="button">Açık Tema</button>
       </div>
 
-      <!-- Sekme Bağlantıları -->
-      <nav class="flex-1 p-3 space-y-1.5 overflow-y-auto" aria-label="Sol Menü">
-        <button type="button" data-tab="overview" class="nav-item active w-full flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-medium transition cursor-pointer text-left">
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
-          <span>Genel Bakış</span>
-        </button>
+      <h1>Kullanıcı Girişi</h1>
+      <p class="subtitle">Önce rol seçin, ardından bilgilerinizi girin. Arka planda <code>@kurum.com</code> ile doğrulanır.</p>
 
-        <button id="navUsers" type="button" data-tab="users" class="hidden nav-item w-full flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium transition cursor-pointer text-left">
-          <span class="flex items-center gap-2.5">
-            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-            <span>Kullanıcılar</span>
-          </span>
-          <span id="sidebarUsersCount" class="rounded-full bg-sky-500/15 px-2 py-0.5 text-[11px] font-semibold text-sky-400">0</span>
-        </button>
+      <div id="loginMsg" class="alert alert-err hidden"></div>
 
-        <button type="button" data-tab="exams" class="nav-item w-full flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-medium transition cursor-pointer text-left">
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-          <span>Sınavlar</span>
-        </button>
-
-        <button type="button" data-tab="analysis" class="nav-item w-full flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-medium transition cursor-pointer text-left">
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
-          <span>Sonuçlar &amp; Analiz</span>
-        </button>
-      </nav>
-
-      <!-- Alt Kısım: Kullanıcı Bilgisi, Tema ve Çıkış -->
-      <div class="p-3 border-t space-y-2.5" style="border-color: var(--border);">
-        <div class="subpanel rounded-xl p-3 space-y-1">
-          <div id="whoamiLabel" class="text-xs font-semibold truncate">-</div>
-          <div class="flex items-center justify-between gap-2">
-            <span id="whoamiUsername" class="text-[11px] font-mono truncate" style="color: var(--muted);">-</span>
-            <span id="roleBadge" class="rounded-full bg-sky-500/20 px-2 py-0.5 text-[10px] font-semibold text-sky-400 border border-sky-500/30 shrink-0">
-              -
-            </span>
-          </div>
-        </div>
-        <div class="grid grid-cols-2 gap-2">
-          <button id="btnTheme" type="button" class="field rounded-xl px-2.5 py-2 text-xs font-medium hover:opacity-90 transition cursor-pointer">
-            Açık Tema
-          </button>
-          <button id="btnLogout" type="button" class="rounded-xl border border-rose-500/40 bg-rose-500/10 px-2.5 py-2 text-xs font-semibold text-rose-400 hover:bg-rose-500/20 transition cursor-pointer">
-            Çıkış Yap
-          </button>
-        </div>
-      </div>
-    </aside>
-
-    <!-- Sağ Ana İçerik Alanı -->
-    <div class="flex-1 min-w-0 flex flex-col">
-      <header class="panel border-x-0 border-t-0 px-4 py-3 sm:px-6 flex items-center justify-between gap-3 sticky top-0 z-20">
-        <div class="flex items-center gap-3 min-w-0">
-          <button id="btnOpenSidebar" type="button" class="lg:hidden field rounded-xl p-2 cursor-pointer" aria-label="Menüyü Aç">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
-          </button>
-          <div class="min-w-0">
-            <h1 id="pageTitle" class="text-base sm:text-lg font-bold truncate">Genel Bakış</h1>
-            <p id="pageSubtitle" class="text-xs truncate" style="color: var(--muted);">Yetki, kapsam ve özet bilgileriniz</p>
-          </div>
-        </div>
-
-        <div class="flex items-center gap-2 shrink-0">
-          <span class="hidden sm:inline-flex rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-medium text-emerald-400 border border-emerald-500/30">
-            Çevrimdışı Ön İzleme
-          </span>
-          <button id="btnRefreshAll" type="button" class="field rounded-xl px-3.5 py-2 text-xs font-medium hover:opacity-90 transition cursor-pointer">
-            Yenile
-          </button>
-        </div>
-      </header>
-
-      <main class="flex-1 p-4 sm:p-6 space-y-5 max-w-6xl w-full mx-auto">
-        <div id="globalBanner" class="hidden rounded-xl border px-4 py-3 text-xs sm:text-sm font-medium"></div>
-
-        <!-- SEKME 1: Genel Bakış -->
-        <section id="tab-overview" class="space-y-5">
-          <div class="panel rounded-2xl p-4 sm:p-5 shadow-md space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 class="text-base sm:text-lg font-semibold">Yetki ve Kapsam Özeti</h2>
-                <p class="text-xs" style="color: var(--muted);">Aktif oturumun <span class="font-mono">profiles</span> tablosu karşılığı</p>
-              </div>
-              <span class="rounded-full bg-indigo-500/15 px-3 py-0.5 text-xs font-medium text-indigo-400 border border-indigo-500/30">
-                Salt-Okunur
-              </span>
-            </div>
-
-            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <div class="subpanel rounded-xl p-4">
-                <div class="text-xs" style="color: var(--muted);">Rol</div>
-                <div id="scopeRole" class="text-lg font-bold text-sky-400 mt-1">-</div>
-              </div>
-              <div class="subpanel rounded-xl p-4">
-                <div class="text-xs" style="color: var(--muted);">İl / İlçe</div>
-                <div id="scopeLocation" class="text-lg font-bold mt-1">-</div>
-              </div>
-              <div class="subpanel rounded-xl p-4">
-                <div class="text-xs" style="color: var(--muted);">Kurum Kodu</div>
-                <div id="scopeKurum" class="text-lg font-mono font-bold mt-1">-</div>
-              </div>
-              <div class="subpanel rounded-xl p-4">
-                <div class="text-xs" style="color: var(--muted);">Öğrenci No</div>
-                <div id="scopeOgrenciNo" class="text-lg font-mono font-bold mt-1">-</div>
-              </div>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div class="panel rounded-2xl p-4 space-y-1">
-              <div class="text-xs" style="color: var(--muted);">Toplam Kayıtlı Kullanıcı</div>
-              <div id="statTotalUsers" class="text-2xl font-bold text-sky-400">-</div>
-              <div class="text-[11px]" style="color: var(--muted);">Bellek içi ön izleme sayımı</div>
-            </div>
-            <div class="panel rounded-2xl p-4 space-y-1">
-              <div class="text-xs" style="color: var(--muted);">Tanımlı Sınav</div>
-              <div class="text-2xl font-bold">0</div>
-              <div class="text-[11px]" style="color: var(--muted);">Sonraki adımda eklenecek</div>
-            </div>
-            <div class="panel rounded-2xl p-4 space-y-1">
-              <div class="text-xs" style="color: var(--muted);">Oturum Durumu</div>
-              <div class="text-2xl font-bold text-emerald-400">Aktif</div>
-              <div class="text-[11px]" style="color: var(--muted);">Supabase entegrasyonuna hazır</div>
-            </div>
-          </div>
-        </section>
-
-        <!-- SEKME 2: Kullanıcılar (SADECE super rolüne görünür) -->
-        <section id="tab-users" class="hidden space-y-5">
-          <div class="panel rounded-2xl p-4 sm:p-5 shadow-md space-y-6">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 class="text-base sm:text-lg font-semibold">Kullanıcı Yönetimi</h2>
-                <p class="text-xs" style="color: var(--muted);">
-                  Yeni kullanıcı ekleme ve profil düzenleme / şifre sıfırlama / silme işlemleri
-                </p>
-              </div>
-              <span class="rounded-full bg-emerald-500/15 px-3 py-0.5 text-xs font-semibold text-emerald-400 border border-emerald-500/30">
-                Super Yetkisi
-              </span>
-            </div>
-
-            <!-- 1. Yeni Kullanıcı Ekle Formu -->
-            <div class="subpanel rounded-xl p-4 space-y-3">
-              <div>
-                <h3 class="text-sm font-semibold">Yeni Kullanıcı Ekle</h3>
-                <p class="text-xs mt-0.5" style="color: var(--muted);">
-                  Kullanıcı adı arka planda <span class="font-mono">@kurum.com</span> uzantısına çevrilir · Şifre varsayılan <span class="font-mono">123456</span>
-                </p>
-              </div>
-
-              <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <div>
-                  <label for="newRole" class="block text-xs mb-1" style="color: var(--muted);">Rol</label>
-                  <select id="newRole" class="field w-full rounded-xl px-3.5 py-2.5 text-sm">
-                    <option value="super">super</option>
-                    <option value="il">il</option>
-                    <option value="ilce">ilce</option>
-                    <option value="okul">okul</option>
-                    <option value="ogrenci" selected>ogrenci</option>
-                  </select>
-                </div>
-                <div>
-                  <label for="newUsername" class="block text-xs mb-1" style="color: var(--muted);">Kullanıcı Adı (Otomatik)</label>
-                  <input id="newUsername" type="text" readonly tabindex="-1" placeholder="Otomatik oluşturulur"
-                    class="field w-full rounded-xl border-dashed px-3.5 py-2.5 text-sm font-mono opacity-85 cursor-not-allowed select-all" />
-                </div>
-                <div>
-                  <label for="newFullName" class="block text-xs mb-1" style="color: var(--muted);">Ad Soyad / Kurum Adı</label>
-                  <input id="newFullName" type="text" placeholder="Ad Soyad" class="field w-full rounded-xl px-3.5 py-2.5 text-sm" />
-                </div>
-                <div>
-                  <label for="newPassword" class="block text-xs mb-1" style="color: var(--muted);">Şifre (varsayılan: 123456)</label>
-                  <input id="newPassword" type="text" value="123456" placeholder="123456" class="field w-full rounded-xl px-3.5 py-2.5 text-sm" />
-                </div>
-              </div>
-
-              <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <div id="ilFieldWrap">
-                  <label for="newIl" class="block text-xs mb-1" style="color: var(--muted);">İl</label>
-                  <input id="newIl" type="text" value="Rize" placeholder="İl" class="field w-full rounded-xl px-3.5 py-2.5 text-sm" />
-                </div>
-                <div id="ilceFieldWrap">
-                  <label for="newIlce" class="block text-xs mb-1" style="color: var(--muted);">İlçe</label>
-                  <input id="newIlce" type="text" value="Merkez" placeholder="İlçe" class="field w-full rounded-xl px-3.5 py-2.5 text-sm" />
-                </div>
-                <div id="kurumFieldWrap">
-                  <label for="newKurumKodu" class="block text-xs mb-1" style="color: var(--muted);">Kurum Kodu</label>
-                  <input id="newKurumKodu" type="text" placeholder="ör: 965412" class="field w-full rounded-xl px-3.5 py-2.5 text-sm" />
-                </div>
-                <div id="ogrenciNoFieldWrap">
-                  <label for="newOgrenciNo" class="block text-xs mb-1" style="color: var(--muted);">Öğrenci No</label>
-                  <input id="newOgrenciNo" type="text" placeholder="ör: 1042" class="field w-full rounded-xl px-3.5 py-2.5 text-sm" />
-                </div>
-              </div>
-
-              <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
-                <div id="adminMsg" class="text-xs sm:text-sm" style="color: var(--muted);"></div>
-                <button id="btnSaveUser" type="button" class="btn-accent rounded-xl px-4 py-2.5 text-sm font-semibold hover:opacity-95 transition cursor-pointer">
-                  Kullanıcı Kaydet
-                </button>
-              </div>
-            </div>
-
-            <!-- 2. Kullanıcı Profilleri Kartı (Rol Filtresi + Sabit 5 Satır Kaydırılabilir Tablo) -->
-            <div class="space-y-2.5">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <h3 class="text-sm font-semibold">Kullanıcı Profilleri</h3>
-                <div class="flex items-center gap-2">
-                  <select id="roleFilter" aria-label="Rol Filtresi" class="field rounded-xl px-3 py-1.5 text-xs sm:text-sm">
-                    <option value="all">Tüm Roller</option>
-                    <option value="super">super</option>
-                    <option value="il">il</option>
-                    <option value="ilce">ilce</option>
-                    <option value="okul">okul</option>
-                    <option value="ogrenci">ogrenci</option>
-                  </select>
-                  <span id="profileCountLabel" class="text-xs" style="color: var(--muted);">0 kayıt</span>
-                </div>
-              </div>
-
-              <div class="scroll-5-rows rounded-xl border" style="border-color: var(--border);">
-                <table class="w-full min-w-[880px] text-left text-sm">
-                  <thead class="text-xs uppercase tracking-wider" style="color: var(--muted);">
-                    <tr>
-                      <th class="py-2.5 px-3.5">Ad Soyad</th>
-                      <th class="py-2.5 px-3.5">Kullanıcı</th>
-                      <th class="py-2.5 px-3.5">Rol</th>
-                      <th class="py-2.5 px-3.5">İl / İlçe</th>
-                      <th class="py-2.5 px-3.5">Kurum Kodu</th>
-                      <th class="py-2.5 px-3.5">Öğrenci No</th>
-                      <th class="py-2.5 px-3.5">Durum</th>
-                      <th class="py-2.5 px-3.5 text-right">İşlemler</th>
-                    </tr>
-                  </thead>
-                  <tbody id="profilesBody" class="divide-y" style="border-color: var(--border);"></tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- SEKME 3: Sınavlar -->
-        <section id="tab-exams" class="hidden">
-          <div class="panel rounded-2xl p-6 text-center space-y-2">
-            <div class="mx-auto w-12 h-12 rounded-2xl bg-sky-500/15 text-sky-400 flex items-center justify-center">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-            </div>
-            <h2 class="text-base sm:text-lg font-semibold">TYT / AYT Sınav Tanımları</h2>
-            <p class="text-xs sm:text-sm max-w-md mx-auto" style="color: var(--muted);">
-              Bu sekme bir sonraki adımda sınav ekleme, akademik yıl gruplama ve cevap anahtarı / kazanım yönetimi için hazırlanacaktır.
-            </p>
-          </div>
-        </section>
-
-        <!-- SEKME 4: Sonuçlar & Analiz -->
-        <section id="tab-analysis" class="hidden">
-          <div class="panel rounded-2xl p-6 text-center space-y-2">
-            <div class="mx-auto w-12 h-12 rounded-2xl bg-indigo-500/15 text-indigo-400 flex items-center justify-center">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
-            </div>
-            <h2 class="text-base sm:text-lg font-semibold">Sonuçlar &amp; Analiz</h2>
-            <p class="text-xs sm:text-sm max-w-md mx-auto" style="color: var(--muted);">
-              Bu sekme Excel'den toplu sonuç yükleme, net/puan hesaplama, sıralama ve kazanım analiz raporları için hazırlanacaktır.
-            </p>
-          </div>
-        </section>
-      </main>
-    </div>
-  </div>
-
-  <!-- 3. Düzenleme Modalı (Yeni Şifre alanı dahil) -->
-  <div id="editModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3">
-    <div class="panel w-full max-w-lg rounded-2xl p-5 shadow-2xl space-y-4">
-      <div class="flex items-center justify-between">
-        <div>
-          <h3 class="text-base font-semibold">Kullanıcı Profili Düzenle</h3>
-          <p id="editSubtitle" class="text-xs font-mono mt-0.5" style="color: var(--muted);"></p>
-        </div>
-        <button id="btnCloseEdit" type="button" class="field rounded-lg px-2.5 py-1 text-xs cursor-pointer">Kapat</button>
-      </div>
-
-      <form id="editForm" class="space-y-3">
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div>
-            <label for="editFullName" class="block text-xs mb-1" style="color: var(--muted);">Ad Soyad</label>
-            <input id="editFullName" type="text" class="field w-full rounded-xl px-3.5 py-2 text-sm" />
-          </div>
-          <div>
-            <label for="editRole" class="block text-xs mb-1" style="color: var(--muted);">Rol</label>
-            <select id="editRole" class="field w-full rounded-xl px-3.5 py-2 text-sm">
-              <option value="super">super</option>
-              <option value="il">il</option>
-              <option value="ilce">ilce</option>
-              <option value="okul">okul</option>
-              <option value="ogrenci">ogrenci</option>
-            </select>
-          </div>
-          <div>
-            <label for="editIl" class="block text-xs mb-1" style="color: var(--muted);">İl</label>
-            <input id="editIl" type="text" class="field w-full rounded-xl px-3.5 py-2 text-sm" />
-          </div>
-          <div>
-            <label for="editIlce" class="block text-xs mb-1" style="color: var(--muted);">İlçe</label>
-            <input id="editIlce" type="text" class="field w-full rounded-xl px-3.5 py-2 text-sm" />
-          </div>
-          <div>
-            <label for="editKurumKodu" class="block text-xs mb-1" style="color: var(--muted);">Kurum Kodu</label>
-            <input id="editKurumKodu" type="text" class="field w-full rounded-xl px-3.5 py-2 text-sm" />
-          </div>
-          <div>
-            <label for="editOgrenciNo" class="block text-xs mb-1" style="color: var(--muted);">Öğrenci No</label>
-            <input id="editOgrenciNo" type="text" class="field w-full rounded-xl px-3.5 py-2 text-sm" />
-          </div>
-        </div>
-
-        <div>
-          <label for="editIsActive" class="block text-xs mb-1" style="color: var(--muted);">Durum</label>
-          <select id="editIsActive" class="field w-full rounded-xl px-3.5 py-2 text-sm">
-            <option value="true">Aktif</option>
-            <option value="false">Pasif</option>
+      <form id="loginForm">
+        <div class="field">
+          <label for="loginRole">Rol</label>
+          <select id="loginRole">
+            <option value="okul">Okul</option>
+            <option value="ogrenci">Öğrenci</option>
+            <option value="ilce">İlçe</option>
+            <option value="il">İl</option>
+            <option value="super">Super Admin</option>
           </select>
         </div>
 
-        <div>
-          <label for="editNewPass" class="block text-xs mb-1" style="color: var(--muted);">Yeni Şifre (isteğe bağlı)</label>
-          <input id="editNewPass" type="text" placeholder="Boş bırakılırsa değişmez (en az 6 karakter)" class="field w-full rounded-xl px-3.5 py-2 text-sm" />
+        <div id="singleUserWrap" class="field">
+          <label id="loginUserLabel" for="loginUsername">Kurum Kodu</label>
+          <input id="loginUsername" type="text" placeholder="örn: 965412" autocomplete="username" />
         </div>
 
-        <div id="editMsg" class="text-xs font-medium min-h-[1rem]"></div>
-
-        <div class="flex items-center justify-end gap-2 pt-1">
-          <button id="btnCancelEdit" type="button" class="field rounded-xl px-4 py-2 text-sm font-medium cursor-pointer">İptal</button>
-          <button id="btnSaveEdit" type="submit" class="btn-accent rounded-xl px-4 py-2 text-sm font-semibold cursor-pointer">Kaydet</button>
+        <div id="studentUserWrap" class="hidden">
+          <div class="grid-2">
+            <div class="field">
+              <label for="loginKurumKodu">Kurum Kodu</label>
+              <input id="loginKurumKodu" type="text" placeholder="örn: 965412" />
+            </div>
+            <div class="field">
+              <label for="loginOgrenciNo">Öğrenci No</label>
+              <input id="loginOgrenciNo" type="text" placeholder="örn: 1042" />
+            </div>
+          </div>
+          <div id="studentPreview" class="hint-line">Giriş yapılacak kullanıcı: kurumkodu_ogrencino</div>
         </div>
+
+        <div class="field">
+          <label for="loginPassword">Şifre</label>
+          <input id="loginPassword" type="password" value="123456" placeholder="Şifreniz" autocomplete="current-password" required />
+        </div>
+
+        <button id="btnLogin" type="submit" class="btn-primary btn-full">Giriş Yap</button>
       </form>
     </div>
   </div>
 
-  <!-- 4. Silme Onay Modalı -->
-  <div id="deleteModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3">
-    <div class="panel w-full max-w-md rounded-2xl p-5 shadow-2xl space-y-4">
-      <h3 class="text-base font-semibold text-rose-400">Kullanıcı Profili Sil</h3>
-      <p id="deletePromptText" class="text-sm leading-relaxed" style="color: var(--muted);"></p>
-      <div class="flex items-center justify-end gap-2 pt-1">
-        <button id="btnCancelDelete" type="button" class="field rounded-xl px-4 py-2 text-sm font-medium cursor-pointer">Vazgeç</button>
-        <button id="btnConfirmDelete" type="button" class="rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-500 transition cursor-pointer">
-          Evet, Sil
-        </button>
+  <!-- ANA UYGULAMA -->
+  <div id="appScreen" class="app-shell hidden">
+    <aside class="sidebar">
+      <div class="brand">
+        <strong>TYT / AYT Portalı</strong>
+        <span>Canlı Supabase Bağlantısı</span>
+      </div>
+
+      <nav class="nav">
+        <button type="button" data-tab="overview" class="active">Genel Bakış</button>
+        <button type="button" data-tab="users" id="navUsersBtn" class="hidden">Kullanıcılar</button>
+        <button type="button" data-tab="exams">Sınavlar</button>
+        <button type="button" data-tab="results">Sonuçlar &amp; Analiz</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-box">
+          <strong id="sidebarUserName">-</strong>
+          <span id="sidebarUserMeta">-</span>
+        </div>
+        <div class="footer-actions">
+          <button id="themeToggleApp" class="btn-ghost btn-sm" type="button" style="flex:1;">Tema</button>
+          <button id="btnLogout" class="btn-ghost btn-sm" type="button" style="flex:1;">Çıkış</button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <!-- GENEL BAKIŞ -->
+      <section id="tab-overview">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Genel Bakış</h2>
+              <p class="subtitle" style="margin-bottom:0;">Oturum kapsamınız ve yetki bilgileriniz</p>
+            </div>
+            <span id="overviewRoleBadge" class="badge badge-role">-</span>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-card">
+              <span>Kullanıcı Adı</span>
+              <strong id="ovUsername">-</strong>
+            </div>
+            <div class="stat-card">
+              <span>İl / İlçe</span>
+              <strong id="ovLocation">-</strong>
+            </div>
+            <div class="stat-card">
+              <span>Kurum Kodu</span>
+              <strong id="ovKurum">-</strong>
+            </div>
+            <div class="stat-card">
+              <span>Öğrenci No</span>
+              <strong id="ovOgrenciNo">-</strong>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- KULLANICILAR (SADECE SUPER) -->
+      <section id="tab-users" class="hidden">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Yeni Kullanıcı Ekle</h2>
+              <p class="subtitle" style="margin-bottom:0;">Kullanıcı adı role göre otomatik oluşur · Arka planda <code>@kurum.com</code> kullanılır · Şifre varsayılan <code>123456</code></p>
+            </div>
+            <span class="badge">Super Yetkisi</span>
+          </div>
+
+          <div id="userFormMsg" class="alert hidden"></div>
+
+          <form id="createUserForm">
+            <div class="grid-4">
+              <div class="field">
+                <label for="newRole">Rol</label>
+                <select id="newRole">
+                  <option value="il">il</option>
+                  <option value="ilce">ilce</option>
+                  <option value="okul" selected>okul</option>
+                  <option value="ogrenci">ogrenci</option>
+                  <option value="super">super</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="newUsername">Kullanıcı Adı (Otomatik)</label>
+                <input id="newUsername" type="text" readonly placeholder="Otomatik oluşturulur" />
+              </div>
+              <div class="field">
+                <label for="newFullName">Ad Soyad / Kurum Adı</label>
+                <input id="newFullName" type="text" placeholder="örn: Rize Anadolu Lisesi" />
+              </div>
+              <div class="field">
+                <label for="newPass">Şifre (varsayılan: 123456)</label>
+                <input id="newPass" type="text" value="123456" placeholder="En az 6 karakter" />
+              </div>
+            </div>
+
+            <div class="grid-4">
+              <div class="field">
+                <label for="newIl">İl</label>
+                <input id="newIl" type="text" value="Rize" placeholder="örn: Rize" />
+              </div>
+              <div class="field">
+                <label for="newIlce">İlçe</label>
+                <input id="newIlce" type="text" placeholder="örn: Merkez" />
+              </div>
+              <div class="field">
+                <label for="newKurum">Kurum Kodu</label>
+                <input id="newKurum" type="text" placeholder="örn: 965412" />
+              </div>
+              <div class="field">
+                <label for="newOgrenciNo">Öğrenci No</label>
+                <input id="newOgrenciNo" type="text" placeholder="örn: 1042" />
+              </div>
+            </div>
+
+            <div style="display:flex; justify-content:flex-end;">
+              <button id="btnCreateUser" type="submit" class="btn-primary">Kullanıcı Kaydet</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>Kullanıcı Profilleri</h3>
+            <div class="toolbar">
+              <select id="roleFilter" style="width:auto;">
+                <option value="all">Tüm Roller</option>
+                <option value="super">super</option>
+                <option value="il">il</option>
+                <option value="ilce">ilce</option>
+                <option value="okul">okul</option>
+                <option value="ogrenci">ogrenci</option>
+              </select>
+              <span id="profileCount" style="font-size:12px; color:var(--muted);">0 kayıt</span>
+              <button id="btnRefreshProfiles" type="button" class="btn-ghost btn-sm">Yenile</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Ad Soyad</th>
+                  <th>Kullanıcı</th>
+                  <th>Rol</th>
+                  <th>İl / İlçe</th>
+                  <th>Kurum Kodu</th>
+                  <th>Öğrenci No</th>
+                  <th>Durum</th>
+                  <th>İşlem</th>
+                </tr>
+              </thead>
+              <tbody id="profilesBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- SINAVLAR -->
+      <section id="tab-exams" class="hidden">
+        <div class="card">
+          <h2>Sınavlar</h2>
+          <p class="subtitle">TYT / AYT sınav tanımlama ve Excel sonuç yükleme ekranı bir sonraki adımda bu sekmeye eklenecektir.</p>
+        </div>
+      </section>
+
+      <!-- SONUÇLAR -->
+      <section id="tab-results" class="hidden">
+        <div class="card">
+          <h2>Sonuçlar &amp; Analiz</h2>
+          <p class="subtitle">İl, ilçe, okul ve öğrenci bazlı sınav sonuçları ile net/puan analizleri bu sekmede görüntülenecektir.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- DÜZENLE MODALI -->
+  <div id="editModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <h3>Kullanıcı Profili Düzenle</h3>
+          <div id="editMeta" class="modal-meta"></div>
+        </div>
+        <button id="btnCloseEdit" class="btn-ghost btn-sm" type="button">Kapat</button>
+      </div>
+
+      <div id="editMsg" class="alert hidden"></div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="editFullName">Ad Soyad</label>
+          <input id="editFullName" type="text" />
+        </div>
+        <div class="field">
+          <label for="editRole">Rol</label>
+          <select id="editRole">
+            <option value="super">super</option>
+            <option value="il">il</option>
+            <option value="ilce">ilce</option>
+            <option value="okul">okul</option>
+            <option value="ogrenci">ogrenci</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="editIl">İl</label>
+          <input id="editIl" type="text" />
+        </div>
+        <div class="field">
+          <label for="editIlce">İlçe</label>
+          <input id="editIlce" type="text" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="editKurum">Kurum Kodu</label>
+          <input id="editKurum" type="text" />
+        </div>
+        <div class="field">
+          <label for="editOgrenciNo">Öğrenci No</label>
+          <input id="editOgrenciNo" type="text" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="editIsActive">Durum</label>
+          <select id="editIsActive">
+            <option value="true">Aktif</option>
+            <option value="false">Pasif</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="editNewPass">Yeni Şifre (isteğe bağlı)</label>
+          <input id="editNewPass" type="text" placeholder="Boş bırakılırsa değişmez" />
+        </div>
+      </div>
+
+      <div class="modal-foot">
+        <button id="btnCancelEdit" class="btn-ghost" type="button">İptal</button>
+        <button id="btnSaveEdit" class="btn-primary" type="button">Kaydet</button>
       </div>
     </div>
   </div>
 
-  <script>
-    const $ = (id) => document.getElementById(id);
-
-    const TAB_META = {
-      overview: { title: "Genel Bakış", subtitle: "Yetki, kapsam ve özet bilgileriniz" },
-      users: { title: "Kullanıcılar", subtitle: "Yeni kullanıcı ekleme ve profil yönetimi" },
-      exams: { title: "Sınavlar", subtitle: "TYT / AYT sınav tanımları ve cevap anahtarları" },
-      analysis: { title: "Sonuçlar & Analiz", subtitle: "Excel aktarımı, net/puan ve kazanım analizleri" }
-    };
-
-    // Çevrimdışı ön izleme için örnek başlangıç verileri (canlıda Supabase'den okunur)
-    const INITIAL_PROFILES = [
-      { id: "f5b8eaba-d6de-4532-9bb2-d7cf6049e0fd", full_name: "Sistem Yöneticisi", username: "superadmin", role: "super", il: "Rize", ilce: null, kurum_kodu: null, ogrenci_no: null, is_active: true, _pass: "123456" },
-      { id: "397bb564-6ece-4ccc-a1ae-dc03ca593611", full_name: "Rize İl MEM", username: "rize", role: "il", il: "Rize", ilce: null, kurum_kodu: null, ogrenci_no: null, is_active: true, _pass: "123456" },
-      { id: "0dfa76a9-cd75-40fd-a6b5-9c43ee01025a", full_name: "Merkez İlçe MEM", username: "merkez", role: "ilce", il: "Rize", ilce: "Merkez", kurum_kodu: null, ogrenci_no: null, is_active: true, _pass: "123456" },
-      { id: "73d060ad-6670-47f5-a24d-3d2e1566d982", full_name: "Rize Anadolu Lisesi", username: "965412", role: "okul", il: "Rize", ilce: "Merkez", kurum_kodu: "965412", ogrenci_no: null, is_active: true, _pass: "123456" },
-      { id: "a12f9b10-44c1-4d88-9e21-88c1a2039b11", full_name: "Zeynep Yılmaz", username: "965412_1042", role: "ogrenci", il: "Rize", ilce: "Merkez", kurum_kodu: "965412", ogrenci_no: "1042", is_active: true, _pass: "123456" }
-    ];
-
-    const state = {
-      theme: "dark",
-      activeTab: "overview",
-      profile: null,
-      profiles: INITIAL_PROFILES.map((item) => ({ ...item })),
-      roleFilter: "all",
-      editingId: null,
-      deletingProfile: null
-    };
-
-    const escapeHtml = (v) =>
-      String(v ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-
-    const toInternalEmail = (u) => {
-      const clean = String(u ?? "").trim().toLowerCase().replace(/\s+/g, "");
-      if (!clean) return "";
-      return clean.includes("@") ? clean : `${clean}@kurum.com`;
-    };
-
-    const normalizeTurkishSlug = (v) =>
-      String(v ?? "")
-        .trim()
-        .toLocaleLowerCase("tr-TR")
-        .replace(/ç/g, "c")
-        .replace(/ğ/g, "g")
-        .replace(/ı/g, "i")
-        .replace(/ö/g, "o")
-        .replace(/ş/g, "s")
-        .replace(/ü/g, "u")
-        .replace(/\s+/g, "")
-        .replace(/[^a-z0-9_-]/g, "");
-
-    function generateId() {
-      if (window.crypto && typeof window.crypto.randomUUID === "function") {
-        return window.crypto.randomUUID();
-      }
-      return "usr-" + Math.random().toString(16).slice(2, 10) + "-" + Date.now().toString(16);
-    }
-
-    function computeAutoUsername() {
-      const role = $("newRole").value;
-      const il = $("newIl").value.trim();
-      const ilce = $("newIlce").value.trim();
-      const kurumKodu = $("newKurumKodu").value.trim();
-      const ogrenciNo = $("newOgrenciNo").value.trim();
-
-      let username = "";
-      if (role === "super") username = "superadmin";
-      else if (role === "il") username = normalizeTurkishSlug(il);
-      else if (role === "ilce") username = normalizeTurkishSlug(ilce);
-      else if (role === "okul") username = kurumKodu;
-      else if (role === "ogrenci") username = kurumKodu && ogrenciNo ? `${kurumKodu}_${ogrenciNo}` : "";
-
-      $("newUsername").value = username;
-      return username;
-    }
-
-    function showBanner(message, type = "info", targetId = "globalBanner") {
-      const el = $(targetId);
-      if (!el) return;
-      if (!message) {
-        el.classList.add("hidden");
-        return;
-      }
-      el.classList.remove(
-        "hidden",
-        "border-emerald-500/40", "bg-emerald-500/10", "text-emerald-300",
-        "border-rose-500/40", "bg-rose-500/10", "text-rose-300",
-        "border-sky-500/40", "bg-sky-500/10", "text-sky-300"
-      );
-      if (type === "success") el.classList.add("border-emerald-500/40", "bg-emerald-500/10", "text-emerald-300");
-      else if (type === "error") el.classList.add("border-rose-500/40", "bg-rose-500/10", "text-rose-300");
-      else el.classList.add("border-sky-500/40", "bg-sky-500/10", "text-sky-300");
-      el.textContent = message;
-    }
-
-    function applyTheme() {
-      document.documentElement.setAttribute("data-theme", state.theme);
-      const label = state.theme === "dark" ? "Açık Tema" : "Koyu Tema";
-      $("btnTheme").textContent = label;
-      $("btnThemeAuth").textContent = label;
-    }
-
-    function openMobileSidebar() {
-      $("sidebar").classList.remove("-translate-x-full");
-      $("sidebarOverlay").classList.remove("hidden");
-    }
-
-    function closeMobileSidebar() {
-      $("sidebar").classList.add("-translate-x-full");
-      $("sidebarOverlay").classList.add("hidden");
-    }
-
-    function switchTab(tabKey) {
-      if (tabKey === "users" && state.profile?.role !== "super") tabKey = "overview";
-      state.activeTab = tabKey;
-
-      ["overview", "users", "exams", "analysis"].forEach((key) => {
-        const panel = $(`tab-${key}`);
-        if (panel) panel.classList.toggle("hidden", key !== tabKey);
-      });
-
-      document.querySelectorAll("button[data-tab]").forEach((btn) => {
-        btn.classList.toggle("active", btn.dataset.tab === tabKey);
-      });
-
-      const meta = TAB_META[tabKey] || TAB_META.overview;
-      $("pageTitle").textContent = meta.title;
-      $("pageSubtitle").textContent = meta.subtitle;
-      closeMobileSidebar();
-    }
-
-    function syncNewRoleFields() {
-      const role = $("newRole").value;
-      const needsIl = role === "il" || role === "ilce" || role === "okul" || role === "ogrenci";
-      const needsIlce = role === "ilce" || role === "okul" || role === "ogrenci";
-      const needsKurum = role === "okul" || role === "ogrenci";
-      const isStudent = role === "ogrenci";
-
-      $("ilFieldWrap").classList.toggle("opacity-50", !needsIl);
-      $("newIl").disabled = !needsIl;
-
-      $("ilceFieldWrap").classList.toggle("opacity-50", !needsIlce);
-      $("newIlce").disabled = !needsIlce;
-
-      $("kurumFieldWrap").classList.toggle("opacity-50", !needsKurum);
-      $("newKurumKodu").disabled = !needsKurum;
-      if (!needsKurum) $("newKurumKodu").value = "";
-
-      $("ogrenciNoFieldWrap").classList.toggle("opacity-50", !isStudent);
-      $("newOgrenciNo").disabled = !isStudent;
-      if (!isStudent) $("newOgrenciNo").value = "";
-
-      computeAutoUsername();
-    }
-
-    function renderScopeCard() {
-      const p = state.profile;
-      if (!p) return;
-      $("scopeRole").textContent = p.role || "-";
-      $("scopeLocation").textContent = [p.il, p.ilce].filter(Boolean).join(" / ") || "-";
-      $("scopeKurum").textContent = p.kurum_kodu || "-";
-      $("scopeOgrenciNo").textContent = p.ogrenci_no || "-";
-    }
-
-    function renderProfiles() {
-      const rows = state.profiles.filter((p) =>
-        state.roleFilter === "all" ? true : p.role === state.roleFilter
-      );
-
-      if (!rows.length) {
-        $("profilesBody").innerHTML = `
-          <tr>
-            <td colspan="8" class="py-6 px-3.5 text-center text-xs" style="color: var(--muted);">
-              Kayıt bulunamadı.
-            </td>
-          </tr>
-        `;
-      } else {
-        $("profilesBody").innerHTML = rows.map((p) => `
-          <tr class="hover:bg-sky-500/5 transition">
-            <td class="py-2 px-3.5 font-medium">${escapeHtml(p.full_name || "-")}</td>
-            <td class="py-2 px-3.5 font-mono text-xs">${escapeHtml(p.username || "-")}</td>
-            <td class="py-2 px-3.5">
-              <span class="rounded-full bg-sky-500/15 px-2.5 py-0.5 text-xs font-semibold text-sky-400">
-                ${escapeHtml(p.role)}
-              </span>
-            </td>
-            <td class="py-2 px-3.5">${escapeHtml([p.il, p.ilce].filter(Boolean).join(" / ") || "-")}</td>
-            <td class="py-2 px-3.5 font-mono text-xs">${escapeHtml(p.kurum_kodu || "-")}</td>
-            <td class="py-2 px-3.5 font-mono text-xs">${escapeHtml(p.ogrenci_no || "-")}</td>
-            <td class="py-2 px-3.5">
-              <span class="rounded-full px-2 py-0.5 text-xs ${p.is_active ? "bg-emerald-500/15 text-emerald-400" : "bg-rose-500/15 text-rose-400"}">
-                ${p.is_active ? "Aktif" : "Pasif"}
-              </span>
-            </td>
-            <td class="py-2 px-3.5 text-right whitespace-nowrap space-x-1.5">
-              <button type="button" data-action="edit" data-id="${escapeHtml(p.id)}"
-                class="rounded-lg border border-sky-500/40 bg-sky-500/10 px-2.5 py-1 text-xs font-semibold text-sky-400 hover:bg-sky-500/20 transition cursor-pointer">
-                Düzenle
-              </button>
-              <button type="button" data-action="delete" data-id="${escapeHtml(p.id)}"
-                class="rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-1 text-xs font-semibold text-rose-400 hover:bg-rose-500/20 transition cursor-pointer">
-                Sil
-              </button>
-            </td>
-          </tr>
-        `).join("");
-      }
-
-      $("profileCountLabel").textContent = `${rows.length} / ${state.profiles.length} kayıt`;
-      $("sidebarUsersCount").textContent = String(state.profiles.length);
-      $("statTotalUsers").textContent = String(state.profiles.length);
-    }
-
-    function applyLoggedInUI(profile) {
-      state.profile = profile;
-      $("authView").classList.add("hidden");
-      $("appShell").classList.remove("hidden");
-      $("whoamiLabel").textContent = profile.full_name || profile.username || "-";
-      $("whoamiUsername").textContent = profile.username || "-";
-      $("roleBadge").textContent = profile.role;
-      renderScopeCard();
-
-      if (profile.role === "super") {
-        $("navUsers").classList.remove("hidden");
-        renderProfiles();
-      } else {
-        $("navUsers").classList.add("hidden");
-        $("statTotalUsers").textContent = "1";
-      }
-
-      switchTab(profile.role === "super" ? "users" : "overview");
-    }
-
-    function openEditModal(profile) {
-      state.editingId = profile.id;
-      $("editSubtitle").textContent = `kullanıcı: ${profile.username || "-"} · id: ${profile.id}`;
-      $("editFullName").value = profile.full_name || "";
-      $("editRole").value = profile.role || "ogrenci";
-      $("editIl").value = profile.il || "";
-      $("editIlce").value = profile.ilce || "";
-      $("editKurumKodu").value = profile.kurum_kodu || "";
-      $("editOgrenciNo").value = profile.ogrenci_no || "";
-      $("editIsActive").value = String(profile.is_active !== false);
-      $("editNewPass").value = "";
-      $("editMsg").textContent = "";
-      $("editModal").classList.remove("hidden");
-    }
-
-    function closeEditModal() {
-      state.editingId = null;
-      $("editModal").classList.add("hidden");
-    }
-
-    function openDeleteModal(profile) {
-      state.deletingProfile = profile;
-      $("deletePromptText").textContent =
-        `"${profile.full_name || profile.username}" (${profile.username || profile.id}) profilini silmek istediğinizden emin misiniz?`;
-      $("deleteModal").classList.remove("hidden");
-    }
-
-    function closeDeleteModal() {
-      state.deletingProfile = null;
-      $("deleteModal").classList.add("hidden");
-    }
-
-    // Tema butonları
-    [$("btnTheme"), $("btnThemeAuth")].forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.theme = state.theme === "dark" ? "light" : "dark";
-        applyTheme();
-      });
-    });
-
-    // Sol menü mobil aç/kapat
-    $("btnOpenSidebar").addEventListener("click", openMobileSidebar);
-    $("btnCloseSidebar").addEventListener("click", closeMobileSidebar);
-    $("sidebarOverlay").addEventListener("click", closeMobileSidebar);
-
-    // Sol menü sekme geçişleri
-    document.querySelectorAll("button[data-tab]").forEach((btn) => {
-      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
-    });
-
-    const LOGIN_ROLE_META = {
-      super: { label: "Kullanıcı Adı", placeholder: "superadmin" },
-      il: { label: "İl Adı", placeholder: "İl adı (örn: rize)" },
-      ilce: { label: "İlçe Adı", placeholder: "İlçe adı (örn: merkez)" },
-      okul: { label: "Kurum Kodu", placeholder: "Kurum kodu (örn: 965412)" },
-      ogrenci: { label: "KurumKodu_ÖğrenciNo", placeholder: "KurumKodu_ÖğrenciNo (örn: 965412_1042)" }
-    };
-
-    function syncLoginRoleUI() {
-      const role = $("loginRole").value;
-      const meta = LOGIN_ROLE_META[role] || LOGIN_ROLE_META.super;
-      $("loginUsernameLabel").textContent = meta.label;
-      $("loginUsername").placeholder = meta.placeholder;
-    }
-
-    $("loginRole").addEventListener("change", syncLoginRoleUI);
-
-    // Hızlı rol doldurma
-    function updateStudentLoginHint() {
-      const kurum = $("loginKurumKodu").value.trim();
-      const ogrNo = $("loginOgrenciNo").value.trim();
-      const combined = kurum && ogrNo ? `${kurum}_${ogrNo}`.toLowerCase() : "-";
-      $("loginStudentHint").innerHTML = `Giriş yapılacak kullanıcı: <span class="text-sky-400">${escapeHtml(combined)}</span>`;
-    }
-
-    function syncLoginRoleUI() {
-      const role = $("loginRole").value;
-      const isStudent = role === "ogrenci";
-
-      $("loginUsernameWrap").classList.toggle("hidden", isStudent);
-      $("loginStudentWrap").classList.toggle("hidden", !isStudent);
-
-      if (isStudent) {
-        updateStudentLoginHint();
-      } else {
-        const meta = {
-          super: { label: "Kullanıcı Adı", placeholder: "superadmin" },
-          il: { label: "İl Kullanıcı Adı", placeholder: "örn: rize" },
-          ilce: { label: "İlçe Kullanıcı Adı", placeholder: "örn: merkez" },
-          okul: { label: "Kurum Kodu", placeholder: "örn: 965412" }
-        }[role] || { label: "Kullanıcı Adı", placeholder: "Kullanıcı adı" };
-
-        $("loginUsernameLabel").textContent = meta.label;
-        $("loginUsername").placeholder = meta.placeholder;
-      }
-    }
-
-    $("loginRole").addEventListener("change", syncLoginRoleUI);
-    $("loginKurumKodu").addEventListener("input", updateStudentLoginHint);
-    $("loginOgrenciNo").addEventListener("input", updateStudentLoginHint);
-
-    document.querySelectorAll("button[data-quick]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const role = btn.dataset.role || "super";
-        const quickVal = btn.dataset.quick || "";
-        $("loginRole").value = role;
-        syncLoginRoleUI();
-
-        if (role === "ogrenci") {
-          const [kurum = "", ogrNo = ""] = quickVal.split("_");
-          $("loginKurumKodu").value = kurum;
-          $("loginOgrenciNo").value = ogrNo;
-          updateStudentLoginHint();
-        } else {
-          $("loginUsername").value = quickVal;
-        }
-        $("loginPassword").value = "123456";
-      });
-    });
-
-    // Giriş işlemi
-    $("loginForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const selectedRole = $("loginRole").value;
-      const password = $("loginPassword").value;
-      let username = "";
-
-      if (selectedRole === "ogrenci") {
-        const kurum = $("loginKurumKodu").value.trim();
-        const ogrNo = $("loginOgrenciNo").value.trim();
-        if (!kurum || !ogrNo) {
-          showBanner("Lütfen Kurum Kodu ve Öğrenci No alanlarını doldurun.", "error", "authBanner");
-          return;
-        }
-        username = `${kurum}_${ogrNo}`.toLowerCase();
-      } else {
-        username = $("loginUsername").value.trim().toLowerCase();
-        if (!username) {
-          showBanner("Lütfen kullanıcı adı girin.", "error", "authBanner");
-          return;
-        }
-      }
-
-      if (!password) {
-        showBanner("Lütfen şifre girin.", "error", "authBanner");
-        return;
-      }
-
-      const internalEmail = toInternalEmail(username); // Arka planda @kurum.com eşleştirmesi
-
-      /*
-       * CANLI SUPABASE BAĞLANTISI:
-       * const { error } = await supabase.auth.signInWithPassword({ email: internalEmail, password });
-       */
-      const found = state.profiles.find((p) => toInternalEmail(p.username) === internalEmail);
-      if (!found || found._pass !== password) {
-        showBanner("Giriş başarısız: Kullanıcı adı veya şifre hatalı.", "error", "authBanner");
-        return;
-      }
-      if (found.role !== selectedRole) {
-        showBanner("Seçilen rol ile hesap rolü uyuşmuyor.", "error", "authBanner");
-        return;
-      }
-      if (!found.is_active) {
-        showBanner("Bu hesap pasif durumda.", "error", "authBanner");
-        return;
-      }
-
-      showBanner("", "info", "authBanner");
-      applyLoggedInUI(found);
-      showBanner(`Hoş geldiniz, ${found.full_name} (${internalEmail})`, "success");
-    });
-
-    $("btnLogout").addEventListener("click", () => {
-      /*
-       * CANLI SUPABASE BAĞLANTISI:
-       * await supabase.auth.signOut();
-       */
-      state.profile = null;
-      $("appShell").classList.add("hidden");
-      $("authView").classList.remove("hidden");
-      showBanner("Çıkış yapıldı.", "info", "authBanner");
-    });
-
-    $("btnRefreshAll").addEventListener("click", () => {
-      if (state.profile?.role === "super") renderProfiles();
-      renderScopeCard();
-      showBanner("Görünüm güncellendi.", "success");
-    });
-
-    $("newRole").addEventListener("change", syncNewRoleFields);
-    ["newIl", "newIlce", "newKurumKodu", "newOgrenciNo"].forEach((id) => {
-      $(id).addEventListener("input", computeAutoUsername);
-    });
-
-    // Yeni Kullanıcı Kaydet
-    $("btnSaveUser").addEventListener("click", () => {
-      const role = $("newRole").value;
-      const il = $("newIl").value.trim();
-      const ilce = $("newIlce").value.trim();
-      const kurumKodu = (role === "okul" || role === "ogrenci") ? $("newKurumKodu").value.trim() : "";
-      const ogrenciNo = role === "ogrenci" ? $("newOgrenciNo").value.trim() : "";
-      const rawUser = computeAutoUsername();
-      const fullName = $("newFullName").value.trim() || rawUser;
-      const password = $("newPassword").value.trim() || "123456";
-
-      if (role === "il" && !il) { $("adminMsg").textContent = "il rolü için İl alanı zorunludur."; return; }
-      if (role === "ilce" && !ilce) { $("adminMsg").textContent = "ilce rolü için İlçe alanı zorunludur."; return; }
-      if (role === "okul" && !kurumKodu) { $("adminMsg").textContent = "okul rolü için Kurum Kodu alanı zorunludur."; return; }
-      if (role === "ogrenci" && (!kurumKodu || !ogrenciNo)) { $("adminMsg").textContent = "ogrenci rolü için Kurum Kodu ve Öğrenci No zorunludur."; return; }
-      if (!rawUser) { $("adminMsg").textContent = "Kullanıcı adı oluşturulamadı."; return; }
-      if (password.length < 6) { $("adminMsg").textContent = "Şifre en az 6 karakter olmalıdır."; return; }
-      if (state.profiles.some((p) => p.username === rawUser)) {
-        $("adminMsg").textContent = `"${rawUser}" kullanıcı adı zaten kayıtlı.`;
-        return;
-      }
-
-      /*
-       * CANLI SUPABASE BAĞLANTISI:
-       * 1) kurumKodu varsa: await supabase.from("institutions").upsert({ ... });
-       * 2) İkincil istemciyle: const { data } = await signupClient.auth.signUp({ email: toInternalEmail(rawUser), password });
-       * 3) await supabase.from("profiles").upsert({ id: data.user.id, role, username: rawUser, ... });
-       */
-      state.profiles.push({
-        id: generateId(),
-        role,
-        username: rawUser,
-        full_name: fullName,
-        il: il || null,
-        ilce: (ilce && role !== "il" && role !== "super") ? ilce : null,
-        kurum_kodu: kurumKodu || null,
-        ogrenci_no: ogrenciNo || null,
-        is_active: true,
-        _pass: password
-      });
-
-      $("adminMsg").textContent = `Kullanıcı kaydedildi: ${rawUser} (${role}) · Şifre: ${password}`;
-      showBanner(`"${fullName}" (${rawUser}) başarıyla oluşturuldu.`, "success");
-      $("newFullName").value = "";
-      $("newOgrenciNo").value = "";
-      if (role === "okul") $("newKurumKodu").value = "";
-      computeAutoUsername();
-      renderProfiles();
-    });
-
-    $("roleFilter").addEventListener("change", (e) => {
-      state.roleFilter = e.target.value;
-      renderProfiles();
-    });
-
-    $("profilesBody").addEventListener("click", (e) => {
-      const btn = e.target.closest("button[data-action]");
-      if (!btn) return;
-      const profile = state.profiles.find((p) => String(p.id) === String(btn.dataset.id));
-      if (!profile) return;
-
-      if (btn.dataset.action === "edit") openEditModal(profile);
-      if (btn.dataset.action === "delete") openDeleteModal(profile);
-    });
-
-    $("btnCloseEdit").addEventListener("click", closeEditModal);
-    $("btnCancelEdit").addEventListener("click", closeEditModal);
-
-    // Profil Düzenle + Yeni Şifre Kaydet
-    $("editForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      if (!state.editingId) return;
-
-      const idx = state.profiles.findIndex((p) => p.id === state.editingId);
-      if (idx === -1) return;
-
-      const newPassword = $("editNewPass").value.trim();
-      if (newPassword.length > 0 && newPassword.length < 6) {
-        $("editMsg").textContent = "Şifre en az 6 karakter olmalıdır.";
-        $("editMsg").style.color = "#f87171";
-        return;
-      }
-
-      /*
-       * CANLI SUPABASE BAĞLANTISI:
-       * 1) await supabase.from("profiles").update(payload).eq("id", state.editingId);
-       * 2) if (newPassword.length > 0) {
-       *      await supabase.rpc("admin_reset_user_password", {
-       *        target_user_id: state.editingId,
-       *        new_password: newPassword
-       *      });
-       *    }
-       */
-      state.profiles[idx] = {
-        ...state.profiles[idx],
-        full_name: $("editFullName").value.trim() || null,
-        role: $("editRole").value,
-        il: $("editIl").value.trim() || null,
-        ilce: $("editIlce").value.trim() || null,
-        kurum_kodu: $("editKurumKodu").value.trim() || null,
-        ogrenci_no: $("editOgrenciNo").value.trim() || null,
-        is_active: $("editIsActive").value === "true",
-        ...(newPassword.length > 0 ? { _pass: newPassword } : {})
-      };
-
-      if (state.profile?.id === state.editingId) {
-        state.profile = { ...state.profiles[idx] };
-        renderScopeCard();
-      }
-
-      $("editNewPass").value = "";
-      closeEditModal();
-      renderProfiles();
-      showBanner(
-        newPassword.length > 0
-          ? "Profil ve yeni şifre başarıyla güncellendi."
-          : "Profil başarıyla güncellendi.",
-        "success"
-      );
-    });
-
-    $("btnCancelDelete").addEventListener("click", closeDeleteModal);
-
-    // Profil Sil
-    $("btnConfirmDelete").addEventListener("click", () => {
-      const target = state.deletingProfile;
-      if (!target) return;
-
-      /*
-       * CANLI SUPABASE BAĞLANTISI:
-       * await supabase.from("profiles").delete().eq("id", target.id);
-       */
-      state.profiles = state.profiles.filter((p) => p.id !== target.id);
-      closeDeleteModal();
-      renderProfiles();
-      showBanner(`"${target.full_name || target.username}" profili silindi.`, "success");
-    });
-
-    applyTheme();
-    syncLoginRoleUI();
-    syncNewRoleFields();
-  </script>
-</body>
-</html>
+  <!-- SİL
