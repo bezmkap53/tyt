@@ -1557,16 +1557,17 @@
         for (let i = 1; i <= s.max; i++) {
           const colName = `${s.label} ${i}`;
           const correctA = opts[(qGlobalNo - 1) % 5];
-          const correctB = opts[(qGlobalNo + 1) % 5]; // B kitapçığı için örnek kaydırılmış cevap
+          const bMatchCol = i < s.max ? `${s.label} ${i + 1}` : `${s.label} 1`;
           studentRow1[colName] = correctA; // örnek: A kitapçığı tümü doğru
-          studentRow2[colName] = i % 4 === 0 ? "" : (i % 3 === 0 ? opts[qGlobalNo % 5] : correctB);
+          studentRow2[colName] = i % 4 === 0 ? "" : (i % 3 === 0 ? opts[qGlobalNo % 5] : correctA);
           answerKeyRow[colName] = correctA;
           keyListRows.push({
             "Soru No": qGlobalNo,
             "Sütun Adı": colName,
             "Ders": s.label,
             "Doğru Cevap (A)": correctA,
-            "Doğru Cevap (B)": correctB
+            "A Grubu Karşılığı": bMatchCol,
+            "Doğru Cevap (B)": ""
           });
           qGlobalNo++;
         }
@@ -1625,6 +1626,14 @@
         };
 
         // 1) Aynı dosya içinde ayrı "Cevap Anahtarı" sayfası (sekmesi) varsa A ve B kitapçığını oku
+        const keySheetName = sheetNames.find((n) => isAnswerKeySheetName(n));
+        const studentSheetName = sheetNames.find((n) => n !== keySheetName) || sheetNames[0];
+        const rawRows = XLSX.utils.sheet_to_json(wb.Sheets[studentSheetName], { defval: "" });
+        if (!rawRows.length) {
+          showAlert($("resultMsg"), "Öğrenci cevapları sayfası boş.");
+          return;
+        }
+
         let answerKeyMap = { A: null, B: null };
         let answerKeySource = "";
         if (keySheetName) {
@@ -1642,23 +1651,50 @@
                 else if (!answerKeyMap.A) answerKeyMap.A = kr;
               });
             } else {
-              // Dikey format: Soru No | Sütun Adı | Ders | Doğru Cevap (A) | Doğru Cevap (B)
+              // Dikey format: Soru No | Sütun Adı | Ders | Doğru Cevap (A) | A Grubu Karşılığı | Doğru Cevap (B)
               const verticalA = {};
               const verticalB = {};
+              const byQNoA = {};
+              const byColA = {};
+              const bRefList = [];
               const sampleCols = Object.keys(rawRows[0] || {});
+
               keyRows.forEach((kr, i) => {
                 const colHint = String(getField(kr, ["Sütun Adı", "Sutun Adi", "Sütun", "Kod", "soru_kodu"]) || "").trim();
                 const qNo = String(getField(kr, ["Soru No", "Soru", "No", "soru_no", "soruno"]) || (i + 1)).trim();
                 const ansA = String(getField(kr, ["Doğru Cevap (A)", "Dogru Cevap (A)", "Cevap A", "A", "Kitapçık A", "Doğru Cevap", "Dogru Cevap", "Cevap", "Anahtar"]) || "").trim().toUpperCase();
                 const ansB = String(getField(kr, ["Doğru Cevap (B)", "Dogru Cevap (B)", "Cevap B", "B", "Kitapçık B"]) || "").trim().toUpperCase();
+                const aMatchRef = String(getField(kr, ["A Grubu Karşılığı", "A Grubu Karsiligi", "A Karşılığı", "A Karsiligi", "A Soru No", "a_karsiligi", "a_grup_karsiligi"]) || "").trim();
+
                 const matchedCol = (colHint && sampleCols.includes(colHint) ? colHint : null) || sampleCols.find((sc) => {
                   const sn = normalizeSlug(sc);
                   return sn === normalizeSlug(colHint) || sn === qNo || sn.endsWith(qNo);
                 });
                 const keyName = matchedCol || colHint || qNo;
-                if (/^[A-E]$/.test(ansA)) verticalA[keyName] = ansA;
-                if (/^[A-E]$/.test(ansB)) verticalB[keyName] = ansB;
+
+                if (/^[A-E]$/.test(ansA)) {
+                  verticalA[keyName] = ansA;
+                  byQNoA[qNo] = ansA;
+                  if (colHint) byColA[normalizeSlug(colHint)] = ansA;
+                  if (matchedCol) byColA[normalizeSlug(matchedCol)] = ansA;
+                }
+
+                if (/^[A-E]$/.test(ansB)) {
+                  verticalB[keyName] = ansB;
+                } else if (aMatchRef) {
+                  bRefList.push({ keyName, aMatchRef });
+                }
               });
+
+              // B cevabı boş bırakılmışsa "A Grubu Karşılığı" alanından A'daki cevabı al
+              bRefList.forEach(({ keyName, aMatchRef }) => {
+                const refNorm = normalizeSlug(aMatchRef);
+                const resolved = byQNoA[aMatchRef] || byColA[refNorm] || verticalA[aMatchRef] || "";
+                if (/^[A-E]$/.test(resolved)) {
+                  verticalB[keyName] = resolved;
+                }
+              });
+
               if (Object.keys(verticalA).length >= 5) answerKeyMap.A = verticalA;
               if (Object.keys(verticalB).length >= 5) answerKeyMap.B = verticalB;
             }
