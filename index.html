@@ -1628,10 +1628,13 @@
 
         // 1) Aynı dosya içinde ayrı "Cevap Anahtarı" sayfası (sekmesi) varsa A ve B kitapçığını oku
         const keySheetName = sheetNames.find((n) => isAnswerKeySheetName(n));
-        const studentSheetName = sheetNames.find((n) => n !== keySheetName) || sheetNames[0];
+        const studentSheetName =
+          sheetNames.find((n) => normalizeSlug(n).includes("ogrenci") || normalizeSlug(n).includes("student")) ||
+          sheetNames.find((n) => n !== keySheetName) ||
+          sheetNames[0];
         const rawRows = XLSX.utils.sheet_to_json(wb.Sheets[studentSheetName], { defval: "" });
         if (!rawRows.length) {
-          showAlert($("resultMsg"), "Öğrenci cevapları sayfası boş.");
+          showAlert($("resultMsg"), `Öğrenci cevapları sayfası boş ("${studentSheetName}").`);
           return;
         }
 
@@ -1931,7 +1934,11 @@
         const payload = dedupedPayload;
 
         if (!payload.length) {
-          showAlert($("resultMsg"), "Geçerli öğrenci satırı bulunamadı (Kurum Kodu ve Öğrenci No zorunlu).");
+          const detectedCols = Object.keys(rawRows[0] || {}).slice(0, 8).join(", ");
+          showAlert(
+            $("resultMsg"),
+            `Geçerli öğrenci satırı bulunamadı (Kurum Kodu ve Öğrenci No zorunlu). Okunan sayfa: "${studentSheetName}", ilk sütunlar: [${detectedCols}]`
+          );
           return;
         }
         const modeInfo = useQuestionGrading
