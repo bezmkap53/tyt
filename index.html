@@ -2133,7 +2133,7 @@
       const rpcFailures = [];
       for (const u of missingUsernames) {
         const rec = candidateMap.get(u);
-        const { error: rpcErr } = await supabase.rpc("create_student_profile", {
+        let { error: rpcErr } = await supabase.rpc("create_student_profile", {
           p_username: rec.username,
           p_full_name: rec.full_name,
           p_password: rec.password,
@@ -2144,6 +2144,21 @@
           p_sinif: rec.sinif,
           p_sube: rec.sube
         });
+
+        // RPC imzası sınıf/şube içermiyorsa eski parametrelerle tekrar dene
+        if (rpcErr && /function .*create_student_profile/i.test(rpcErr.message || "")) {
+          const fallbackRpc = await supabase.rpc("create_student_profile", {
+            p_username: rec.username,
+            p_full_name: rec.full_name,
+            p_password: rec.password,
+            p_il: rec.il,
+            p_ilce: rec.ilce,
+            p_kurum_kodu: rec.kurum_kodu,
+            p_ogrenci_no: rec.ogrenci_no
+          });
+          rpcErr = fallbackRpc.error;
+        }
+
         if (!rpcErr) {
           createdCount++;
         } else {
