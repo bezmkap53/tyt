@@ -1598,17 +1598,29 @@
           const totalNetRaw = getField(r, ["Toplam Net", "toplam_net", "Net", "net"]);
           const totalNet = totalNetRaw !== "" ? toNum(totalNetRaw) : Number((totD - totY / 4).toFixed(2));
           const puan = toNum(getField(r, ["Puan", "puan", "TYT Puan", "TYT Puanı", "AYT Puan", "AYT Puanı", "Skor", "Toplam Puan"]));
+
+          const ilVal = String(getField(r, ["İl", "il", "İl Adı", "il_adi", "Sehir", "Şehir"]) || "Rize").trim();
+          const ilceVal = String(getField(r, ["İlçe", "ilce", "İlçe Adı", "ilce_adi", "Ilce Adi"]) || "").trim() || null;
+          const sinifPart = String(getField(r, ["Sınıf", "sinif", "Sınıfı", "sinifi", "Sınıf/Şube", "Sinif/Sube"]) || "").trim();
+          const subePart = String(getField(r, ["Şube", "sube", "Şubesi", "subesi"]) || "").trim();
+          let sinifCombined = sinifPart;
+          if (sinifPart && subePart && !sinifPart.toUpperCase().includes(subePart.toUpperCase())) {
+            sinifCombined = `${sinifPart}/${subePart}`;
+          } else if (!sinifPart && subePart) {
+            sinifCombined = subePart;
+          }
+
           const record = {
             exam_id: String(examId),
             academic_year_id: exam?.academic_year_id ? String(exam.academic_year_id) : null,
             sinav_turu: type,
-            il: String(getField(r, ["İl", "il", "Sehir", "Şehir"]) || "Rize").trim(),
-            ilce: String(getField(r, ["İlçe", "ilce"]) || "").trim() || null,
+            il: ilVal,
+            ilce: ilceVal,
             kurum_kodu: kurumKodu,
             okul_adi: String(getField(r, ["Okul Adı", "okul_adi", "Kurum Adı", "kurum_adi", "Okul", "Kurum"]) || "").trim() || null,
             ogrenci_no: ogrenciNo,
             ad_soyad: String(getField(r, ["Ad Soyad", "ad_soyad", "Öğrenci Adı", "Öğrenci", "Adi Soyadi", "Adı Soyadı", "Ad"]) || "").trim() || ogrenciNo,
-            sinif: String(getField(r, ["Sınıf", "sinif", "Şube", "sube", "Sınıf/Şube", "Sinif/Sube"]) || "").trim() || null,
+            sinif: sinifCombined || null,
             ders_detay: detail,
             toplam_dogru: totD,
             toplam_yanlis: totY,
