@@ -25,7 +25,7 @@ export const TYT_SUBJECTS = [
   { key: "din_kulturu", label: "Din Kültürü ve Ahlak Bilgisi", group: "Sosyal Bilimler", max: 5, aliases: ["din_kulturu", "din kulturu", "din kulturu ve ahlak bilgisi", "dkab", "din"] },
   { key: "fizik", label: "Fizik", group: "Fen Bilimleri", max: 7, aliases: ["fizik", "fiz", "fen fizik"] },
   { key: "kimya", label: "Kimya", group: "Fen Bilimleri", max: 7, aliases: ["kimya", "kim", "fen kimya"] },
-  { key: "biyoloji", label: "Biyoloji", group: "Fen Bilimleri", max: 6, aliases: ["biyoloji", "biy", "biyo", "fen biyoloji"] }
+  { key: "biyoloji", label: "Biyoloji", group: "Fen Bilimler", max: 6, aliases: ["biyoloji", "biy", "biyo", "fen biyoloji"] }
 ];
 
 export const AYT_SUBJECTS = [
@@ -33,22 +33,6 @@ export const AYT_SUBJECTS = [
   { key: "fen", label: "Fen", group: "Fen", max: 40, aliases: ["fen", "fen_bilimleri", "fen bilimleri", "ayt fen"] },
   { key: "edebiyat_sosyal1", label: "Edebiyat-Sosyal1", group: "Edebiyat-Sosyal1", max: 40, aliases: ["edebiyat_sosyal1", "tde_sos1", "edebiyat", "tde", "sos1", "edebiyat sosyal1"] },
   { key: "sosyal2", label: "Sosyal2", group: "Sosyal2", max: 40, aliases: ["sosyal2", "sos2", "sosyal 2"] }
-];
-
-export const SUBJECT_ORDER = [
-  "Türkçe",
-  "Tarih",
-  "Coğrafya",
-  "Felsefe",
-  "Din Kültürü ve Ahlak Bilgisi",
-  "Temel Matematik",
-  "Matematik",
-  "Fizik",
-  "Kimya",
-  "Biyoloji",
-  "Fen",
-  "Edebiyat-Sosyal1",
-  "Sosyal2"
 ];
 
 export const TYT_SCORE_CONFIG = {
@@ -65,3 +49,19 @@ export const TYT_SCORE_CONFIG = {
     "Biyoloji": 3.128
   }
 };
+
+export const SUBJECT_ORDER = [
+  "Türkçe",
+  "Tarih",
+  "Coğrafya",
+  "Felsefe",
+  "Din Kültürü ve Ahlak Bilgisi",
+  "Temel Matematik",
+  "Matematik",
+  "Fizik",
+  "Kimya",
+  "Biyoloji",
+  "Fen",
+  "Edebiyat-Sosyal1",
+  "Sosyal2"
+];
