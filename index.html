@@ -1,155 +1,28 @@
-<!DOCTYPE html>
-<html lang="tr">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TYT / AYT Deneme Analiz Portalı</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <style>
-    :root {
-      --bg: #f4f6f9;
-      --card: #ffffff;
-      --text: #182230;
-      --muted: #5c6b7f;
-      --primary: #1d4ed8;
-      --border: #dce3ec;
-      --ok: #15803d;
-      --bad: #b91c1c;
-      --blank: #0369a1;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-    }
-    header {
-      background: #0f172a;
-      color: #fff;
-      padding: 14px 20px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      align-items: center;
-      justify-content: space-between;
-    }
-    nav { display: flex; gap: 8px; flex-wrap: wrap; }
-    nav button, .btn {
-      border: 1px solid var(--border);
-      background: #fff;
-      color: var(--text);
-      padding: 8px 12px;
-      border-radius: 8px;
-      cursor: pointer;
-      font-weight: 600;
-    }
-    nav button.active, .btn.primary {
-      background: var(--primary);
-      color: #fff;
-      border-color: var(--primary);
-    }
-    main { max-width: 1200px; margin: 20px auto; padding: 0 16px; }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
-      margin-bottom: 16px;
-    }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
-    input, select {
-      width: 100%;
-      padding: 8px 10px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      background: #fff;
-    }
-    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
-    th, td { border: 1px solid var(--border); padding: 8px; text-align: left; }
-    th { background: #eef2f7; }
-    .hidden { display: none !important; }
-    .badge-d { color: var(--ok); font-weight: 700; }
-    .badge-y { color: var(--bad); font-weight: 700; }
-    .badge-b { color: var(--blank); font-weight: 700; }
-    @media print {
-      header, .no-print { display: none !important; }
-      body { background: #fff; }
-      .card { border: none; padding: 0; }
-    }
-  </style>
-</head>
-<body>
-  <header>
+<div id="tab-users" class="card hidden">
+  <h3>Kullanıcı Yönetimi</h3>
+  <div class="grid">
+    <div><label>Kullanıcı Adı / Kurum Kodu</label><input id="newUsername" /></div>
+    <div><label>Şifre</label><input id="newPassword" type="password" /></div>
     <div>
-      <strong>TYT / AYT Deneme Analiz Portalı</strong>
-      <span id="sessionInfo" style="margin-left:10px;font-size:13px;opacity:.85;">Oturum kapalı</span>
+      <label>Rol</label>
+      <select id="newRole">
+        <option value="school">school</option>
+        <option value="district">district</option>
+        <option value="province">province</option>
+        <option value="admin">admin</option>
+        <option value="super">super</option>
+      </select>
     </div>
-    <nav id="mainNav" class="hidden">
-      <button type="button" data-tab="upload" class="active">Sonuç Yükle</button>
-      <button type="button" data-tab="analysis">Analiz &amp; Sıralama</button>
-      <button type="button" data-tab="keys">Cevap Anahtarı</button>
-      <button type="button" id="btnLogout">Çıkış</button>
-    </nav>
-  </header>
-
-  <main>
-    <section id="loginView" class="card" style="max-width:460px;margin:40px auto;">
-      <h2>Portal Girişi</h2>
-      <div class="grid" style="grid-template-columns:1fr;">
-        <div><label>Supabase URL</label><input id="sbUrl" placeholder="https://xxx.supabase.co" /></div>
-        <div><label>Supabase Anon Key</label><input id="sbKey" placeholder="eyJ..." /></div>
-        <div><label>Kurum / Kullanıcı Kodu</label><input id="loginUser" placeholder="super veya kurum kodu" /></div>
-        <div><label>Şifre</label><input id="loginPass" type="password" /></div>
-        <button type="button" id="btnLogin" class="btn primary">Giriş Yap</button>
-      </div>
-      <p id="loginMsg" style="color:var(--bad);font-size:13px;"></p>
-    </section>
-
-    <section id="appView" class="hidden">
-      <div id="tab-upload" class="card">
-        <h3>Excel Şablon &amp; Sonuç Yükleme</h3>
-        <div class="grid">
-          <div><label>Sınav Türü</label><select id="examType"><option value="TYT">TYT</option><option value="AYT">AYT</option></select></div>
-          <div><label>Sınav Adı</label><input id="examName" placeholder="Örn: Türkiye Geneli 1" /></div>
-          <div><label>Excel Dosyası</label><input id="excelFile" type="file" accept=".xlsx,.xls" /></div>
-        </div>
-        <div class="no-print" style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="button" id="btnTemplate" class="btn">Şablon İndir</button>
-          <button type="button" id="btnImport" class="btn primary">Yükle &amp; Kaydet</button>
-        </div>
-        <p id="uploadStatus"></p>
-      </div>
-
-      <div id="tab-analysis" class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-          <h3>Sonuçlar &amp; Karne Yazdırma</h3>
-          <div class="no-print" style="display:flex;gap:8px;">
-            <input id="searchStudent" placeholder="TC, ad veya okul ara..." style="width:240px;" />
-            <button type="button" id="btnPrintAll" class="btn primary">Seçili Karneyi Yazdır</button>
-          </div>
-        </div>
-        <table id="resultsTable">
-          <thead>
-            <tr>
-              <th>Öğrenci</th><th>Kurum</th><th>Puan</th><th>Net</th><th>İşlem</th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        </table>
-      </div>
-
-      <div id="tab-keys" class="card hidden">
-        <h3>Cevap Anahtarı Yönetimi</h3>
-        <p style="color:var(--muted);font-size:14px;">Sınav bazlı soru anahtarları ve kazanımlar bu sekmede Supabase <code>exam_answer_keys</code> tablosuyla senkronize edilir.</p>
-      </div>
-
-      <div id="reportCardArea" class="card hidden"></div>
-    </section>
-  </main>
-
-  <script type="module" src="./js/app.js"></script>
-</body>
-</html>
+  </div>
+  <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+    <button type="button" id="btnCreateUser" class="btn primary">Kullanıcı Ekle</button>
+    <button type="button" id="btnRefreshUsers" class="btn">Listeyi Yenile</button>
+  </div>
+  <p id="usersStatus"></p>
+  <table id="usersTable">
+    <thead>
+      <tr><th>Kullanıcı</th><th>Rol</th><th>Durum</th><th>İşlem</th></tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+</div>
