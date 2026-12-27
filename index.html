@@ -309,38 +309,6 @@
           <div id="createUserCard" class="panel rounded-2xl p-4 sm:p-5 shadow-md space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 class="text-base sm:text-lg font-semibold">Genel Bakış</h2>
-                <p class="text-xs" style="color: var(--muted);">Oturum kapsamınız ve yetki bilgileriniz</p>
-              </div>
-              <span id="overviewRoleBadge" class="rounded-full bg-sky-500/15 px-3 py-0.5 text-xs font-semibold text-sky-400 border border-sky-500/30 uppercase">-</span>
-            </div>
-
-            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <div class="subpanel rounded-xl p-4">
-                <div class="text-xs" style="color: var(--muted);">Kullanıcı Adı</div>
-                <div id="ovUsername" class="text-lg font-mono font-bold text-sky-400 mt-1">-</div>
-              </div>
-              <div class="subpanel rounded-xl p-4">
-                <div class="text-xs" style="color: var(--muted);">İl / İlçe</div>
-                <div id="ovLocation" class="text-lg font-bold mt-1">-</div>
-              </div>
-              <div class="subpanel rounded-xl p-4">
-                <div class="text-xs" style="color: var(--muted);">Kurum Kodu</div>
-                <div id="ovKurum" class="text-lg font-mono font-bold mt-1">-</div>
-              </div>
-              <div class="subpanel rounded-xl p-4">
-                <div class="text-xs" style="color: var(--muted);">Öğrenci No</div>
-                <div id="ovOgrenciNo" class="text-lg font-mono font-bold mt-1">-</div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- KULLANICILAR (SADECE SUPER) -->
-        <section id="tab-users" class="hidden space-y-5">
-          <div class="panel rounded-2xl p-4 sm:p-5 shadow-md space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
                 <h2 class="text-base sm:text-lg font-semibold">Yeni Kullanıcı Ekle</h2>
                 <p class="text-xs" style="color: var(--muted);">Kullanıcı adı role göre otomatik oluşur · Şifre varsayılan <span class="font-mono">123456</span></p>
               </div>
@@ -801,23 +769,24 @@
     }
 
     function switchTab(name) {
+      const tabs = ["overview", "users", "exams", "results"];
       const canAccessUsers = currentProfile?.role === "super" || currentProfile?.role === "okul";
-      if (name === "users" && !canAccessUsers) name = "overview";
+      const target = name === "users" && !canAccessUsers ? "overview" : name;
 
       document.querySelectorAll("nav button[data-tab]").forEach((btn) => {
-        btn.classList.toggle("active", btn.dataset.tab === name);
+        btn.classList.toggle("active", btn.dataset.tab === target);
       });
 
-      ["overview", "users", "exams", "results"].forEach((t) => {
+      tabs.forEach((t) => {
         const el = $(`tab-${t}`);
-        if (el) el.classList.toggle("hidden", t !== name);
+        if (el) el.classList.toggle("hidden", t !== target);
       });
 
-      const meta = TAB_META[name] || TAB_META.overview;
+      const meta = TAB_META[target] || TAB_META.overview;
       if ($("pageTitle")) $("pageTitle").textContent = meta.title;
       if ($("pageSubtitle")) $("pageSubtitle").textContent = meta.subtitle;
 
-      if (name === "users") {
+      if (target === "users") {
         try {
           renderProfiles();
         } catch (err) {
@@ -929,7 +898,8 @@
       $("profileCount").textContent = isOkul
         ? `${rows.length} öğrenci`
         : `${rows.length} / ${baseRows.length} kayıt`;
-      $("sidebarUsersCount").textContent = String(baseRows.length);
+      if ($("sidebarUsersCount")) $("sidebarUsersCount").textContent = String(baseRows.length);
+      if ($("navUsersCount")) $("navUsersCount").textContent = String(baseRows.length);
 
       const tbody = $("profilesBody");
       if (!rows.length) {
