@@ -225,11 +225,19 @@
         </button>
 
         <button id="navYearsBtn" type="button" data-tab="years" class="nav-item w-full flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium transition cursor-pointer text-left">
-          <span class="flex items-center gap-2.5">
+          <span class="flex items-center gap-2.5 min-w-0">
             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-            <span>Eğitim Öğretim Yılı</span>
+            <span class="truncate">Eğitim Öğretim Yılı</span>
           </span>
-          <span id="sidebarActiveYearBadge" class="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-400 border border-emerald-500/25">2026-2027</span>
+          <span id="sidebarActiveYearBadge" class="whitespace-nowrap shrink-0 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-400 border border-emerald-500/25">2026-2027</span>
+        </button>
+
+        <button id="navExamsBtn" type="button" data-tab="exams" class="nav-item w-full flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium transition cursor-pointer text-left">
+          <span class="flex items-center gap-2.5">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            <span>Sınavlar</span>
+          </span>
+          <span id="sidebarExamsCount" class="whitespace-nowrap shrink-0 rounded-full bg-sky-500/15 px-2 py-0.5 text-[11px] font-semibold text-sky-400">2</span>
         </button>
 
         <button type="button" data-tab="exams" class="nav-item w-full flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-medium transition cursor-pointer text-left">
@@ -482,12 +490,82 @@
         </section>
 
         <!-- SINAVLAR -->
-        <section id="tab-exams" class="hidden">
-          <div class="panel rounded-2xl p-6 text-center space-y-2">
-            <h2 class="text-base sm:text-lg font-semibold">Sınavlar</h2>
-            <p class="text-xs sm:text-sm max-w-md mx-auto" style="color: var(--muted);">
-              TYT / AYT sınav tanımlama ve Excel sonuç yükleme ekranı bir sonraki adımda bu sekmeye eklenecektir.
-            </p>
+        <section id="tab-exams" class="hidden space-y-5">
+          <!-- Yeni Sınav Ekle (Sadece super) -->
+          <div id="createExamCard" class="panel rounded-2xl p-4 sm:p-5 shadow-md space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base sm:text-lg font-semibold">Yeni Sınav Ekle</h2>
+                <p class="text-xs" style="color: var(--muted);">1. Adım: Sınav Bilgileri — Eğitim öğretim yılı, sınav türü, tarihi ve adını girin</p>
+              </div>
+              <span class="rounded-full bg-emerald-500/15 px-3 py-0.5 text-xs font-semibold text-emerald-400 border border-emerald-500/30">Super Yetkisi</span>
+            </div>
+
+            <div id="examFormMsg" class="hidden rounded-xl border px-3.5 py-2.5 text-xs font-medium"></div>
+
+            <form id="createExamForm" class="space-y-3">
+              <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div>
+                  <label for="examYearSelect" class="block text-xs mb-1" style="color: var(--muted);">Eğitim Öğretim Yılı</label>
+                  <select id="examYearSelect" class="field w-full rounded-xl px-3.5 py-2.5 text-sm font-mono"></select>
+                </div>
+                <div>
+                  <label for="examTypeSelect" class="block text-xs mb-1" style="color: var(--muted);">Sınav Türü</label>
+                  <select id="examTypeSelect" class="field w-full rounded-xl px-3.5 py-2.5 text-sm">
+                    <option value="TYT" selected>TYT</option>
+                    <option value="AYT">AYT</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="examDateInput" class="block text-xs mb-1" style="color: var(--muted);">Sınav Tarihi</label>
+                  <input id="examDateInput" type="date" class="field w-full rounded-xl px-3.5 py-2.5 text-sm" required />
+                </div>
+                <div>
+                  <label for="examNameInput" class="block text-xs mb-1" style="color: var(--muted);">Sınav Adı</label>
+                  <input id="examNameInput" type="text" placeholder="örn: TYT Deneme 1" class="field w-full rounded-xl px-3.5 py-2.5 text-sm" required />
+                </div>
+              </div>
+
+              <div class="flex justify-end pt-1">
+                <button id="btnCreateExam" type="submit" class="btn-accent rounded-xl px-5 py-2.5 text-sm font-semibold hover:opacity-95 transition cursor-pointer">
+                  Sınav Kaydet
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Kayıtlı Sınavlar Tablosu (5 Satırlık Kaydırılabilir) -->
+          <div class="panel rounded-2xl p-4 sm:p-5 shadow-md space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm sm:text-base font-semibold">Kayıtlı Sınavlar</h3>
+                <p id="examsCardSubtitle" class="text-xs" style="color: var(--muted);">Sistemde tanımlı TYT / AYT deneme sınavları</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <select id="examYearFilter" class="field rounded-xl px-3 py-1.5 text-xs sm:text-sm font-mono">
+                  <option value="all">Tüm Yıllar</option>
+                </select>
+                <span id="examsCount" class="text-xs" style="color: var(--muted);">0 kayıt</span>
+                <button id="btnRefreshExams" type="button" class="field rounded-xl px-3 py-1.5 text-xs font-medium hover:opacity-90 transition cursor-pointer">
+                  Yenile
+                </button>
+              </div>
+            </div>
+
+            <div class="scroll-5-rows rounded-xl border" style="border-color: var(--border);">
+              <table class="w-full min-w-[640px] text-left text-sm">
+                <thead class="text-xs uppercase tracking-wider" style="color: var(--muted);">
+                  <tr>
+                    <th class="py-2.5 px-3.5">Sınav Adı</th>
+                    <th class="py-2.5 px-3.5">Sınav Türü</th>
+                    <th class="py-2.5 px-3.5">Eğitim Öğretim Yılı</th>
+                    <th class="py-2.5 px-3.5">Sınav Tarihi</th>
+                    <th id="examsActionHeader" class="py-2.5 px-3.5 text-right">İşlem</th>
+                  </tr>
+                </thead>
+                <tbody id="examsBody" class="divide-y" style="border-color: var(--border);"></tbody>
+              </table>
+            </div>
           </div>
         </section>
 
@@ -628,6 +706,67 @@
     </div>
   </div>
 
+  <!-- 7. SINAV DÜZENLE MODALI -->
+  <div id="editExamModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3">
+    <div class="panel w-full max-w-lg rounded-2xl p-5 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h3 class="text-base font-semibold">Sınav Bilgilerini Düzenle</h3>
+          <div id="editExamMeta" class="text-xs font-mono mt-0.5" style="color: var(--muted);"></div>
+        </div>
+        <button id="btnCloseEditExam" type="button" class="field rounded-lg px-2.5 py-1 text-xs cursor-pointer">Kapat</button>
+      </div>
+
+      <div id="editExamMsg" class="hidden rounded-xl border border-rose-500/40 bg-rose-500/10 px-3.5 py-2 text-xs font-medium text-rose-400"></div>
+
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div>
+          <label for="editExamYearSelect" class="block text-xs mb-1" style="color: var(--muted);">Eğitim Öğretim Yılı</label>
+          <select id="editExamYearSelect" class="field w-full rounded-xl px-3.5 py-2 text-sm font-mono"></select>
+        </div>
+        <div>
+          <label for="editExamTypeSelect" class="block text-xs mb-1" style="color: var(--muted);">Sınav Türü</label>
+          <select id="editExamTypeSelect" class="field w-full rounded-xl px-3.5 py-2 text-sm">
+            <option value="TYT">TYT</option>
+            <option value="AYT">AYT</option>
+          </select>
+        </div>
+        <div>
+          <label for="editExamDateInput" class="block text-xs mb-1" style="color: var(--muted);">Sınav Tarihi</label>
+          <input id="editExamDateInput" type="date" class="field w-full rounded-xl px-3.5 py-2 text-sm" />
+        </div>
+        <div>
+          <label for="editExamNameInput" class="block text-xs mb-1" style="color: var(--muted);">Sınav Adı</label>
+          <input id="editExamNameInput" type="text" placeholder="örn: TYT Deneme 1" class="field w-full rounded-xl px-3.5 py-2 text-sm" />
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-1">
+        <button id="btnCancelEditExam" type="button" class="field rounded-xl px-4 py-2 text-sm font-medium cursor-pointer">İptal</button>
+        <button id="btnSaveEditExam" type="button" class="btn-accent rounded-xl px-4 py-2 text-sm font-semibold cursor-pointer">Kaydet</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 8. SINAV SİLME ONAY MODALI -->
+  <div id="deleteExamModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3">
+    <div class="panel w-full max-w-md rounded-2xl p-5 shadow-2xl space-y-4">
+      <div>
+        <h3 class="text-base font-semibold text-rose-400">Sınavı Sil</h3>
+        <div id="deleteExamMeta" class="text-xs font-mono mt-0.5" style="color: var(--muted);"></div>
+      </div>
+      <p class="text-sm" style="color: var(--muted);">
+        Bu sınavı ve bilgilerini listeden silmek istediğinize emin misiniz?
+      </p>
+      <div class="flex justify-end gap-2 pt-1">
+        <button id="btnCancelDeleteExam" type="button" class="field rounded-xl px-4 py-2 text-sm font-medium cursor-pointer">Vazgeç</button>
+        <button id="btnConfirmDeleteExam" type="button" class="rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-500 transition cursor-pointer">
+          Evet, Sil
+        </button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const SESSION_KEY = "portal_profile_session";
     const $ = (id) => document.getElementById(id);
@@ -649,11 +788,19 @@
     let deletingId = null;
     let editingYearId = null;
     let deletingYearId = null;
+    let editingExamId = null;
+    let deletingExamId = null;
 
     // Bellek içi Eğitim Öğretim Yılları
     let academicYears = [
       { id: "yr-2025-2026", name: "2025-2026", is_active: false },
       { id: "yr-2026-2027", name: "2026-2027", is_active: true }
+    ];
+
+    // Bellek içi Sınavlar
+    let exams = [
+      { id: "ex-tyt-1", academic_year_id: "yr-2026-2027", exam_type: "TYT", exam_date: "2026-11-15", name: "TYT Deneme 1" },
+      { id: "ex-ayt-1", academic_year_id: "yr-2026-2027", exam_type: "AYT", exam_date: "2026-12-10", name: "AYT Deneme 1" }
     ];
 
     const TAB_META = {
@@ -875,6 +1022,8 @@
       if ($("createYearCard")) $("createYearCard").classList.toggle("hidden", !isSuper);
       if ($("yearsActionHeader")) $("yearsActionHeader").classList.toggle("hidden", !isSuper);
       renderAcademicYears();
+      syncExamYearDropdowns();
+      renderExams();
 
       if (isSuper || isOkul) {
         if ($("navUsersBtn")) $("navUsersBtn").classList.remove("hidden");
@@ -920,6 +1069,14 @@
           renderAcademicYears();
         } catch (err) {
           console.error("Eğitim öğretim yılı sekmesi çizilemedi:", err);
+        }
+      }
+      if (target === "exams") {
+        try {
+          syncExamYearDropdowns();
+          renderExams();
+        } catch (err) {
+          console.error("Sınavlar sekmesi çizilemedi:", err);
         }
       }
       closeSidebar();
@@ -1209,6 +1366,7 @@
           : "Salt okunur görünüm — aktif eğitim öğretim yılı aşağıda belirtilmiştir";
       }
       syncActiveYearUI();
+      syncExamYearDropdowns();
 
       const tbody = $("yearsBody");
       if (!tbody) return;
@@ -1383,6 +1541,240 @@
         closeDeleteYearModal();
         showAlert($("yearFormMsg"), `"${target?.name || ""}" eğitim öğretim yılı silindi.`, true);
         renderAcademicYears();
+      });
+    }
+
+    // --- SINAVLAR YÖNETİMİ ---
+    function formatDateTR(isoDate) {
+      if (!isoDate) return "-";
+      const parts = String(isoDate).split("-");
+      if (parts.length !== 3) return isoDate;
+      return `${parts[2]}.${parts[1]}.${parts[0]}`;
+    }
+
+    function getAcademicYearNameById(id) {
+      const yr = academicYears.find((y) => y.id === id);
+      return yr ? yr.name : "-";
+    }
+
+    function syncExamYearDropdowns() {
+      const activeYear = getActiveAcademicYear();
+      const createSel = $("examYearSelect");
+      const filterSel = $("examYearFilter");
+      const editSel = $("editExamYearSelect");
+
+      if (createSel) {
+        const prev = createSel.value;
+        createSel.innerHTML = academicYears
+          .map((y) => `<option value="${escapeHtml(y.id)}">${escapeHtml(y.name)}${y.is_active ? " (Aktif)" : ""}</option>`)
+          .join("");
+        if (prev && academicYears.some((y) => y.id === prev)) {
+          createSel.value = prev;
+        } else if (activeYear) {
+          createSel.value = activeYear.id;
+        }
+      }
+
+      if (filterSel) {
+        const prev = filterSel.value || "all";
+        filterSel.innerHTML =
+          `<option value="all">Tüm Yıllar</option>` +
+          academicYears.map((y) => `<option value="${escapeHtml(y.id)}">${escapeHtml(y.name)}</option>`).join("");
+        filterSel.value = prev === "all" || academicYears.some((y) => y.id === prev) ? prev : "all";
+      }
+
+      if (editSel) {
+        const prev = editSel.value;
+        editSel.innerHTML = academicYears
+          .map((y) => `<option value="${escapeHtml(y.id)}">${escapeHtml(y.name)}${y.is_active ? " (Aktif)" : ""}</option>`)
+          .join("");
+        if (prev && academicYears.some((y) => y.id === prev)) {
+          editSel.value = prev;
+        }
+      }
+    }
+
+    function renderExams() {
+      const isSuper = currentProfile?.role === "super";
+      if ($("createExamCard")) $("createExamCard").classList.toggle("hidden", !isSuper);
+      if ($("examsActionHeader")) $("examsActionHeader").classList.toggle("hidden", !isSuper);
+      if ($("sidebarExamsCount")) $("sidebarExamsCount").textContent = String(exams.length);
+      if ($("examsCardSubtitle")) {
+        $("examsCardSubtitle").textContent = isSuper
+          ? "Sistemde tanımlı TYT / AYT deneme sınavları"
+          : "Salt okunur görünüm — kayıtlı TYT / AYT sınavları";
+      }
+
+      const filterVal = $("examYearFilter") ? $("examYearFilter").value : "all";
+      const rows = filterVal === "all" ? exams : exams.filter((ex) => ex.academic_year_id === filterVal);
+      if ($("examsCount")) {
+        $("examsCount").textContent = filterVal === "all"
+          ? `${rows.length} kayıt`
+          : `${rows.length} / ${exams.length} kayıt`;
+      }
+
+      const tbody = $("examsBody");
+      if (!tbody) return;
+
+      if (!rows.length) {
+        const span = isSuper ? 5 : 4;
+        tbody.innerHTML = `<tr><td colspan="${span}" class="py-6 px-3.5 text-center text-xs" style="color: var(--muted);">Kayıtlı sınav bulunamadı.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map((ex) => {
+        const isTYT = ex.exam_type === "TYT";
+        const typeBadge = isTYT
+          ? `<span class="rounded-full bg-sky-500/15 px-2.5 py-0.5 text-xs font-semibold text-sky-400 border border-sky-500/30">TYT</span>`
+          : `<span class="rounded-full bg-violet-500/15 px-2.5 py-0.5 text-xs font-semibold text-violet-400 border border-violet-500/30">AYT</span>`;
+        const yearName = getAcademicYearNameById(ex.academic_year_id);
+
+        const actionCell = isSuper
+          ? `<td class="py-2.5 px-3.5 text-right whitespace-nowrap space-x-1.5">
+              <button type="button" data-ex-edit="${escapeHtml(ex.id)}"
+                class="rounded-lg border border-sky-500/40 bg-sky-500/10 px-2.5 py-1 text-xs font-semibold text-sky-400 hover:bg-sky-500/20 transition cursor-pointer">
+                Düzenle
+              </button>
+              <button type="button" data-ex-del="${escapeHtml(ex.id)}"
+                class="rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-1 text-xs font-semibold text-rose-400 hover:bg-rose-500/20 transition cursor-pointer">
+                Sil
+              </button>
+            </td>`
+          : "";
+
+        return `
+          <tr class="hover:bg-sky-500/5 transition">
+            <td class="py-2.5 px-3.5 font-medium">${escapeHtml(ex.name)}</td>
+            <td class="py-2.5 px-3.5">${typeBadge}</td>
+            <td class="py-2.5 px-3.5 font-mono text-xs">${escapeHtml(yearName)}</td>
+            <td class="py-2.5 px-3.5 font-mono text-xs">${escapeHtml(formatDateTR(ex.exam_date))}</td>
+            ${actionCell}
+          </tr>
+        `;
+      }).join("");
+
+      if (isSuper) {
+        tbody.querySelectorAll("[data-ex-edit]").forEach((btn) => {
+          btn.addEventListener("click", () => openEditExamModal(btn.dataset.exEdit));
+        });
+        tbody.querySelectorAll("[data-ex-del]").forEach((btn) => {
+          btn.addEventListener("click", () => openDeleteExamModal(btn.dataset.exDel));
+        });
+      }
+    }
+
+    if ($("createExamForm")) {
+      $("createExamForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        hideAlert($("examFormMsg"));
+        if (currentProfile?.role !== "super") return;
+
+        const academic_year_id = $("examYearSelect").value;
+        const exam_type = $("examTypeSelect").value;
+        const exam_date = $("examDateInput").value;
+        const name = $("examNameInput").value.trim();
+
+        if (!academic_year_id) {
+          showAlert($("examFormMsg"), "Lütfen bir eğitim öğretim yılı seçin.");
+          return;
+        }
+        if (!exam_date) {
+          showAlert($("examFormMsg"), "Lütfen sınav tarihini seçin.");
+          return;
+        }
+        if (!name) {
+          showAlert($("examFormMsg"), "Lütfen sınav adını girin.");
+          return;
+        }
+
+        exams.unshift({
+          id: generateId(),
+          academic_year_id,
+          exam_type,
+          exam_date,
+          name
+        });
+
+        $("examNameInput").value = "";
+        showAlert($("examFormMsg"), `"${name}" (${exam_type}) sınavı kaydedildi.`, true);
+        renderExams();
+      });
+    }
+
+    if ($("examYearFilter")) $("examYearFilter").addEventListener("change", renderExams);
+    if ($("btnRefreshExams")) $("btnRefreshExams").addEventListener("click", () => {
+      syncExamYearDropdowns();
+      renderExams();
+    });
+
+    function openEditExamModal(id) {
+      const ex = exams.find((x) => x.id === id);
+      if (!ex) return;
+      editingExamId = id;
+      hideAlert($("editExamMsg"));
+      syncExamYearDropdowns();
+      $("editExamMeta").textContent = `${ex.name} · ${ex.exam_type}`;
+      $("editExamYearSelect").value = ex.academic_year_id;
+      $("editExamTypeSelect").value = ex.exam_type;
+      $("editExamDateInput").value = ex.exam_date || "";
+      $("editExamNameInput").value = ex.name || "";
+      $("editExamModal").classList.remove("hidden");
+    }
+
+    function closeEditExamModal() {
+      editingExamId = null;
+      if ($("editExamModal")) $("editExamModal").classList.add("hidden");
+    }
+    if ($("btnCloseEditExam")) $("btnCloseEditExam").addEventListener("click", closeEditExamModal);
+    if ($("btnCancelEditExam")) $("btnCancelEditExam").addEventListener("click", closeEditExamModal);
+
+    if ($("btnSaveEditExam")) {
+      $("btnSaveEditExam").addEventListener("click", () => {
+        if (!editingExamId) return;
+        hideAlert($("editExamMsg"));
+
+        const academic_year_id = $("editExamYearSelect").value;
+        const exam_type = $("editExamTypeSelect").value;
+        const exam_date = $("editExamDateInput").value;
+        const name = $("editExamNameInput").value.trim();
+
+        if (!academic_year_id || !exam_date || !name) {
+          showAlert($("editExamMsg"), "Lütfen tüm sınav bilgilerini doldurun.");
+          return;
+        }
+
+        const idx = exams.findIndex((x) => x.id === editingExamId);
+        if (idx !== -1) {
+          exams[idx] = { ...exams[idx], academic_year_id, exam_type, exam_date, name };
+        }
+        closeEditExamModal();
+        showAlert($("examFormMsg"), `Sınav bilgileri "${name}" olarak güncellendi.`, true);
+        renderExams();
+      });
+    }
+
+    function openDeleteExamModal(id) {
+      const ex = exams.find((x) => x.id === id);
+      if (!ex) return;
+      deletingExamId = id;
+      $("deleteExamMeta").textContent = `${ex.name} (${ex.exam_type} · ${getAcademicYearNameById(ex.academic_year_id)})`;
+      $("deleteExamModal").classList.remove("hidden");
+    }
+
+    function closeDeleteExamModal() {
+      deletingExamId = null;
+      if ($("deleteExamModal")) $("deleteExamModal").classList.add("hidden");
+    }
+    if ($("btnCancelDeleteExam")) $("btnCancelDeleteExam").addEventListener("click", closeDeleteExamModal);
+
+    if ($("btnConfirmDeleteExam")) {
+      $("btnConfirmDeleteExam").addEventListener("click", () => {
+        if (!deletingExamId) return;
+        const target = exams.find((x) => x.id === deletingExamId);
+        exams = exams.filter((x) => x.id !== deletingExamId);
+        closeDeleteExamModal();
+        showAlert($("examFormMsg"), `"${target?.name || ""}" sınavı silindi.`, true);
+        renderExams();
       });
     }
 
