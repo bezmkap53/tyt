@@ -1,4 +1,4 @@
-import { SESSION_KEY, TYT_SCORE_CONFIG } from "./config.js";
+import { TYT_SCORE_CONFIG } from "./config.js";
 
 export const $ = (id) => document.getElementById(id);
 
@@ -8,7 +8,10 @@ export function customConfirm(message) {
     const txt = $("confirmActionText");
     const yesBtn = $("btnConfirmActionYes");
     const noBtn = $("btnConfirmActionNo");
-    if (!modal || !txt || !yesBtn || !noBtn) { resolve(false); return; }
+    if (!modal || !txt || !yesBtn || !noBtn) {
+      resolve(false);
+      return;
+    }
     txt.textContent = message;
     modal.classList.remove("hidden");
     const cleanup = (val) => {
@@ -47,6 +50,12 @@ export function toNum(v) {
   return Number.isFinite(n) ? n : 0;
 }
 
+export function formatDateTR(isoDate) {
+  if (!isoDate) return "-";
+  const parts = String(isoDate).split("-");
+  return parts.length === 3 ? `${parts[2]}.${parts[1]}.${parts[0]}` : isoDate;
+}
+
 export function parseSinifSube(sinifValue, subeValue = "") {
   const rawSinif = String(sinifValue ?? "").trim();
   const rawSube = String(subeValue ?? "").trim();
@@ -69,12 +78,6 @@ export function formatSinifSube(profile) {
   return parsed.sinif || parsed.sube || "-";
 }
 
-export function formatDateTR(isoDate) {
-  if (!isoDate) return "-";
-  const parts = String(isoDate).split("-");
-  return parts.length === 3 ? `${parts[2]}.${parts[1]}.${parts[0]}` : isoDate;
-}
-
 export function showAlert(el, msg, isOk = false) {
   if (!el) return;
   el.textContent = msg;
@@ -83,33 +86,17 @@ export function showAlert(el, msg, isOk = false) {
     "border-rose-500/40", "bg-rose-500/10", "text-rose-400",
     "border-emerald-500/40", "bg-emerald-500/10", "text-emerald-400"
   );
-  if (isOk) el.classList.add("border-emerald-500/40", "bg-emerald-500/10", "text-emerald-400");
-  else el.classList.add("border-rose-500/40", "bg-rose-500/10", "text-rose-400");
+  if (isOk) {
+    el.classList.add("border-emerald-500/40", "bg-emerald-500/10", "text-emerald-400");
+  } else {
+    el.classList.add("border-rose-500/40", "bg-rose-500/10", "text-rose-400");
+  }
 }
 
 export function hideAlert(el) {
   if (!el) return;
   el.classList.add("hidden");
   el.textContent = "";
-}
-
-export function saveSessionProfile(profile) {
-  try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(profile)); } catch {}
-}
-
-export function loadSessionProfile() {
-  try { return JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null"); } catch { return null; }
-}
-
-export function clearSessionProfile() {
-  try { sessionStorage.removeItem(SESSION_KEY); } catch {}
-}
-
-export function applyTheme(theme) {
-  document.documentElement.setAttribute("data-theme", theme);
-  const label = theme === "dark" ? "Açık Tema" : "Koyu Tema";
-  if ($("themeToggleAuth")) $("themeToggleAuth").textContent = label;
-  if ($("themeToggleApp")) $("themeToggleApp").textContent = label;
 }
 
 export function getResultsTableName(examType) {
@@ -133,7 +120,10 @@ export function calculateTytScore(detail, fallbackTotalNet = 0) {
     });
   }
 
-  if (!hasSubjectNet) weightedSum = toNum(fallbackTotalNet) * 3.0;
+  if (!hasSubjectNet) {
+    weightedSum = toNum(fallbackTotalNet) * 3.0;
+  }
+
   return Number((TYT_SCORE_CONFIG.baseScore + weightedSum).toFixed(2));
 }
 
@@ -160,10 +150,19 @@ export function getField(row, keys) {
     const hit = rowEntries.find((e) => e.norm === nk && e.val !== "" && e.val != null);
     if (hit) return hit.val;
   }
+
   for (const nk of normalizedKeys) {
     if (nk.length < 3) continue;
     const hit = rowEntries.find((e) => e.norm.includes(nk) && e.val !== "" && e.val != null);
     if (hit) return hit.val;
   }
+
   return "";
+}
+
+export function applyTheme(theme) {
+  document.documentElement.setAttribute("data-theme", theme);
+  const label = theme === "dark" ? "Açık Tema" : "Koyu Tema";
+  if ($("themeToggleAuth")) $("themeToggleAuth").textContent = label;
+  if ($("themeToggleApp")) $("themeToggleApp").textContent = label;
 }
