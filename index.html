@@ -614,6 +614,7 @@
                     <th class="py-2.5 px-3.5">Doğru Cevap (A)</th>
                     <th class="py-2.5 px-3.5">A Grubu Karşılığı</th>
                     <th class="py-2.5 px-3.5">Doğru Cevap (B)</th>
+                    <th class="py-2.5 px-3.5">Kazanım</th>
                   </tr>
                 </thead>
                 <tbody id="answerKeyBody" class="divide-y" style="border-color: var(--border);"></tbody>
@@ -1602,7 +1603,8 @@
             col_name: colName,
             ans_a: ansA,
             match_a: matchA,
-            ans_b: ""
+            ans_b: "",
+            kazanim: ""
           });
           qNo++;
         }
@@ -1634,7 +1636,7 @@
       const isSuper = currentProfile?.role === "super";
 
       if (!currentAnswerKeyRows.length) {
-        tbody.innerHTML = `<tr><td colspan="6" class="py-6 px-3.5 text-center text-xs" style="color: var(--muted);">Sınav seçin veya soru anahtarı oluşturun.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="py-6 px-3.5 text-center text-xs" style="color: var(--muted);">Sınav seçin veya soru anahtarı oluşturun.</td></tr>`;
         return;
       }
 
@@ -1658,6 +1660,11 @@
               ? `<input type="text" maxlength="1" data-ak-idx="${idx}" data-ak-field="ans_b" value="${escapeHtml(r.ans_b || "")}" class="field w-14 rounded-lg px-2 py-1 text-center font-mono uppercase text-xs" />`
               : `<span class="inline-block min-w-[2rem] text-center font-mono font-semibold text-xs">${escapeHtml(r.ans_b || "-")}</span>`}
           </td>
+          <td class="py-1.5 px-3.5">
+            ${isSuper
+              ? `<input type="text" data-ak-idx="${idx}" data-ak-field="kazanim" value="${escapeHtml(r.kazanim || "")}" placeholder="Kazanım girin..." class="field w-64 rounded-lg px-2 py-1 text-xs" />`
+              : `<span class="text-xs">${escapeHtml(r.kazanim || "-")}</span>`}
+          </td>
         </tr>
       `).join("");
 
@@ -1667,7 +1674,7 @@
             const i = Number(inp.dataset.akIdx);
             const f = inp.dataset.akField;
             if (!currentAnswerKeyRows[i]) return;
-            currentAnswerKeyRows[i][f] = f === "match_a" ? inp.value : inp.value.toUpperCase();
+            currentAnswerKeyRows[i][f] = (f === "match_a" || f === "kazanim") ? inp.value : inp.value.toUpperCase();
           });
         });
       }
@@ -1730,6 +1737,7 @@
           <td style="text-align:center;font-family:monospace;font-weight:700;">${escapeHtml(r.ans_a || "-")}</td>
           <td style="font-family:monospace;">${escapeHtml(r.match_a || "-")}</td>
           <td style="text-align:center;font-family:monospace;font-weight:700;">${escapeHtml(r.ans_b || "-")}</td>
+          <td>${escapeHtml(r.kazanim || "-")}</td>
         </tr>
       `).join("");
 
@@ -1765,6 +1773,7 @@
         <th style="text-align:center;width:90px;">Doğru (A)</th>
         <th>A Grubu Karşılığı</th>
         <th style="text-align:center;width:90px;">Doğru (B)</th>
+        <th>Kazanım</th>
       </tr>
     </thead>
     <tbody>${rowsHtml}</tbody>
@@ -1939,7 +1948,8 @@
             "Ders": s.label,
             "Doğru Cevap (A)": correctA,
             "A Grubu Karşılığı": bMatchCol,
-            "Doğru Cevap (B)": ""
+            "Doğru Cevap (B)": "",
+            "Kazanım": ""
           });
           qGlobalNo++;
         }
