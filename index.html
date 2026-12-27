@@ -841,7 +841,7 @@
             </div>
           </div>
 
-          <!-- İlçe ve Okul Sıralaması (Tek Sütun - Tam Genişlik) -->
+          <!-- İlçe, Okul ve Öğrenci Sıralaması -->
           <div id="anRankingsGrid" class="space-y-5">
             <div class="panel rounded-2xl p-4 sm:p-5 shadow-md space-y-3">
               <div class="flex items-center justify-between gap-2">
@@ -1006,7 +1006,7 @@
     </div>
   </div>
 
-  <!-- 5. ÖZEL ONAY MODALI (alert/confirm yerine) -->
+  <!-- 5. ÖZEL ONAY MODALI -->
   <div id="confirmActionModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3">
     <div class="panel w-full max-w-md rounded-2xl p-5 shadow-2xl space-y-4">
       <h3 class="text-base font-semibold">Onay</h3>
@@ -1060,7 +1060,7 @@
     }
 
     const TAB_META = {
-      overview: { title: "Genel Bakış", subtitle: "Oturum kapsamınız ve aktif dönem bilgisi" },
+      overview: { title: "Genel Bakış", subtitle: "Oturum kapsamınız ve yetki bilgileriniz" },
       users: { title: "Kullanıcılar", subtitle: "Yeni kullanıcı ekleme ve profil yönetimi" },
       years: { title: "Eğitim Öğretim Yılı", subtitle: "Doğrudan Supabase kayıt ve aktif dönem yönetimi" },
       exams: { title: "Sınavlar", subtitle: "TYT / AYT sınav tanımları ve listesi" },
@@ -1827,13 +1827,12 @@
         for (let i = 1; i <= s.max; i++) {
           const colName = `${s.label} ${i}`;
           const ansA = opts[(qNo - 1) % 5];
-          const matchA = i < s.max ? `${s.label} ${i + 1}` : `${s.label} 1`;
           rows.push({
             q_no: qNo,
             ders: s.label,
             col_name: colName,
             ans_a: ansA,
-            match_a: matchA,
+            match_a: "",
             ans_b: "",
             kazanim: ""
           });
@@ -2135,6 +2134,21 @@
       return Number((TYT_SCORE_CONFIG.baseScore + weightedSum).toFixed(2));
     }
 
+    function calculateAytFallbackScore(detail, fallbackTotalNet = 0) {
+      let netSum = 0;
+      if (detail && typeof detail === "object") {
+        Object.values(detail).forEach((entry) => {
+          if (entry && typeof entry === "object") {
+            netSum += entry.net !== undefined && entry.net !== null && entry.net !== ""
+              ? toNum(entry.net)
+              : toNum(entry.d) - toNum(entry.y) / 4;
+          }
+        });
+      }
+      const baseNet = netSum || toNum(fallbackTotalNet);
+      return Number((150 + baseNet * 3.0).toFixed(2));
+    }
+
     function buildSubjectKeys(subject, suffixList) {
       const bases = [subject.label, subject.key, ...(subject.aliases || [])];
       const keys = [];
@@ -2178,20 +2192,8 @@
       const type = String(exam?.tur || exam?.sinav_turu || exam?.exam_type || "TYT").toUpperCase();
       const subjects = type === "AYT" ? AYT_SUBJECTS : TYT_SUBJECTS;
 
-      const studentRow1 = {
-        "Kurum Kodu": "123456",
-        "Öğrenci No": "101",
-        "Ad Soyad": "Ali Yılmaz",
-        "Sınıf": "12A",
-        "Kitapçık": "A"
-      };
-      const studentRow2 = {
-        "Kurum Kodu": "654321",
-        "Öğrenci No": "205",
-        "Ad Soyad": "Ayşe Demir",
-        "Sınıf": "12B",
-        "Kitapçık": "A"
-      };
+      const studentRow1 = { "Kurum Kodu": "123456", "Öğrenci No": "101", "Ad Soyad": "Ali Yılmaz", "Sınıf": "12A", "Kitapçık": "A" };
+      const studentRow2 = { "Kurum Kodu": "654321", "Öğrenci No": "205", "Ad Soyad": "Ayşe Demir", "Sınıf": "12B", "Kitapçık": "A" };
 
       const opts = ["A", "B", "C", "D", "E"];
       const keyListRows = [];
@@ -2201,7 +2203,6 @@
         for (let i = 1; i <= s.max; i++) {
           const colName = `${s.label} ${i}`;
           const correctA = opts[(qGlobalNo - 1) % 5];
-          const bMatchCol = i < s.max ? `${s.label} ${i + 1}` : `${s.label} 1`;
           studentRow1[colName] = correctA;
           studentRow2[colName] = i % 4 === 0 ? "" : (i % 3 === 0 ? opts[qGlobalNo % 5] : correctA);
           keyListRows.push({
@@ -2209,7 +2210,7 @@
             "Sütun Adı": colName,
             "Ders": s.label,
             "Doğru Cevap (A)": correctA,
-            "A Grubu Karşılığı": bMatchCol,
+            "A Grubu Karşılığı": "",
             "Doğru Cevap (B)": "",
             "Kazanım": ""
           });
@@ -2218,12 +2219,8 @@
       });
 
       const wb = XLSX.utils.book_new();
-      const wsStudents = XLSX.utils.json_to_sheet([studentRow1, studentRow2]);
-      XLSX.utils.book_append_sheet(wb, wsStudents, "Ogrenci_Cevaplari");
-
-      const wsKey = XLSX.utils.json_to_sheet(keyListRows);
-      XLSX.utils.book_append_sheet(wb, wsKey, "Cevap_Anahtari");
-
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([studentRow1, studentRow2]), "Ogrenci_Cevaplari");
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(keyListRows), "Cevap_Anahtari");
       XLSX.writeFile(wb, `${type}_ornek_sablon_cevap_anahtarli.xlsx`);
     });
 
@@ -2579,7 +2576,9 @@
           const totalNetRaw = useQuestionGrading ? "" : getField(r, ["Toplam Net", "toplam_net", "Net", "net", "Genel Net", "TYT Net", "AYT Net"]);
           const totalNet = totalNetRaw !== "" ? toNum(totalNetRaw) : Number((totD - totY / 4).toFixed(2));
           const rawPuan = toNum(getField(r, ["Puan", "puan", "TYT Puan", "TYT Puanı", "AYT Puan", "AYT Puanı", "Skor", "Toplam Puan", "Genel Puan"]));
-          const puan = type === "TYT" ? calculateTytScore(detail, totalNet) : rawPuan;
+          const puan = type === "TYT"
+            ? calculateTytScore(detail, totalNet)
+            : (rawPuan > 0 ? rawPuan : calculateAytFallbackScore(detail, totalNet));
 
           const schoolInfo = schoolMap.get(String(kurumKodu)) || {};
           const ilVal = matchedProfile?.il || schoolInfo.il || String(getField(r, ["İl", "il", "İl Adı", "il_adi", "Sehir", "Şehir", "İli"]) || "Rize").trim();
@@ -2832,7 +2831,9 @@
 
       tbody.innerHTML = examResults.map((r, i) => {
         const isTyt = String(r.sinav_turu || "").toUpperCase() === "TYT" || (!r.sinav_turu && r.ders_detay && typeof r.ders_detay === "object" && "Türkçe" in r.ders_detay);
-        const puanVal = isTyt ? calculateTytScore(r.ders_detay, r.toplam_net) : (r.puan ?? r.toplam_net);
+        const puanVal = isTyt
+          ? calculateTytScore(r.ders_detay, r.toplam_net)
+          : (toNum(r.puan) > 0 ? toNum(r.puan) : calculateAytFallbackScore(r.ders_detay, r.toplam_net));
         return `
           <tr class="hover:bg-sky-500/5 transition">
             <td class="py-2 px-3.5 font-mono font-bold">${i + 1}</td>
@@ -2858,19 +2859,75 @@
     $("resultFilterExamSelect")?.addEventListener("change", loadResults);
     $("btnRefreshResults")?.addEventListener("click", loadResults);
 
-    function printStudentReportCard(rows) {
+    async function loadAnswerKeyMapsForRows(rows) {
+      const mapByExam = new Map();
+      const selectedExamId = String($("answerKeyExamSelect")?.value || "").trim();
+      const neededExamIds = [...new Set(
+        (rows || [])
+          .map((r) => String(r?.exam_id ?? "").trim())
+          .filter(Boolean)
+      )];
+
+      const buildLookup = (keyRows) => {
+        const lookup = new Map();
+        if (!Array.isArray(keyRows)) return lookup;
+        keyRows.forEach((kr) => {
+          const dersKey = normalizeSlug(kr.ders || "");
+          const qNo = String(kr.q_no ?? "").trim();
+          const colKey = normalizeSlug(kr.col_name || "");
+          const entry = {
+            kazanim: String(kr.kazanim || "").trim(),
+            ans_a: String(kr.ans_a || "").trim().toUpperCase(),
+            ans_b: String(kr.ans_b || "").trim().toUpperCase()
+          };
+          if (dersKey && qNo) lookup.set(`${dersKey}__${qNo}`, entry);
+          if (colKey) lookup.set(`col__${colKey}`, entry);
+        });
+        return lookup;
+      };
+
+      const missingExamIds = [];
+      neededExamIds.forEach((examId) => {
+        if (examId === selectedExamId && Array.isArray(currentAnswerKeyRows) && currentAnswerKeyRows.length) {
+          mapByExam.set(examId, buildLookup(currentAnswerKeyRows));
+        } else {
+          missingExamIds.push(examId);
+        }
+      });
+
+      if (missingExamIds.length) {
+        const { data, error } = await supabase
+          .from("exam_answer_keys")
+          .select("exam_id, rows_json")
+          .in("exam_id", missingExamIds);
+
+        if (!error && Array.isArray(data)) {
+          data.forEach((row) => {
+            const eid = String(row.exam_id ?? "").trim();
+            if (eid) mapByExam.set(eid, buildLookup(row.rows_json));
+          });
+        }
+      }
+
+      return mapByExam;
+    }
+
+    async function printStudentReportCard(rows) {
       if (!Array.isArray(rows) || !rows.length) {
         showAlert($("analysisMsg"), "Yazdırılacak öğrenci karnesi bulunamadı.");
         return;
       }
 
+      const answerKeyMapByExam = await loadAnswerKeyMapsForRows(rows);
       const examMap = new Map(exams.map((ex) => [String(ex.id), ex]));
 
       const getScore = (r) => {
         const exam = examMap.get(String(r.exam_id));
         const examType = String(r.sinav_turu || exam?.tur || exam?.sinav_turu || exam?.exam_type || "TYT").toUpperCase();
         const isTyt = examType === "TYT" || (!r.sinav_turu && r.ders_detay && typeof r.ders_detay === "object" && "Türkçe" in r.ders_detay);
-        return toNum(isTyt ? calculateTytScore(r.ders_detay, r.toplam_net) : (r.puan ?? r.toplam_net));
+        return toNum(isTyt
+          ? calculateTytScore(r.ders_detay, r.toplam_net)
+          : (toNum(r.puan) > 0 ? toNum(r.puan) : calculateAytFallbackScore(r.ders_detay, r.toplam_net)));
       };
 
       const computeRank = (row, list, predicate) => {
@@ -2925,6 +2982,80 @@
 
         const kitapcik = String(r.kitapcik || r.kitapçık || "A").toUpperCase();
         const locLine = [r.il, r.ilce].filter(Boolean).join(" / ") + (r.kurum_kodu ? ` · ${r.kurum_kodu}` : "");
+
+        const keyLookup = answerKeyMapByExam.get(String(r.exam_id ?? "").trim()) || new Map();
+
+        const wrongAndBlankItems = [];
+        entries.forEach(([ders, v]) => {
+          const qList = Array.isArray(v?.sorular) ? v.sorular : [];
+          const dersSlug = normalizeSlug(ders);
+          qList.forEach((q, i) => {
+            if (!q || q.cancelled || q.correct) return;
+            const isBlank = Boolean(q.blank) || !String(q.answer || "").trim();
+            const qNo = q.no || i + 1;
+            const meta =
+              keyLookup.get(`col__${normalizeSlug(`${ders} ${qNo}`)}`) ||
+              keyLookup.get(`${dersSlug}__${qNo}`) ||
+              null;
+            const expectedAns = kitapcik === "B"
+              ? (meta?.ans_b || meta?.ans_a || "")
+              : (meta?.ans_a || meta?.ans_b || "");
+            const studentAns = String(q.answer || "").trim().toUpperCase();
+            const correctAns = String(q.key || expectedAns || "-").trim().toUpperCase();
+            const kazanimText = String(q.kazanim || meta?.kazanim || "-").trim() || "-";
+
+            wrongAndBlankItems.push({
+              status: isBlank ? "blank" : "wrong",
+              ders,
+              qNo,
+              pair: isBlank ? `—/${correctAns}` : `${studentAns}/${correctAns}`,
+              kazanim: kazanimText
+            });
+          });
+        });
+
+        const wrongCount = wrongAndBlankItems.filter((x) => x.status === "wrong").length;
+        const blankCount = wrongAndBlankItems.filter((x) => x.status === "blank").length;
+
+        const wrongSummaryHtml = `
+          <div class="wrong-section">
+            <div class="answers-head">
+              <div class="answers-title">Yanlış ve boş sorular özeti</div>
+              <div class="legend">Yanlış: ${wrongCount} · Boş: ${blankCount}</div>
+            </div>
+            <table class="wrong-table">
+              <thead>
+                <tr>
+                  <th style="width:22%;">Ders</th>
+                  <th style="width:10%;text-align:center;">Soru No</th>
+                  <th style="width:13%;text-align:center;">Durum</th>
+                  <th style="width:14%;text-align:center;">Öğrenci / Doğru</th>
+                  <th>Kazanım</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${wrongAndBlankItems.length
+                  ? wrongAndBlankItems.map((item) => {
+                      const isBlank = item.status === "blank";
+                      const badge = isBlank
+                        ? `<span class="status-badge blank">Boş</span>`
+                        : `<span class="status-badge wrong">Yanlış</span>`;
+                      const pairColor = isBlank ? "#0369a1" : "#991b1b";
+                      return `
+                        <tr>
+                          <td>${escapeHtml(item.ders)}</td>
+                          <td style="text-align:center;font-family:monospace;">${escapeHtml(item.qNo)}</td>
+                          <td style="text-align:center;">${badge}</td>
+                          <td style="text-align:center;font-family:monospace;font-weight:700;color:${pairColor};">${escapeHtml(item.pair)}</td>
+                          <td>${escapeHtml(item.kazanim)}</td>
+                        </tr>
+                      `;
+                    }).join("")
+                  : `<tr><td colspan="5" class="empty">Yanlış veya boş soru bulunmuyor.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        `;
 
         const answersBlocksHtml = entries.length
           ? `<div class="answers-grid">${entries.map(([ders, v]) => {
@@ -3028,6 +3159,7 @@
               <div class="legend">Yeşil doğru · kırmızı yanlış · mavi boş · gri iptal</div>
             </div>
             ${answersBlocksHtml}
+            ${wrongSummaryHtml}
           </section>
         `;
       }).join("");
@@ -3093,11 +3225,17 @@
     .q-tile.cancelled { background: #64748b; }
     .q-no { display: block; font-size: 9px; opacity: 0.9; }
     .q-ans { display: block; font-weight: 700; }
+    .wrong-section { margin-top: 16px; }
+    .wrong-table th, .wrong-table td { padding: 5px 7px; font-size: 11px; vertical-align: top; }
+    .wrong-table tr { break-inside: avoid; page-break-inside: avoid; }
+    .status-badge { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; }
+    .status-badge.wrong { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+    .status-badge.blank { background: #dbeafe; color: #0369a1; border: 1px solid #93c5fd; }
     @media print {
       @page { size: A4 portrait; margin: 9mm; }
       body { padding: 0; }
       .karne-sayfa { max-width: none; margin: 0; }
-      .q-tile, .chip, .score-box, .rank-box, thead th, tfoot td { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .q-tile, .chip, .score-box, .rank-box, .status-badge, thead th, tfoot td { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     }
   </style>
 </head>
@@ -3114,13 +3252,13 @@
         return;
       }
       if (currentProfile?.role === "ogrenci" || analysisRows.length === 1) {
-        printStudentReportCard(analysisRows);
+        await printStudentReportCard(analysisRows);
         return;
       }
       if (!(await customConfirm(`${analysisRows.length} öğrenci için karne ayrı sayfalarda yazdırılsın mı?`))) {
         return;
       }
-      printStudentReportCard(analysisRows);
+      await printStudentReportCard(analysisRows);
     });
 
     $("btnDeleteExamResults")?.addEventListener("click", async () => {
@@ -3613,7 +3751,9 @@
       const sumNet = analysisRows.reduce((acc, r) => acc + toNum(r.toplam_net), 0);
       const sumPuan = analysisRows.reduce((acc, r) => {
         const isTyt = String(r.sinav_turu || "").toUpperCase() === "TYT" || (!r.sinav_turu && r.ders_detay && typeof r.ders_detay === "object" && "Türkçe" in r.ders_detay);
-        return acc + toNum(isTyt ? calculateTytScore(r.ders_detay, r.toplam_net) : (r.puan ?? r.toplam_net));
+        return acc + toNum(isTyt
+          ? calculateTytScore(r.ders_detay, r.toplam_net)
+          : (toNum(r.puan) > 0 ? toNum(r.puan) : calculateAytFallbackScore(r.ders_detay, r.toplam_net)));
       }, 0);
 
       if ($("anStatCount")) $("anStatCount").textContent = String(n);
@@ -3621,7 +3761,6 @@
       if ($("anStatNet")) $("anStatNet").textContent = n ? (sumNet / n).toFixed(2) : "0.00";
       if ($("anStatPuan")) $("anStatPuan").textContent = n ? (sumPuan / n).toFixed(2) : "0.00";
 
-      // 1. Ders bazlı ortalamalar
       const subjectStats = new Map();
       analysisRows.forEach((r) => {
         const det = r.ders_detay;
@@ -3641,19 +3780,9 @@
       });
 
       const SUBJECT_ORDER = [
-        "Türkçe",
-        "Tarih",
-        "Coğrafya",
-        "Felsefe",
-        "Din Kültürü ve Ahlak Bilgisi",
-        "Temel Matematik",
-        "Matematik",
-        "Fizik",
-        "Kimya",
-        "Biyoloji",
-        "Fen",
-        "Edebiyat-Sosyal1",
-        "Sosyal2"
+        "Türkçe", "Tarih", "Coğrafya", "Felsefe", "Din Kültürü ve Ahlak Bilgisi",
+        "Temel Matematik", "Matematik", "Fizik", "Kimya", "Biyoloji", "Fen",
+        "Edebiyat-Sosyal1", "Sosyal2"
       ];
       const getSubjectOrder = (name) => {
         const idx = SUBJECT_ORDER.indexOf(name);
@@ -3678,7 +3807,6 @@
         }
       }
 
-      // 2. İlçe ve Okul sıralamaları
       const subjectNames = subList.map(([ders]) => ders);
       const shortSubjectHeader = (name) => {
         if (name === "Din Kültürü ve Ahlak Bilgisi") return "DKAB Net";
@@ -3690,7 +3818,9 @@
       const schoolMap = new Map();
       analysisRows.forEach((r) => {
         const isTyt = String(r.sinav_turu || "").toUpperCase() === "TYT" || (!r.sinav_turu && r.ders_detay && typeof r.ders_detay === "object" && "Türkçe" in r.ders_detay);
-        const pVal = toNum(isTyt ? calculateTytScore(r.ders_detay, r.toplam_net) : (r.puan ?? r.toplam_net));
+        const pVal = toNum(isTyt
+          ? calculateTytScore(r.ders_detay, r.toplam_net)
+          : (toNum(r.puan) > 0 ? toNum(r.puan) : calculateAytFallbackScore(r.ders_detay, r.toplam_net)));
         const netVal = toNum(r.toplam_net);
         const ilceKey = String(r.ilce || "Belirtilmemiş").trim();
         if (!districtMap.has(ilceKey)) districtMap.set(ilceKey, { name: ilceKey, count: 0, net: 0, puan: 0, subs: {} });
@@ -3795,7 +3925,6 @@
           : `<tr><td colspan="${scColspan}" class="py-6 px-3.5 text-center text-xs" style="color: var(--muted);">Kayıt bulunamadı.</td></tr>`;
       }
 
-      // 3. Öğrenci Sıralaması (Karne butonu ile)
       const stHead = $("anStudentHead");
       if (stHead) {
         stHead.innerHTML = `
@@ -3814,7 +3943,9 @@
 
       const stList = [...analysisRows].map((r) => {
         const isTyt = String(r.sinav_turu || "").toUpperCase() === "TYT" || (!r.sinav_turu && r.ders_detay && typeof r.ders_detay === "object" && "Türkçe" in r.ders_detay);
-        const pVal = toNum(isTyt ? calculateTytScore(r.ders_detay, r.toplam_net) : (r.puan ?? r.toplam_net));
+        const pVal = toNum(isTyt
+          ? calculateTytScore(r.ders_detay, r.toplam_net)
+          : (toNum(r.puan) > 0 ? toNum(r.puan) : calculateAytFallbackScore(r.ders_detay, r.toplam_net)));
         return { ...r, _pVal: pVal };
       }).sort((a, b) => b._pVal - a._pVal);
 
@@ -3850,10 +3981,10 @@
               </tr>`).join("");
 
           stBody.querySelectorAll("[data-analysis-karne-idx]").forEach((btn) => {
-            btn.addEventListener("click", () => {
+            btn.addEventListener("click", async () => {
               const idx = Number(btn.dataset.analysisKarneIdx);
               const row = stList[idx];
-              if (row) printStudentReportCard([row]);
+              if (row) await printStudentReportCard([row]);
             });
           });
         } else {
