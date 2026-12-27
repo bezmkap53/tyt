@@ -183,9 +183,9 @@
     <section id="superPanel" class="hidden panel rounded-2xl p-4 sm:p-5 shadow-md space-y-6">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 class="text-base sm:text-lg font-semibold">3. Super Admin: Kurum &amp; Kullanıcı Yönetimi</h2>
+          <h2 class="text-base sm:text-lg font-semibold">3. Super Admin: Kullanıcı Yönetimi</h2>
           <p class="text-xs" style="color: var(--muted);">
-            Kurum ekleme, yeni kullanıcı SQL üretici ve canlı profil düzenleme / silme işlemleri
+            Yeni kullanıcı ekleme ve canlı profil düzenleme / silme işlemleri
           </p>
         </div>
         <span class="rounded-full bg-emerald-500/15 px-3 py-0.5 text-xs font-semibold text-emerald-400 border border-emerald-500/30">
@@ -193,28 +193,10 @@
         </span>
       </div>
 
-      <!-- Kurum Ekleme Formu -->
-      <div class="subpanel rounded-xl p-4 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h3 class="text-sm font-semibold">Kurum Ekle / Güncelle (<span class="font-mono">institutions</span>)</h3>
-          <span id="instCountLabel" class="text-xs" style="color: var(--muted);">0 kurum</span>
-        </div>
-        <form id="instForm" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          <input id="instKurumKodu" type="text" placeholder="Kurum Kodu" class="field rounded-xl px-3.5 py-2.5 text-sm" required />
-          <input id="instIl" type="text" value="Rize" placeholder="İl" class="field rounded-xl px-3.5 py-2.5 text-sm" required />
-          <input id="instIlce" type="text" placeholder="İlçe" class="field rounded-xl px-3.5 py-2.5 text-sm" required />
-          <input id="instOkulAdi" type="text" placeholder="Okul Adı" class="field rounded-xl px-3.5 py-2.5 text-sm" required />
-          <button id="btnSaveInst" type="submit" class="btn-accent rounded-xl px-4 py-2.5 text-sm font-semibold hover:opacity-95 transition cursor-pointer">
-            Kurum Kaydet
-          </button>
-        </form>
-        <div id="instMsg" class="text-xs" style="color: var(--muted);"></div>
-      </div>
-
-      <!-- Yeni Kullanıcı SQL Üretici (E-POSTA ALANI YOK) -->
+      <!-- Yeni Kullanıcı Ekleme Formu (E-POSTA ALANI YOK) -->
       <div class="subpanel rounded-xl p-4 space-y-3">
         <div>
-          <h3 class="text-sm font-semibold">Yeni Kullanıcı SQL Üretici (<span class="font-mono">auth.users</span> + <span class="font-mono">profiles</span>)</h3>
+          <h3 class="text-sm font-semibold">Yeni Kullanıcı Ekle</h3>
           <p class="text-xs mt-0.5" style="color: var(--muted);">
             Kullanıcı adı arka planda <span class="font-mono">@kurum.local</span> uzantısına çevrilir · Şifre varsayılan <span class="font-mono">123456</span>
           </p>
@@ -267,19 +249,9 @@
 
         <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
           <div id="adminMsg" class="text-xs sm:text-sm" style="color: var(--muted);"></div>
-          <button id="btnGenerateSql" type="button" class="btn-accent rounded-xl px-4 py-2.5 text-sm font-semibold hover:opacity-95 transition cursor-pointer">
-            SQL Oluştur
+          <button id="btnSaveUser" type="button" class="btn-accent rounded-xl px-4 py-2.5 text-sm font-semibold hover:opacity-95 transition cursor-pointer">
+            Kullanıcı Kaydet
           </button>
-        </div>
-
-        <div id="sqlOutputWrap" class="hidden space-y-2 pt-2">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-semibold uppercase tracking-wider" style="color: var(--muted);">Supabase SQL Editor Çıktısı</span>
-            <button id="btnCopySql" type="button" class="field rounded-lg px-3 py-1.5 text-xs font-semibold hover:opacity-90 transition cursor-pointer">
-              Kopyala
-            </button>
-          </div>
-          <textarea id="sqlOutput" rows="9" readonly class="field w-full rounded-xl p-3 font-mono text-xs leading-relaxed"></textarea>
         </div>
       </div>
 
@@ -403,6 +375,14 @@
     const SUPABASE_URL = "https://ahiwvrqmwrcgxmavksys.supabase.co";
     const SUPABASE_KEY = "sb_publishable_ZkE4mxQMrbtnf6bvqoDqzQ_-LnuHbiA";
     const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+    // Super-admin oturumunu bozmadan yeni Auth kullanıcısı oluşturmak için ikincil istemci
+    const signupClient = createClient(SUPABASE_URL, SUPABASE_KEY, {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+        detectSessionInUrl: false
+      }
+    });
 
     const $ = (id) => document.getElementById(id);
 
@@ -421,8 +401,6 @@
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
-
-    const escapeSql = (v) => String(v ?? "").replace(/'/g, "''");
 
     const toInternalEmail = (u) => {
       const clean = String(u ?? "").trim().toLowerCase().replace(/\s+/g, "");
@@ -570,15 +548,6 @@
       $("profileCountLabel").textContent = `${rows.length} / ${state.profiles.length} kayıt`;
     }
 
-    async function loadInstitutionsCount() {
-      const { count, error } = await supabase
-        .from("institutions")
-        .select("kurum_kodu", { count: "exact", head: true });
-      if (!error) {
-        $("instCountLabel").textContent = `${count ?? 0} kurum`;
-      }
-    }
-
     async function loadProfiles() {
       const { data, error } = await supabase
         .from("profiles")
@@ -632,7 +601,7 @@
 
       if (profile.role === "super") {
         $("superPanel").classList.remove("hidden");
-        await Promise.all([loadProfiles(), loadInstitutionsCount()]);
+        await loadProfiles();
       } else {
         $("superPanel").classList.add("hidden");
       }
@@ -708,35 +677,12 @@
       showBanner("Veriler güncellendi.", "success");
     });
 
-    $("instForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const payload = {
-        kurum_kodu: $("instKurumKodu").value.trim(),
-        il: $("instIl").value.trim(),
-        ilce: $("instIlce").value.trim(),
-        okul_adi: $("instOkulAdi").value.trim()
-      };
-
-      const { error } = await supabase.from("institutions").upsert(payload);
-      if (error) {
-        $("instMsg").textContent = `Hata: ${error.message}`;
-        showBanner(`Kurum kaydedilemedi: ${error.message}`, "error");
-        return;
-      }
-
-      $("instMsg").textContent = `Kurum kaydedildi: ${payload.kurum_kodu} - ${payload.okul_adi}`;
-      showBanner(`Kurum kaydedildi (${payload.kurum_kodu}).`, "success");
-      $("instKurumKodu").value = "";
-      $("instOkulAdi").value = "";
-      await loadInstitutionsCount();
-    });
-
     $("newRole").addEventListener("change", syncNewRoleFields);
     ["newIl", "newIlce", "newKurumKodu", "newOgrenciNo"].forEach((id) => {
       $(id).addEventListener("input", computeAutoUsername);
     });
 
-    $("btnGenerateSql").addEventListener("click", () => {
+    $("btnSaveUser").addEventListener("click", async () => {
       const role = $("newRole").value;
       const il = $("newIl").value.trim();
       const ilce = $("newIlce").value.trim();
@@ -767,51 +713,77 @@
         return;
       }
 
-      const internalEmail = toInternalEmail(rawUser);
-      const sql = `with new_user as (
-  insert into auth.users (
-    instance_id, id, aud, role, email, encrypted_password,
-    email_confirmed_at, created_at, updated_at, raw_app_meta_data, raw_user_meta_data
-  ) values (
-    '00000000-0000-0000-0000-000000000000',
-    gen_random_uuid(),
-    'authenticated',
-    'authenticated',
-    '${escapeSql(internalEmail)}',
-    crypt('${escapeSql(password)}', gen_salt('bf')),
-    now(), now(), now(),
-    '{"provider":"email","providers":["email"]}'::jsonb,
-    '{}'::jsonb
-  )
-  returning id
-)
-insert into public.profiles (id, role, username, full_name, il, ilce, kurum_kodu, ogrenci_no, is_active)
-select
-  id,
-  '${escapeSql(role)}',
-  '${escapeSql(rawUser)}',
-  '${escapeSql(fullName)}',
-  ${il ? `'${escapeSql(il)}'` : "null"},
-  ${ilce && role !== "il" && role !== "super" ? `'${escapeSql(ilce)}'` : "null"},
-  ${kurumKodu ? `'${escapeSql(kurumKodu)}'` : "null"},
-  ${ogrenciNo ? `'${escapeSql(ogrenciNo)}'` : "null"},
-  true
-from new_user;`;
+      const btn = $("btnSaveUser");
+      btn.disabled = true;
+      btn.textContent = "Kaydediliyor...";
+      $("adminMsg").textContent = "Kullanıcı Supabase üzerinde oluşturuluyor...";
 
-      $("sqlOutput").value = sql;
-      $("sqlOutputWrap").classList.remove("hidden");
-      $("adminMsg").textContent = `SQL hazır (${role} · kullanıcı: ${rawUser} · şifre: ${password}). Supabase SQL Editor'de çalıştırdıktan sonra Yenile'ye basın.`;
-    });
-
-    $("btnCopySql").addEventListener("click", () => {
-      const ta = $("sqlOutput");
-      ta.focus();
-      ta.select();
       try {
-        document.execCommand("copy");
-        $("adminMsg").textContent = "SQL panoya kopyalandı.";
-      } catch (_) {
-        $("adminMsg").textContent = "Kopyalamak için Ctrl+C / Cmd+C kullanın.";
+        // 1. Eğer kurum_kodu girilmişse FK hatasını önlemek için minimal kurum kaydını upsert et
+        if (kurumKodu) {
+          const { error: instErr } = await supabase
+            .from("institutions")
+            .upsert({
+              kurum_kodu: kurumKodu,
+              il: il || "Rize",
+              ilce: ilce || "Merkez",
+              okul_adi: role === "okul" ? fullName : `Kurum ${kurumKodu}`
+            });
+          if (instErr) {
+            throw new Error(`Kurum kaydı oluşturulamadı: ${instErr.message}`);
+          }
+        }
+
+        // 2. İkincil istemciyle Auth kullanıcısını oluştur (super oturumu korunur)
+        const internalEmail = toInternalEmail(rawUser);
+        const { data: signUpData, error: signUpErr } = await signupClient.auth.signUp({
+          email: internalEmail,
+          password
+        });
+
+        if (signUpErr) {
+          throw new Error(`Auth kullanıcısı oluşturulamadı: ${signUpErr.message}`);
+        }
+
+        const newUserId = signUpData?.user?.id;
+        if (!newUserId) {
+          throw new Error("Auth kullanıcı ID bilgisi alınamadı. Supabase Auth ayarlarını kontrol edin.");
+        }
+
+        // 3. Birincil super-admin istemcisiyle public.profiles tablosuna kaydet
+        const profilePayload = {
+          id: newUserId,
+          role,
+          username: rawUser,
+          full_name: fullName,
+          il: il || null,
+          ilce: (ilce && role !== "il" && role !== "super") ? ilce : null,
+          kurum_kodu: kurumKodu || null,
+          ogrenci_no: ogrenciNo || null,
+          is_active: true
+        };
+
+        const { error: profileErr } = await supabase
+          .from("profiles")
+          .upsert(profilePayload);
+
+        if (profileErr) {
+          throw new Error(`Profil kaydedilemedi: ${profileErr.message}`);
+        }
+
+        $("adminMsg").textContent = `Kullanıcı kaydedildi: ${rawUser} (${role}) · Şifre: ${password}`;
+        showBanner(`"${fullName}" (${rawUser}) başarıyla oluşturuldu.`, "success");
+        $("newFullName").value = "";
+        $("newOgrenciNo").value = "";
+        if (role === "okul") $("newKurumKodu").value = "";
+        computeAutoUsername();
+        await loadProfiles();
+      } catch (err) {
+        $("adminMsg").textContent = `Hata: ${err.message}`;
+        showBanner(err.message, "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Kullanıcı Kaydet";
       }
     });
 
