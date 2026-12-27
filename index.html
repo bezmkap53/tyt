@@ -779,8 +779,20 @@
                 <select id="analysisSchoolFilter" class="field rounded-xl px-3 py-1.5 text-xs sm:text-sm min-w-[180px]">
                   <option value="all">Tüm Okullar</option>
                 </select>
+                <select id="analysisClassFilter" class="field rounded-xl px-3 py-1.5 text-xs sm:text-sm">
+                  <option value="all">Tüm Sınıflar</option>
+                </select>
+                <select id="analysisSectionFilter" class="field rounded-xl px-3 py-1.5 text-xs sm:text-sm">
+                  <option value="all">Tüm Şubeler</option>
+                </select>
                 <button id="btnRefreshAnalysis" type="button" class="field rounded-xl px-3 py-1.5 text-xs font-medium hover:opacity-90 transition cursor-pointer">
                   Yenile
+                </button>
+                <button id="btnPrintAnalysisStudentReportCard" type="button" class="field rounded-xl px-3.5 py-1.5 text-xs font-semibold hover:opacity-90 transition cursor-pointer">
+                  Karne Yazdır
+                </button>
+                <button id="btnPrintAnalysis" type="button" class="btn-accent rounded-xl px-3.5 py-1.5 text-xs font-semibold hover:opacity-95 transition cursor-pointer">
+                  Yazdır
                 </button>
               </div>
             </div>
@@ -890,6 +902,7 @@
                       <th class="py-2.5 px-3.5">Sınıf</th>
                       <th class="py-2.5 px-3.5">Top. Net</th>
                       <th class="py-2.5 px-3.5">Puan</th>
+                      <th class="py-2.5 px-3.5 text-right">Karne</th>
                     </tr>
                   </thead>
                   <tbody id="anStudentBody" class="divide-y" style="border-color: var(--border);"></tbody>
@@ -993,6 +1006,18 @@
     </div>
   </div>
 
+  <!-- 5. ÖZEL ONAY MODALI (alert/confirm yerine) -->
+  <div id="confirmActionModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3">
+    <div class="panel w-full max-w-md rounded-2xl p-5 shadow-2xl space-y-4">
+      <h3 class="text-base font-semibold">Onay</h3>
+      <p id="confirmActionText" class="text-sm" style="color: var(--muted);"></p>
+      <div class="flex justify-end gap-2 pt-1">
+        <button id="btnConfirmActionNo" type="button" class="field rounded-xl px-4 py-2 text-sm font-medium cursor-pointer">Vazgeç</button>
+        <button id="btnConfirmActionYes" type="button" class="btn-accent rounded-xl px-4 py-2 text-sm font-semibold cursor-pointer">Evet, Devam Et</button>
+      </div>
+    </div>
+  </div>
+
   <script type="module">
     import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -1011,6 +1036,28 @@
     let currentAnswerKeyRows = [];
     let editingId = null;
     let deletingId = null;
+
+    function customConfirm(message) {
+      return new Promise((resolve) => {
+        const modal = $("confirmActionModal");
+        const txt = $("confirmActionText");
+        const yesBtn = $("btnConfirmActionYes");
+        const noBtn = $("btnConfirmActionNo");
+        if (!modal || !txt || !yesBtn || !noBtn) { resolve(false); return; }
+        txt.textContent = message;
+        modal.classList.remove("hidden");
+        const cleanup = (val) => {
+          modal.classList.add("hidden");
+          yesBtn.removeEventListener("click", onYes);
+          noBtn.removeEventListener("click", onNo);
+          resolve(val);
+        };
+        const onYes = () => cleanup(true);
+        const onNo = () => cleanup(false);
+        yesBtn.addEventListener("click", onYes);
+        noBtn.addEventListener("click", onNo);
+      });
+    }
 
     const TAB_META = {
       overview: { title: "Genel Bakış", subtitle: "Oturum kapsamınız ve aktif dönem bilgisi" },
@@ -1644,13 +1691,35 @@
         tbody.querySelectorAll("[data-ex-del]").forEach((btn) => {
           btn.addEventListener("click", async () => {
             const id = btn.dataset.exDel;
+            const targetExam = exams.find((x) => String(x.id) === String(id));
+            const examName = targetExam ? (targetExam.sinav_adi || targetExam.name || "Seçili sınav") : "Seçili sınav";
+            if (!(await customConfirm(`"${examName}" sınavı ile bu sınava ait tüm öğrenci sonuçları ve cevap anahtarı silinecek. Emin misiniz?`))) {
+              return;
+            }
             hideAlert($("examFormMsg"));
+
+            const delPromises = [
+              supabase.from("tyt_results").delete().eq("exam_id", String(id)),
+              supabase.from("ayt_results").delete().eq("exam_id", String(id)),
+              supabase.from("exam_answer_keys").delete().eq("exam_id", String(id))
+            ];
+            const [tytRes, aytRes, keyRes] = await Promise.all(delPromises);
+            const subErrors = [];
+            if (tytRes.error) subErrors.push("tyt_results: " + tytRes.error.message);
+            if (aytRes.error) subErrors.push("ayt_results: " + aytRes.error.message);
+            if (keyRes.error) subErrors.push("exam_answer_keys: " + keyRes.error.message);
+            if (subErrors.length) {
+              showAlert($("examFormMsg"), "İlişkili kayıt silme hatası: " + subErrors.join(" | "));
+              return;
+            }
 
             const { error } = await supabase.from("exams").delete().eq("id", id);
             if (error) { showAlert($("examFormMsg"), "Supabase silme hatası: " + error.message); return; }
 
-            showAlert($("examFormMsg"), "Sınav silindi.", true);
+            showAlert($("examFormMsg"), "Sınav, bu sınava ait öğrenci sonuçları ve cevap anahtarı silindi.", true);
             await loadExams();
+            await loadResults();
+            await loadAnalysis();
           });
         });
       }
@@ -1689,7 +1758,7 @@
         const { data: insertedExam, error } = await supabase
           .from("exams")
           .insert(payload)
-          .select("id, tur, sinav_turu, exam_type")
+          .select("id, tur, exam_type")
           .single();
         if (error) { showAlert($("examFormMsg"), "Supabase kayıt hatası: " + error.message); return; }
 
@@ -1999,7 +2068,7 @@
       }
       const exam = exams.find((x) => String(x.id) === String(examId));
       const examName = exam ? (exam.sinav_adi || exam.name || "Seçili sınav") : "Seçili sınav";
-      if (!confirm(`"${examName}" sınavına ait cevap anahtarı Supabase'den silinecek. Emin misiniz?`)) {
+      if (!(await customConfirm(`"${examName}" sınavına ait cevap anahtarı Supabase'den silinecek. Emin misiniz?`))) {
         return;
       }
 
@@ -2255,14 +2324,12 @@
                     return [k, (ref && mapA[ref]) || mapA[k]];
                   })
                 );
-                // B cevaplarını match_a üzerinden doldur
                 parsedAnswerKeyRows = parsedAnswerKeyRows.map((row) => ({
                   ...row,
                   ans_b: row.ans_b || (row.match_a && mapA[row.match_a]) || row.ans_a || ""
                 }));
                 answerKeySource = `"${keySheetName}" sayfası (A+B kitapçığı)`;
 
-                // Cevap anahtarını ve kazanımları Supabase'e kaydet
                 const { error: keySaveErr } = await supabase
                   .from("exam_answer_keys")
                   .upsert(
@@ -2571,12 +2638,10 @@
         if (error) {
           let currentPayload = payload;
           let lastError = error;
-          const removedCols = [];
           for (let attempt = 0; attempt < 10; attempt++) {
             const match = String(lastError?.message || "").match(new RegExp(`Could not find the '([^']+)' column of '${targetTable}'`, "i"));
             if (!match) break;
             const missingCol = match[1];
-            removedCols.push(missingCol);
             currentPayload = currentPayload.map((item) => { const copy = { ...item }; delete copy[missingCol]; return copy; });
             const retry = await supabase.from(targetTable).upsert(currentPayload, { onConflict: "exam_id,kurum_kodu,ogrenci_no" });
             lastError = retry.error;
@@ -2687,7 +2752,7 @@
         if (isAuthFk) {
           return {
             created: createdCount,
-            error: "profiles_id_fkey kısıtı nedeniyle tarayıcıdan doğrudan öğrenci profili eklenemedi (Supabase SQL'de auth.users bağlantılı RPC/trigger gerekli)."
+            error: "profiles_id_fkey kısıtı nedeniyle tarayıcıdan doğrudan öğrenci profili eklenemedi."
           };
         }
         return { created: createdCount, error: insErr.message };
@@ -2778,6 +2843,130 @@
 
     $("resultFilterExamSelect")?.addEventListener("change", loadResults);
     $("btnRefreshResults")?.addEventListener("click", loadResults);
+
+    function printStudentReportCard(rows) {
+      if (!Array.isArray(rows) || !rows.length) {
+        showAlert($("analysisMsg"), "Yazdırılacak öğrenci karnesi bulunamadı.");
+        return;
+      }
+
+      const examMap = new Map(exams.map((ex) => [String(ex.id), ex]));
+
+      const pagesHtml = rows.map((r) => {
+        const exam = examMap.get(String(r.exam_id));
+        const examName = exam?.sinav_adi || exam?.name || "Deneme Sınavı";
+        const examType = String(r.sinav_turu || exam?.tur || exam?.sinav_turu || exam?.exam_type || "TYT").toUpperCase();
+        const examDate = formatDateTR(exam?.tarih || exam?.sinav_tarihi || exam?.exam_date);
+        const isTyt = examType === "TYT" || (!r.sinav_turu && r.ders_detay && typeof r.ders_detay === "object" && "Türkçe" in r.ders_detay);
+        const puanVal = toNum(isTyt ? calculateTytScore(r.ders_detay, r.toplam_net) : (r.puan ?? r.toplam_net));
+
+        const det = r.ders_detay && typeof r.ders_detay === "object" ? r.ders_detay : {};
+        const entries = Object.entries(det);
+        const subjectRowsHtml = entries.length
+          ? entries.map(([ders, v]) => {
+              const d = toNum(v?.d);
+              const y = toNum(v?.y);
+              const b = toNum(v?.b);
+              const net = v?.net !== undefined && v?.net !== null && v?.net !== "" ? toNum(v.net) : (d - y / 4);
+              return `
+                <tr>
+                  <td>${escapeHtml(ders)}</td>
+                  <td style="text-align:center;color:#15803d;font-weight:600;">${d}</td>
+                  <td style="text-align:center;color:#b91c1c;font-weight:600;">${y}</td>
+                  <td style="text-align:center;color:#1d4ed8;font-weight:600;">${b}</td>
+                  <td style="text-align:center;font-weight:700;">${net.toFixed(2)}</td>
+                </tr>
+              `;
+            }).join("")
+          : `<tr><td colspan="5" style="text-align:center;color:#64748b;">Ders detayı bulunamadı.</td></tr>`;
+
+        return `
+          <section class="karne-sayfa">
+            <div class="karne-header">
+              <div>
+                <h1>ÖĞRENCİ SINAV KARNESİ</h1>
+                <div class="sub">${escapeHtml(r.ad_soyad || "-")} · No: ${escapeHtml(r.ogrenci_no || "-")} · Sınıf: ${escapeHtml(r.sinif || "-")}</div>
+                <div class="muted">${escapeHtml(r.okul_adi || "-")} (Kurum: ${escapeHtml(r.kurum_kodu || "-")}) · ${escapeHtml([r.il, r.ilce].filter(Boolean).join(" / "))}</div>
+              </div>
+              <div style="text-align:right;font-size:11px;">
+                <div><strong>Sınav:</strong> ${escapeHtml(examName)} (${escapeHtml(examType)})</div>
+                <div><strong>Tarih:</strong> ${escapeHtml(examDate)}</div>
+                <div><strong>Tarihçe:</strong> ${escapeHtml(new Date().toLocaleDateString("tr-TR"))}</div>
+              </div>
+            </div>
+
+            <table>
+              <thead>
+                <tr>
+                  <th>Ders</th>
+                  <th style="text-align:center;width:70px;">Doğru</th>
+                  <th style="text-align:center;width:70px;">Yanlış</th>
+                  <th style="text-align:center;width:70px;">Boş</th>
+                  <th style="text-align:center;width:85px;">Net</th>
+                </tr>
+              </thead>
+              <tbody>${subjectRowsHtml}</tbody>
+            </table>
+
+            <div class="summary">
+              <div><strong>Toplam Doğru:</strong> ${toNum(r.toplam_dogru)}</div>
+              <div><strong>Toplam Yanlış:</strong> ${toNum(r.toplam_yanlis)}</div>
+              <div><strong>Toplam Boş:</strong> ${toNum(r.toplam_bos)}</div>
+              <div><strong>Toplam Net:</strong> ${toNum(r.toplam_net).toFixed(2)}</div>
+              <div><strong>Puan:</strong> ${puanVal.toFixed(2)}</div>
+            </div>
+          </section>
+        `;
+      }).join("");
+
+      const win = window.open("", "_blank");
+      if (!win) {
+        showAlert($("analysisMsg"), "Yazdırma penceresi açılamadı. Tarayıcı pop-up engelleyicisini kontrol edin.");
+        return;
+      }
+
+      win.document.write(`<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <title>Öğrenci Karnesi</title>
+  <style>
+    body { font-family: Arial, sans-serif; color: #0f172a; margin: 14px; font-size: 11px; }
+    .karne-sayfa { page-break-after: always; break-after: page; }
+    .karne-sayfa:last-child { page-break-after: auto; break-after: auto; }
+    .karne-header { display: flex; justify-content: space-between; border-bottom: 2px solid #0f172a; padding-bottom: 8px; margin-bottom: 10px; }
+    h1 { font-size: 16px; margin: 0 0 3px 0; }
+    .sub { font-size: 12px; font-weight: 600; }
+    .muted { font-size: 10.5px; color: #475569; margin-top: 2px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11px; }
+    th, td { border: 1px solid #cbd5e1; padding: 5px 7px; text-align: left; }
+    th { background: #f1f5f9; font-weight: 700; }
+    .summary { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 10px; padding: 8px 10px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 11.5px; }
+    @media print { @page { size: A4 portrait; margin: 10mm; } body { margin: 0; } }
+  </style>
+</head>
+<body>${pagesHtml}</body>
+</html>`);
+      win.document.close();
+      win.focus();
+      setTimeout(() => win.print(), 250);
+    }
+
+    $("btnPrintAnalysisStudentReportCard")?.addEventListener("click", async () => {
+      if (!analysisRows.length) {
+        showAlert($("analysisMsg"), "Yazdırılacak öğrenci karnesi bulunamadı.");
+        return;
+      }
+      if (currentProfile?.role === "ogrenci" || analysisRows.length === 1) {
+        printStudentReportCard(analysisRows);
+        return;
+      }
+      if (!(await customConfirm(`${analysisRows.length} öğrenci için karne ayrı sayfalarda yazdırılsın mı?`))) {
+        return;
+      }
+      printStudentReportCard(analysisRows);
+    });
+
     $("btnDeleteExamResults")?.addEventListener("click", async () => {
       if (currentProfile?.role !== "super") return;
       hideAlert($("resultMsg"));
@@ -3071,7 +3260,6 @@
       }
     });
 
-
     // --- ANALİZ ---
     let analysisRawRows = [];
     let analysisRows = [];
@@ -3116,10 +3304,16 @@
       syncLocationFilterDropdowns();
     }
 
+    function getRowClassParts(r) {
+      return parseSinifSube(r?.sinif, r?.sube);
+    }
+
     function syncLocationFilterDropdowns() {
       const citySel = $("analysisCityFilter");
       const distSel = $("analysisDistrictFilter");
       const schoolSel = $("analysisSchoolFilter");
+      const classSel = $("analysisClassFilter");
+      const sectionSel = $("analysisSectionFilter");
       if (!citySel || !distSel || !schoolSel) return;
 
       const cities = [...new Set(analysisRawRows.map((r) => String(r.il || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "tr"));
@@ -3172,17 +3366,44 @@
         schoolSel.disabled = false;
         schoolSel.value = prevSchool === "all" || schoolMap.has(prevSchool) ? prevSchool : "all";
       }
+
+      const activeSchool = schoolSel.value;
+      const classRows = schoolRows.filter((r) => activeSchool === "all" || getSchoolFilterKey(r) === activeSchool);
+      if (classSel) {
+        const classes = [...new Set(
+          classRows.map((r) => String(getRowClassParts(r).sinif || "").trim()).filter(Boolean)
+        )].sort((a, b) => (Number(a) || 999) - (Number(b) || 999) || a.localeCompare(b, "tr"));
+        const prevClass = classSel.value || "all";
+        classSel.innerHTML = `<option value="all">Tüm Sınıflar</option>` + classes.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}. Sınıf</option>`).join("");
+        classSel.value = prevClass === "all" || classes.includes(prevClass) ? prevClass : "all";
+      }
+
+      const activeClass = classSel?.value || "all";
+      if (sectionSel) {
+        const sectionRows = classRows.filter((r) => activeClass === "all" || String(getRowClassParts(r).sinif || "").trim() === activeClass);
+        const sections = [...new Set(
+          sectionRows.map((r) => String(getRowClassParts(r).sube || "").trim().toUpperCase()).filter(Boolean)
+        )].sort((a, b) => a.localeCompare(b, "tr"));
+        const prevSection = sectionSel.value || "all";
+        sectionSel.innerHTML = `<option value="all">Tüm Şubeler</option>` + sections.map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)} Şubesi</option>`).join("");
+        sectionSel.value = prevSection === "all" || sections.includes(prevSection) ? prevSection : "all";
+      }
     }
 
     function applyAnalysisFilters() {
       const cityVal = $("analysisCityFilter")?.value || "all";
       const distVal = $("analysisDistrictFilter")?.value || "all";
       const schoolVal = $("analysisSchoolFilter")?.value || "all";
+      const classVal = $("analysisClassFilter")?.value || "all";
+      const sectionVal = $("analysisSectionFilter")?.value || "all";
 
       analysisRows = analysisRawRows.filter((r) => {
         if (cityVal !== "all" && String(r.il || "").trim() !== cityVal) return false;
         if (distVal !== "all" && String(r.ilce || "").trim() !== distVal) return false;
         if (schoolVal !== "all" && getSchoolFilterKey(r) !== schoolVal) return false;
+        const parts = getRowClassParts(r);
+        if (classVal !== "all" && String(parts.sinif || "").trim() !== classVal) return false;
+        if (sectionVal !== "all" && String(parts.sube || "").trim().toUpperCase() !== sectionVal) return false;
         return true;
       });
       renderAnalysis();
@@ -3301,7 +3522,7 @@
         }
       }
 
-      // 2. İlçe ve Okul sıralamaları (Tüm derslerin net ortalamaları ile)
+      // 2. İlçe ve Okul sıralamaları
       const subjectNames = subList.map(([ders]) => ders);
       const shortSubjectHeader = (name) => {
         if (name === "Din Kültürü ve Ahlak Bilgisi") return "DKAB Net";
@@ -3343,7 +3564,7 @@
       });
 
       const subHeaderCells = subjectNames
-        .map((ders) => `<th class="py-2.5 px-3 whitespace-nowrap">${escapeHtml(shortSubjectHeader(ders))}</th>`)
+        .map((ders) => `<th class="py-2.5 px-2.5 whitespace-nowrap text-xs">${escapeHtml(shortSubjectHeader(ders))}</th>`)
         .join("");
 
       const dHead = $("anDistrictHead");
@@ -3385,13 +3606,13 @@
       if (scHead) {
         scHead.innerHTML = `
           <tr>
-            <th class="py-2.5 px-3.5">Sıra</th>
-            <th class="py-2.5 px-3.5">Okul</th>
-            <th class="py-2.5 px-3.5">İlçe</th>
-            <th class="py-2.5 px-3.5">Katılımcı</th>
+            <th class="py-2.5 px-3">Sıra</th>
+            <th class="py-2.5 px-3">Okul</th>
+            <th class="py-2.5 px-3">İlçe</th>
+            <th class="py-2.5 px-3">Katılımcı</th>
             ${subHeaderCells}
-            <th class="py-2.5 px-3.5 whitespace-nowrap">Top. Net Ort.</th>
-            <th class="py-2.5 px-3.5 whitespace-nowrap">Puan Ort.</th>
+            <th class="py-2.5 px-3 whitespace-nowrap">Top. Net Ort.</th>
+            <th class="py-2.5 px-3 whitespace-nowrap">Puan Ort.</th>
           </tr>`;
       }
 
@@ -3403,22 +3624,22 @@
         scBody.innerHTML = scList.length
           ? scList.map((s, i) => `
               <tr class="hover:bg-sky-500/5 transition">
-                <td class="py-2 px-3.5 font-mono font-bold">${i + 1}</td>
-                <td class="py-2 px-3.5 font-medium whitespace-nowrap">${escapeHtml(s.name)}</td>
-                <td class="py-2 px-3.5 text-xs whitespace-nowrap">${escapeHtml(s.ilce)}</td>
-                <td class="py-2 px-3.5 font-mono text-xs">${s.count}</td>
+                <td class="py-2 px-3 font-mono font-bold">${i + 1}</td>
+                <td class="py-2 px-3 font-medium max-w-[260px] truncate" title="${escapeHtml(s.name)}">${escapeHtml(s.name)}</td>
+                <td class="py-2 px-3 text-xs whitespace-nowrap">${escapeHtml(s.ilce)}</td>
+                <td class="py-2 px-3 font-mono text-xs">${s.count}</td>
                 ${subjectNames.map((ders) => {
                   const st = s.subs[ders];
                   const val = st && st.count ? (st.sum / st.count).toFixed(2) : "-";
-                  return `<td class="py-2 px-3 font-mono text-xs">${val}</td>`;
+                  return `<td class="py-2 px-2.5 font-mono text-xs">${val}</td>`;
                 }).join("")}
-                <td class="py-2 px-3.5 font-mono text-xs font-semibold text-sky-400">${(s.net / s.count).toFixed(2)}</td>
-                <td class="py-2 px-3.5 font-mono font-semibold">${(s.puan / s.count).toFixed(2)}</td>
+                <td class="py-2 px-3 font-mono text-xs font-semibold text-sky-400">${(s.net / s.count).toFixed(2)}</td>
+                <td class="py-2 px-3 font-mono font-semibold">${(s.puan / s.count).toFixed(2)}</td>
               </tr>`).join("")
           : `<tr><td colspan="${scColspan}" class="py-6 px-3.5 text-center text-xs" style="color: var(--muted);">Kayıt bulunamadı.</td></tr>`;
       }
 
-      // 3. Öğrenci Sıralaması (Tüm derslerin netleri ile)
+      // 3. Öğrenci Sıralaması (Karne butonu ile)
       const stHead = $("anStudentHead");
       if (stHead) {
         stHead.innerHTML = `
@@ -3431,6 +3652,7 @@
             ${subHeaderCells}
             <th class="py-2.5 px-3.5 whitespace-nowrap">Top. Net</th>
             <th class="py-2.5 px-3.5 whitespace-nowrap">Puan</th>
+            <th class="py-2.5 px-3.5 text-right whitespace-nowrap">Karne</th>
           </tr>`;
       }
 
@@ -3442,10 +3664,10 @@
 
       if ($("anStudentCount")) $("anStudentCount").textContent = `${stList.length} öğrenci`;
       const stBody = $("anStudentBody");
-      const stColspan = 7 + subjectNames.length;
+      const stColspan = 8 + subjectNames.length;
       if (stBody) {
-        stBody.innerHTML = stList.length
-          ? stList.map((st, i) => `
+        if (stList.length) {
+          stBody.innerHTML = stList.map((st, i) => `
               <tr class="hover:bg-sky-500/5 transition">
                 <td class="py-2 px-3.5 font-mono font-bold">${i + 1}</td>
                 <td class="py-2 px-3.5 whitespace-nowrap">
@@ -3464,8 +3686,23 @@
                 }).join("")}
                 <td class="py-2 px-3.5 font-mono text-xs font-semibold text-sky-400">${toNum(st.toplam_net).toFixed(2)}</td>
                 <td class="py-2 px-3.5 font-mono font-semibold">${st._pVal.toFixed(2)}</td>
-              </tr>`).join("")
-          : `<tr><td colspan="${stColspan}" class="py-6 px-3.5 text-center text-xs" style="color: var(--muted);">Kayıt bulunamadı.</td></tr>`;
+                <td class="py-2 px-3.5 text-right whitespace-nowrap">
+                  <button type="button" data-analysis-karne-idx="${i}" class="rounded-lg border border-sky-500/40 bg-sky-500/10 px-2.5 py-1 text-xs font-semibold text-sky-400 hover:bg-sky-500/20 transition cursor-pointer">
+                    Karne
+                  </button>
+                </td>
+              </tr>`).join("");
+
+          stBody.querySelectorAll("[data-analysis-karne-idx]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const idx = Number(btn.dataset.analysisKarneIdx);
+              const row = stList[idx];
+              if (row) printStudentReportCard([row]);
+            });
+          });
+        } else {
+          stBody.innerHTML = `<tr><td colspan="${stColspan}" class="py-6 px-3.5 text-center text-xs" style="color: var(--muted);">Kayıt bulunamadı.</td></tr>`;
+        }
       }
     }
 
@@ -3485,8 +3722,107 @@
       syncLocationFilterDropdowns();
       applyAnalysisFilters();
     });
-    $("analysisSchoolFilter")?.addEventListener("change", applyAnalysisFilters);
+    $("analysisSchoolFilter")?.addEventListener("change", () => {
+      if ($("analysisClassFilter")) $("analysisClassFilter").value = "all";
+      if ($("analysisSectionFilter")) $("analysisSectionFilter").value = "all";
+      syncLocationFilterDropdowns();
+      applyAnalysisFilters();
+    });
+    $("analysisClassFilter")?.addEventListener("change", () => {
+      if ($("analysisSectionFilter")) $("analysisSectionFilter").value = "all";
+      syncLocationFilterDropdowns();
+      applyAnalysisFilters();
+    });
+    $("analysisSectionFilter")?.addEventListener("change", applyAnalysisFilters);
     $("btnRefreshAnalysis")?.addEventListener("click", loadAnalysis);
+
+    $("btnPrintAnalysis")?.addEventListener("click", () => {
+      const yearText = $("analysisYearFilter")?.selectedOptions?.[0]?.textContent || "Tüm Yıllar";
+      const examText = $("analysisExamFilter")?.selectedOptions?.[0]?.textContent || "Tüm Sınavlar";
+      const cityText = $("analysisCityFilter")?.selectedOptions?.[0]?.textContent || "Tüm İller";
+      const distText = $("analysisDistrictFilter")?.selectedOptions?.[0]?.textContent || "Tüm İlçeler";
+      const schoolText = $("analysisSchoolFilter")?.selectedOptions?.[0]?.textContent || "Tüm Okullar";
+      const classText = $("analysisClassFilter")?.selectedOptions?.[0]?.textContent || "Tüm Sınıflar";
+      const sectionText = $("analysisSectionFilter")?.selectedOptions?.[0]?.textContent || "Tüm Şubeler";
+
+      const filterSummary = [yearText, examText, cityText, distText, schoolText, classText, sectionText].join(" · ");
+      const countText = $("anStatCount")?.textContent || "0";
+      const dogruText = $("anStatDogru")?.textContent || "0.00";
+      const netText = $("anStatNet")?.textContent || "0.00";
+      const puanText = $("anStatPuan")?.textContent || "0.00";
+
+      const subjectsHtml = $("anSubjectsBody")?.innerHTML || "";
+      const districtHeadHtml = $("anDistrictHead")?.innerHTML || "";
+      const districtBodyHtml = $("anDistrictBody")?.innerHTML || "";
+      const schoolHeadHtml = $("anSchoolHead")?.innerHTML || "";
+      const schoolBodyHtml = $("anSchoolBody")?.innerHTML || "";
+      const studentHeadHtml = $("anStudentHead")?.innerHTML || "";
+      const studentBodyHtml = $("anStudentBody")?.innerHTML || "";
+
+      const win = window.open("", "_blank");
+      if (!win) {
+        showAlert($("analysisMsg"), "Yazdırma penceresi açılamadı. Tarayıcı pop-up engelleyicisini kontrol edin.");
+        return;
+      }
+
+      win.document.write(`<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <title>Sınav Analizi Raporu</title>
+  <style>
+    body { font-family: Arial, sans-serif; color: #0f172a; margin: 14px; font-size: 11px; }
+    h1 { font-size: 16px; margin: 0 0 4px 0; }
+    h2 { font-size: 13px; margin: 14px 0 6px 0; }
+    .meta { font-size: 10.5px; color: #475569; margin-bottom: 10px; }
+    .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+    .kpi { border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px; background: #f8fafc; }
+    .kpi-lbl { font-size: 10px; color: #475569; }
+    .kpi-val { font-size: 14px; font-weight: 700; margin-top: 2px; }
+    table { width: 100%; border-collapse: collapse; font-size: 10px; margin-bottom: 10px; }
+    th, td { border: 1px solid #cbd5e1; padding: 4px 5px; text-align: left; }
+    th { background: #f1f5f9; font-weight: 700; }
+    .page-break { page-break-before: always; break-before: page; }
+    @media print { @page { size: A4 landscape; margin: 8mm; } body { margin: 0; } }
+  </style>
+</head>
+<body>
+  <h1>Sınav Analizi Raporu</h1>
+  <div class="meta">Filtreler: ${escapeHtml(filterSummary)} · Tarih: ${escapeHtml(new Date().toLocaleDateString("tr-TR"))}</div>
+  <div class="kpis">
+    <div class="kpi"><div class="kpi-lbl">Katılımcı Sayısı</div><div class="kpi-val">${escapeHtml(countText)}</div></div>
+    <div class="kpi"><div class="kpi-lbl">Ortalama Doğru</div><div class="kpi-val">${escapeHtml(dogruText)}</div></div>
+    <div class="kpi"><div class="kpi-lbl">Ortalama Net</div><div class="kpi-val">${escapeHtml(netText)}</div></div>
+    <div class="kpi"><div class="kpi-lbl">Ortalama Puan</div><div class="kpi-val">${escapeHtml(puanText)}</div></div>
+  </div>
+  <h2>Ders Bazlı Ortalama (Doğru / Yanlış / Boş / Net)</h2>
+  <table>
+    <thead>
+      <tr><th>Ders</th><th>Doğru Ort.</th><th>Yanlış Ort.</th><th>Boş Ort.</th><th>Net Ort.</th></tr>
+    </thead>
+    <tbody>${subjectsHtml}</tbody>
+  </table>
+  <h2>İlçe Sıralaması</h2>
+  <table>
+    <thead>${districtHeadHtml}</thead>
+    <tbody>${districtBodyHtml}</tbody>
+  </table>
+  <h2>Okul Sıralaması</h2>
+  <table>
+    <thead>${schoolHeadHtml}</thead>
+    <tbody>${schoolBodyHtml}</tbody>
+  </table>
+  <h2 class="page-break">Öğrenci Sıralaması</h2>
+  <table>
+    <thead>${studentHeadHtml}</thead>
+    <tbody>${studentBodyHtml}</tbody>
+  </table>
+</body>
+</html>`);
+      win.document.close();
+      win.focus();
+      setTimeout(() => win.print(), 250);
+    });
 
     const saved = loadSessionProfile();
     if (saved?.is_active) {
