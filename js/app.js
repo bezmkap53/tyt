@@ -1,4 +1,8 @@
-import { SESSION_STORAGE_KEY } from "./config.js";
+import {
+  DEFAULT_SUPABASE_URL,
+  DEFAULT_SUPABASE_ANON_KEY,
+  SESSION_STORAGE_KEY
+} from "./config.js";
 import { escapeHtml, renderReportCard } from "./reportCard.js";
 
 const state = {
@@ -28,6 +32,27 @@ const els = {
   resultsBody: document.querySelector("#resultsTable tbody"),
   reportCardArea: document.getElementById("reportCardArea")
 };
+
+function prefillSupabaseInputs() {
+  let savedUrl = "";
+  let savedKey = "";
+
+  const raw = sessionStorage.getItem(SESSION_STORAGE_KEY);
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw);
+      savedUrl = parsed?.url || "";
+      savedKey = parsed?.key || "";
+    } catch (_) {}
+  }
+
+  if (els.sbUrl && !els.sbUrl.value.trim()) {
+    els.sbUrl.value = savedUrl || DEFAULT_SUPABASE_URL;
+  }
+  if (els.sbKey && !els.sbKey.value.trim()) {
+    els.sbKey.value = savedKey || DEFAULT_SUPABASE_ANON_KEY;
+  }
+}
 
 function setActiveTab(tab) {
   document.querySelectorAll("nav button[data-tab]").forEach((btn) => {
@@ -82,8 +107,8 @@ function enterApp() {
 }
 
 async function handleLogin() {
-  const url = els.sbUrl.value.trim();
-  const key = els.sbKey.value.trim();
+  const url = (els.sbUrl.value || "").trim() || DEFAULT_SUPABASE_URL;
+  const key = (els.sbKey.value || "").trim() || DEFAULT_SUPABASE_ANON_KEY;
   const username = els.loginUser.value.trim();
   const password = els.loginPass.value;
 
@@ -165,12 +190,15 @@ function restoreSession() {
   if (!raw) return;
   try {
     const parsed = JSON.parse(raw);
-    if (!parsed?.url || !parsed?.key || !parsed?.profile) return;
-    state.sb = window.supabase.createClient(parsed.url, parsed.key);
+    const url = parsed?.url || DEFAULT_SUPABASE_URL;
+    const key = parsed?.key || DEFAULT_SUPABASE_ANON_KEY;
+    if (!url || !key || !parsed?.profile) return;
+    state.sb = window.supabase.createClient(url, key);
     state.session = parsed.profile;
     enterApp();
   } catch (_) {}
 }
 
+prefillSupabaseInputs();
 bindEvents();
 restoreSession();
