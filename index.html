@@ -582,7 +582,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 class="text-base sm:text-lg font-semibold">Cevap Anahtarı Yönetimi</h2>
-                <p class="text-xs" style="color: var(--muted);">
+                <p id="answerKeySubtitle" class="text-xs" style="color: var(--muted);">
                   Seçilen sınav için A ve B kitapçığı cevaplarını düzenleyin · <span class="font-mono">public.exam_answer_keys</span> (Supabase)
                 </p>
               </div>
@@ -590,6 +590,9 @@
                 <select id="answerKeyExamSelect" class="field rounded-xl px-3 py-2 text-xs sm:text-sm min-w-[220px]">
                   <option value="">Sınav seçin...</option>
                 </select>
+                <button id="btnPrintAnswerKey" type="button" class="field rounded-xl px-3.5 py-2 text-xs font-semibold hover:opacity-90 transition cursor-pointer">
+                  Yazdır
+                </button>
                 <button id="btnGenerateBFromA" type="button" class="field rounded-xl px-3.5 py-2 text-xs font-semibold hover:opacity-90 transition cursor-pointer">
                   B'yi A'dan Üret
                 </button>
@@ -1087,8 +1090,19 @@
 
       if ($("createExamCard")) $("createExamCard").classList.toggle("hidden", !isSuper);
       if ($("examsActionHeader")) $("examsActionHeader").classList.toggle("hidden", !isSuper);
-      if ($("btnSaveAnswerKey")) $("btnSaveAnswerKey").disabled = !isSuper;
-      if ($("btnGenerateBFromA")) $("btnGenerateBFromA").disabled = !isSuper;
+      if ($("btnSaveAnswerKey")) {
+        $("btnSaveAnswerKey").disabled = !isSuper;
+        $("btnSaveAnswerKey").classList.toggle("hidden", !isSuper);
+      }
+      if ($("btnGenerateBFromA")) {
+        $("btnGenerateBFromA").disabled = !isSuper;
+        $("btnGenerateBFromA").classList.toggle("hidden", !isSuper);
+      }
+      if ($("answerKeySubtitle")) {
+        $("answerKeySubtitle").textContent = isSuper
+          ? "Seçilen sınav için A ve B kitapçığı cevaplarını düzenleyin · public.exam_answer_keys (Supabase)"
+          : "Cevap anahtarı salt okunurdur. Sadece görüntüleyebilir ve yazdırabilirsiniz.";
+      }
       if ($("uploadResultsCard")) $("uploadResultsCard").classList.toggle("hidden", !isSuper);
       if ($("btnDeleteExamResults")) $("btnDeleteExamResults").classList.toggle("hidden", !isSuper);
 
@@ -1630,28 +1644,33 @@
           <td class="py-1.5 px-3.5 text-xs">${escapeHtml(r.ders)}</td>
           <td class="py-1.5 px-3.5 font-mono text-xs">${escapeHtml(r.col_name)}</td>
           <td class="py-1.5 px-3.5">
-            <input type="text" maxlength="1" data-ak-idx="${idx}" data-ak-field="ans_a" value="${escapeHtml(r.ans_a || "")}" ${!isSuper ? "disabled" : ""}
-              class="field w-14 rounded-lg px-2 py-1 text-center font-mono uppercase text-xs" />
+            ${isSuper
+              ? `<input type="text" maxlength="1" data-ak-idx="${idx}" data-ak-field="ans_a" value="${escapeHtml(r.ans_a || "")}" class="field w-14 rounded-lg px-2 py-1 text-center font-mono uppercase text-xs" />`
+              : `<span class="inline-block min-w-[2rem] text-center font-mono font-semibold text-xs">${escapeHtml(r.ans_a || "-")}</span>`}
           </td>
           <td class="py-1.5 px-3.5">
-            <input type="text" data-ak-idx="${idx}" data-ak-field="match_a" value="${escapeHtml(r.match_a || "")}" ${!isSuper ? "disabled" : ""}
-              class="field w-44 rounded-lg px-2 py-1 font-mono text-xs" />
+            ${isSuper
+              ? `<input type="text" data-ak-idx="${idx}" data-ak-field="match_a" value="${escapeHtml(r.match_a || "")}" class="field w-44 rounded-lg px-2 py-1 font-mono text-xs" />`
+              : `<span class="font-mono text-xs">${escapeHtml(r.match_a || "-")}</span>`}
           </td>
           <td class="py-1.5 px-3.5">
-            <input type="text" maxlength="1" data-ak-idx="${idx}" data-ak-field="ans_b" value="${escapeHtml(r.ans_b || "")}" ${!isSuper ? "disabled" : ""}
-              class="field w-14 rounded-lg px-2 py-1 text-center font-mono uppercase text-xs" />
+            ${isSuper
+              ? `<input type="text" maxlength="1" data-ak-idx="${idx}" data-ak-field="ans_b" value="${escapeHtml(r.ans_b || "")}" class="field w-14 rounded-lg px-2 py-1 text-center font-mono uppercase text-xs" />`
+              : `<span class="inline-block min-w-[2rem] text-center font-mono font-semibold text-xs">${escapeHtml(r.ans_b || "-")}</span>`}
           </td>
         </tr>
       `).join("");
 
-      tbody.querySelectorAll("[data-ak-idx]").forEach((inp) => {
-        inp.addEventListener("input", () => {
-          const i = Number(inp.dataset.akIdx);
-          const f = inp.dataset.akField;
-          if (!currentAnswerKeyRows[i]) return;
-          currentAnswerKeyRows[i][f] = f === "match_a" ? inp.value : inp.value.toUpperCase();
+      if (isSuper) {
+        tbody.querySelectorAll("[data-ak-idx]").forEach((inp) => {
+          inp.addEventListener("input", () => {
+            const i = Number(inp.dataset.akIdx);
+            const f = inp.dataset.akField;
+            if (!currentAnswerKeyRows[i]) return;
+            currentAnswerKeyRows[i][f] = f === "match_a" ? inp.value : inp.value.toUpperCase();
+          });
         });
-      });
+      }
     }
 
     async function loadAnswerKeyForExamId(examId) {
@@ -1694,6 +1713,68 @@
     }
 
     $("answerKeyExamSelect")?.addEventListener("change", loadAnswerKeyForSelectedExam);
+
+    $("btnPrintAnswerKey")?.addEventListener("click", () => {
+      if (!currentAnswerKeyRows.length) {
+        showAlert($("answerKeyMsg"), "Yazdırılacak cevap anahtarı bulunamadı.");
+        return;
+      }
+      const examId = $("answerKeyExamSelect")?.value;
+      const exam = exams.find((x) => String(x.id) === String(examId));
+      const examTitle = exam ? `${exam.sinav_adi || exam.name || "Sınav"} (${exam.tur || exam.sinav_turu || exam.exam_type || "TYT"})` : "Cevap Anahtarı";
+      const rowsHtml = currentAnswerKeyRows.map((r) => `
+        <tr>
+          <td style="text-align:center;font-family:monospace;">${escapeHtml(r.q_no)}</td>
+          <td>${escapeHtml(r.ders || "-")}</td>
+          <td style="font-family:monospace;">${escapeHtml(r.col_name || "-")}</td>
+          <td style="text-align:center;font-family:monospace;font-weight:700;">${escapeHtml(r.ans_a || "-")}</td>
+          <td style="font-family:monospace;">${escapeHtml(r.match_a || "-")}</td>
+          <td style="text-align:center;font-family:monospace;font-weight:700;">${escapeHtml(r.ans_b || "-")}</td>
+        </tr>
+      `).join("");
+
+      const win = window.open("", "_blank");
+      if (!win) {
+        showAlert($("answerKeyMsg"), "Yazdırma penceresi açılamadı. Tarayıcı pop-up engelleyicisini kontrol edin.");
+        return;
+      }
+      win.document.write(`<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <title>${escapeHtml(examTitle)} - Cevap Anahtarı</title>
+  <style>
+    body { font-family: Arial, sans-serif; color: #0f172a; margin: 16px; }
+    h1 { font-size: 16px; margin: 0 0 4px 0; }
+    p { font-size: 11px; color: #475569; margin: 0 0 12px 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 11px; }
+    th, td { border: 1px solid #cbd5e1; padding: 4px 6px; text-align: left; }
+    th { background: #f1f5f9; font-weight: 700; }
+    @media print { @page { size: A4 portrait; margin: 10mm; } body { margin: 0; } }
+  </style>
+</head>
+<body>
+  <h1>${escapeHtml(examTitle)} — Cevap Anahtarı</h1>
+  <p>Oluşturulma: ${escapeHtml(new Date().toLocaleDateString("tr-TR"))} · Toplam Soru: ${currentAnswerKeyRows.length}</p>
+  <table>
+    <thead>
+      <tr>
+        <th style="text-align:center;width:60px;">Soru No</th>
+        <th>Ders</th>
+        <th>Sütun Adı</th>
+        <th style="text-align:center;width:90px;">Doğru (A)</th>
+        <th>A Grubu Karşılığı</th>
+        <th style="text-align:center;width:90px;">Doğru (B)</th>
+      </tr>
+    </thead>
+    <tbody>${rowsHtml}</tbody>
+  </table>
+</body>
+</html>`);
+      win.document.close();
+      win.focus();
+      setTimeout(() => win.print(), 250);
+    });
 
     $("btnGenerateBFromA")?.addEventListener("click", () => {
       if (!currentAnswerKeyRows.length) return;
