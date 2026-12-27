@@ -770,6 +770,15 @@
                 <select id="analysisExamFilter" class="field rounded-xl px-3 py-1.5 text-xs sm:text-sm min-w-[200px]">
                   <option value="all">Tüm Sınavlar</option>
                 </select>
+                <select id="analysisCityFilter" class="field rounded-xl px-3 py-1.5 text-xs sm:text-sm">
+                  <option value="all">Tüm İller</option>
+                </select>
+                <select id="analysisDistrictFilter" class="field rounded-xl px-3 py-1.5 text-xs sm:text-sm">
+                  <option value="all">Tüm İlçeler</option>
+                </select>
+                <select id="analysisSchoolFilter" class="field rounded-xl px-3 py-1.5 text-xs sm:text-sm min-w-[180px]">
+                  <option value="all">Tüm Okullar</option>
+                </select>
                 <button id="btnRefreshAnalysis" type="button" class="field rounded-xl px-3 py-1.5 text-xs font-medium hover:opacity-90 transition cursor-pointer">
                   Yenile
                 </button>
@@ -3064,7 +3073,12 @@
 
 
     // --- ANALİZ ---
+    let analysisRawRows = [];
     let analysisRows = [];
+
+    function getSchoolFilterKey(r) {
+      return `${String(r.kurum_kodu || "").trim()}__${String(r.okul_adi || r.kurum_kodu || "-").trim()}`;
+    }
 
     function syncAnalysisDropdowns() {
       const yearSel = $("analysisYearFilter");
@@ -3098,6 +3112,80 @@
           }).join("");
         examSel.value = prevEx === "all" || filteredExams.some((ex) => String(ex.id) === String(prevEx)) ? prevEx : "all";
       }
+
+      syncLocationFilterDropdowns();
+    }
+
+    function syncLocationFilterDropdowns() {
+      const citySel = $("analysisCityFilter");
+      const distSel = $("analysisDistrictFilter");
+      const schoolSel = $("analysisSchoolFilter");
+      if (!citySel || !distSel || !schoolSel) return;
+
+      const cities = [...new Set(analysisRawRows.map((r) => String(r.il || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "tr"));
+      const prevCity = citySel.value || "all";
+      citySel.innerHTML = `<option value="all">Tüm İller</option>` + cities.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+      if (currentProfile?.role === "il" && currentProfile.il && cities.includes(currentProfile.il)) {
+        citySel.value = currentProfile.il;
+        citySel.disabled = true;
+      } else {
+        citySel.disabled = false;
+        citySel.value = prevCity === "all" || cities.includes(prevCity) ? prevCity : "all";
+      }
+
+      const activeCity = citySel.value;
+      const distRows = activeCity === "all"
+        ? analysisRawRows
+        : analysisRawRows.filter((r) => String(r.il || "").trim() === activeCity);
+      const districts = [...new Set(distRows.map((r) => String(r.ilce || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "tr"));
+      const prevDist = distSel.value || "all";
+      distSel.innerHTML = `<option value="all">Tüm İlçeler</option>` + districts.map((d) => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join("");
+      if (currentProfile?.role === "ilce" && currentProfile.ilce && districts.includes(currentProfile.ilce)) {
+        distSel.value = currentProfile.ilce;
+        distSel.disabled = true;
+      } else {
+        distSel.disabled = false;
+        distSel.value = prevDist === "all" || districts.includes(prevDist) ? prevDist : "all";
+      }
+
+      const activeDist = distSel.value;
+      const schoolRows = distRows.filter((r) => activeDist === "all" || String(r.ilce || "").trim() === activeDist);
+      const schoolMap = new Map();
+      schoolRows.forEach((r) => {
+        const key = getSchoolFilterKey(r);
+        const label = String(r.okul_adi || r.kurum_kodu || "-").trim();
+        if (!schoolMap.has(key)) schoolMap.set(key, label);
+      });
+      const schools = [...schoolMap.entries()].sort((a, b) => a[1].localeCompare(b[1], "tr"));
+      const prevSchool = schoolSel.value || "all";
+      schoolSel.innerHTML = `<option value="all">Tüm Okullar</option>` + schools.map(([k, lbl]) => `<option value="${escapeHtml(k)}">${escapeHtml(lbl)}</option>`).join("");
+      if (currentProfile?.role === "okul" && currentProfile.kurum_kodu) {
+        const matched = schools.find(([k]) => k.startsWith(`${String(currentProfile.kurum_kodu).trim()}__`));
+        if (matched) {
+          schoolSel.value = matched[0];
+          schoolSel.disabled = true;
+        } else {
+          schoolSel.disabled = false;
+          schoolSel.value = prevSchool === "all" || schoolMap.has(prevSchool) ? prevSchool : "all";
+        }
+      } else {
+        schoolSel.disabled = false;
+        schoolSel.value = prevSchool === "all" || schoolMap.has(prevSchool) ? prevSchool : "all";
+      }
+    }
+
+    function applyAnalysisFilters() {
+      const cityVal = $("analysisCityFilter")?.value || "all";
+      const distVal = $("analysisDistrictFilter")?.value || "all";
+      const schoolVal = $("analysisSchoolFilter")?.value || "all";
+
+      analysisRows = analysisRawRows.filter((r) => {
+        if (cityVal !== "all" && String(r.il || "").trim() !== cityVal) return false;
+        if (distVal !== "all" && String(r.ilce || "").trim() !== distVal) return false;
+        if (schoolVal !== "all" && getSchoolFilterKey(r) !== schoolVal) return false;
+        return true;
+      });
+      renderAnalysis();
     }
 
     async function loadAnalysis() {
@@ -3134,11 +3222,12 @@
       }
 
       const yearFilter = $("analysisYearFilter")?.value || "all";
-      analysisRows = yearFilter === "all"
+      analysisRawRows = yearFilter === "all"
         ? combined
         : combined.filter((r) => String(r.academic_year_id || "") === String(yearFilter));
 
-      renderAnalysis();
+      syncLocationFilterDropdowns();
+      applyAnalysisFilters();
     }
 
     function renderAnalysis() {
@@ -3385,6 +3474,18 @@
       loadAnalysis();
     });
     $("analysisExamFilter")?.addEventListener("change", loadAnalysis);
+    $("analysisCityFilter")?.addEventListener("change", () => {
+      if ($("analysisDistrictFilter")) $("analysisDistrictFilter").value = "all";
+      if ($("analysisSchoolFilter")) $("analysisSchoolFilter").value = "all";
+      syncLocationFilterDropdowns();
+      applyAnalysisFilters();
+    });
+    $("analysisDistrictFilter")?.addEventListener("change", () => {
+      if ($("analysisSchoolFilter")) $("analysisSchoolFilter").value = "all";
+      syncLocationFilterDropdowns();
+      applyAnalysisFilters();
+    });
+    $("analysisSchoolFilter")?.addEventListener("change", applyAnalysisFilters);
     $("btnRefreshAnalysis")?.addEventListener("click", loadAnalysis);
 
     const saved = loadSessionProfile();
