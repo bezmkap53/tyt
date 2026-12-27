@@ -2057,7 +2057,12 @@
       const existingSet = new Set((existingRows || []).map((r) => String(r.username)));
       const toInsert = usernames
         .filter((u) => !existingSet.has(u))
-        .map((u) => candidateMap.get(u));
+        .map((u) => ({
+          id: (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function")
+            ? crypto.randomUUID()
+            : `stu_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`,
+          ...candidateMap.get(u)
+        }));
 
       if (!toInsert.length) return { created: 0, error: null };
 
