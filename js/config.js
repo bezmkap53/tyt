@@ -1,47 +1,42 @@
-export const DEFAULT_SUPABASE_URL = "https://ahiwvrqmwrcgxmavksys.supabase.co";
-export const DEFAULT_SUPABASE_ANON_KEY = "sb_publishable_ZkE4mxQMrbtnf6bvqoDqzQ_-LnuHbiA";
-export const SESSION_STORAGE_KEY = "portal_profile_session";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-export const REPORT_SUBJECT_SEQUENCE = [
+export const SUPABASE_URL = "https://ahiwvrqmwrcgxmavksys.supabase.co";
+export const SUPABASE_KEY = "sb_publishable_ZkE4mxQMrbtnf6bvqoDqzQ_-LnuHbiA";
+export const SESSION_KEY = "portal_profile_session";
+
+export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+export const REPORT_SUBJECT_ORDER = [
   "Türkçe",
   "Tarih",
   "Coğrafya",
   "Felsefe",
-  "Din Kültürü",
-  "Matematik",
+  "Din Kültürü ve Ahlak Bilgisi",
+  "Temel Matematik",
   "Fizik",
   "Kimya",
-  "Biyoloji"
+  "Biyoloji",
+  "Matematik",
+  "Fen",
+  "Edebiyat-Sosyal1",
+  "Sosyal2"
 ];
 
-export const REPORT_SUBJECT_ALIASES = {
-  "türkçe": "Türkçe",
-  "turkce": "Türkçe",
-  "türk dili ve edebiyatı": "Türkçe",
-  "tarih": "Tarih",
-  "tar": "Tarih",
-  "tarih-1": "Tarih",
-  "tarih-2": "Tarih",
-  "coğrafya": "Coğrafya",
-  "cografya": "Coğrafya",
-  "coğ": "Coğrafya",
-  "cog": "Coğrafya",
-  "coğrafya-1": "Coğrafya",
-  "coğrafya-2": "Coğrafya",
-  "felsefe": "Felsefe",
-  "fel": "Felsefe",
-  "felsefe grubu": "Felsefe",
-  "din kültürü": "Din Kültürü",
-  "din kulturu": "Din Kültürü",
-  "din": "Din Kültürü",
-  "din kültürü ve ahlak bilgisi": "Din Kültürü",
-  "matematik": "Matematik",
-  "mat": "Matematik",
-  "temel matematik": "Matematik",
-  "fizik": "Fizik",
-  "fiz": "Fizik",
-  "kimya": "Kimya",
-  "kim": "Kimya",
-  "biyoloji": "Biyoloji",
-  "biy": "Biyoloji"
+export const TYT_SCORE_CONFIG = {
+  baseScore: 147.47,
+  weights: {
+    "Türkçe": 2.841,
+    "Temel Matematik": 2.877,
+    "Tarih": 3.136,
+    "Coğrafya": 3.136,
+    "Felsefe": 3.136,
+    "Din Kültürü ve Ahlak Bilgisi": 3.136,
+    "Fizik": 3.128,
+    "Kimya": 3.128,
+    "Biyoloji": 3.128
+  }
 };
+
+export function getResultsTableName(examType) {
+  return String(examType || "TYT").toUpperCase() === "AYT" ? "ayt_results" : "tyt_results";
+}
