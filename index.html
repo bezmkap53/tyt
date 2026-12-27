@@ -779,20 +779,8 @@
                 <select id="analysisSchoolFilter" class="field rounded-xl px-3 py-1.5 text-xs sm:text-sm min-w-[180px]">
                   <option value="all">Tüm Okullar</option>
                 </select>
-                <select id="analysisClassFilter" class="field rounded-xl px-3 py-1.5 text-xs sm:text-sm">
-                  <option value="all">Tüm Sınıflar</option>
-                </select>
-                <select id="analysisSectionFilter" class="field rounded-xl px-3 py-1.5 text-xs sm:text-sm">
-                  <option value="all">Tüm Şubeler</option>
-                </select>
                 <button id="btnRefreshAnalysis" type="button" class="field rounded-xl px-3 py-1.5 text-xs font-medium hover:opacity-90 transition cursor-pointer">
                   Yenile
-                </button>
-                <button id="btnPrintAnalysisStudentReportCard" type="button" class="field rounded-xl px-3.5 py-1.5 text-xs font-semibold hover:opacity-90 transition cursor-pointer">
-                  Karne Yazdır
-                </button>
-                <button id="btnPrintAnalysis" type="button" class="btn-accent rounded-xl px-3.5 py-1.5 text-xs font-semibold hover:opacity-95 transition cursor-pointer">
-                  Yazdır
                 </button>
               </div>
             </div>
@@ -902,7 +890,6 @@
                       <th class="py-2.5 px-3.5">Sınıf</th>
                       <th class="py-2.5 px-3.5">Top. Net</th>
                       <th class="py-2.5 px-3.5">Puan</th>
-                      <th class="py-2.5 px-3.5 text-right">Karne</th>
                     </tr>
                   </thead>
                   <tbody id="anStudentBody" class="divide-y" style="border-color: var(--border);"></tbody>
@@ -1657,35 +1644,13 @@
         tbody.querySelectorAll("[data-ex-del]").forEach((btn) => {
           btn.addEventListener("click", async () => {
             const id = btn.dataset.exDel;
-            const targetExam = exams.find((x) => String(x.id) === String(id));
-            const examName = targetExam ? (targetExam.sinav_adi || targetExam.name || "Seçili sınav") : "Seçili sınav";
-            if (!confirm(`"${examName}" sınavı ile bu sınava ait tüm öğrenci sonuçları ve cevap anahtarı silinecek. Emin misiniz?`)) {
-              return;
-            }
             hideAlert($("examFormMsg"));
-
-            const delPromises = [
-              supabase.from("tyt_results").delete().eq("exam_id", String(id)),
-              supabase.from("ayt_results").delete().eq("exam_id", String(id)),
-              supabase.from("exam_answer_keys").delete().eq("exam_id", String(id))
-            ];
-            const [tytRes, aytRes, keyRes] = await Promise.all(delPromises);
-            const subErrors = [];
-            if (tytRes.error) subErrors.push("tyt_results: " + tytRes.error.message);
-            if (aytRes.error) subErrors.push("ayt_results: " + aytRes.error.message);
-            if (keyRes.error) subErrors.push("exam_answer_keys: " + keyRes.error.message);
-            if (subErrors.length) {
-              showAlert($("examFormMsg"), "İlişkili kayıt silme hatası: " + subErrors.join(" | "));
-              return;
-            }
 
             const { error } = await supabase.from("exams").delete().eq("id", id);
             if (error) { showAlert($("examFormMsg"), "Supabase silme hatası: " + error.message); return; }
 
-            showAlert($("examFormMsg"), "Sınav, bu sınava ait öğrenci sonuçları ve cevap anahtarı silindi.", true);
+            showAlert($("examFormMsg"), "Sınav silindi.", true);
             await loadExams();
-            await loadResults();
-            await loadAnalysis();
           });
         });
       }
@@ -1724,7 +1689,7 @@
         const { data: insertedExam, error } = await supabase
           .from("exams")
           .insert(payload)
-          .select("id, tur, exam_type")
+          .select("id, tur, sinav_turu, exam_type")
           .single();
         if (error) { showAlert($("examFormMsg"), "Supabase kayıt hatası: " + error.message); return; }
 
@@ -2809,293 +2774,11 @@
           </tr>
         `;
       }).join("");
-
     }
 
     $("resultFilterExamSelect")?.addEventListener("change", loadResults);
     $("btnRefreshResults")?.addEventListener("click", loadResults);
-    function printStudentReportCard(rows) {
-      if (!Array.isArray(rows) || !rows.length) {
-        showAlert($("analysisMsg"), "Yazdırılacak öğrenci karnesi bulunamadı.");
-        return;
-      }
-
-      const examMap = new Map(exams.map((ex) => [String(ex.id), ex]));
-      const allPool = Array.isArray(analysisRawRows) && analysisRawRows.length ? analysisRawRows : rows;
-
-      const calcRowScore = (r) => {
-        const exam = examMap.get(String(r.exam_id));
-        const examType = String(r.sinav_turu || exam?.tur || exam?.sinav_turu || exam?.exam_type || "TYT").toUpperCase();
-        const isTyt = examType === "TYT" || (!r.sinav_turu && r.ders_detay && typeof r.ders_detay === "object" && "Türkçe" in r.ders_detay);
-        return toNum(isTyt ? calculateTytScore(r.ders_detay, r.toplam_net) : (r.puan ?? r.toplam_net));
-      };
-
-      const formatTrNum = (val, decimals = 1) => {
-        const num = toNum(val);
-        return num.toFixed(decimals).replace(".", ",");
-      };
-
-      const formatExamDateTr = (iso) => {
-        if (!iso) return "-";
-        const months = ["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];
-        const parts = String(iso).split("-");
-        if (parts.length === 3) {
-          const m = parseInt(parts[1], 10) - 1;
-          return `${parseInt(parts[2], 10)} ${months[m] || parts[1]} ${parts[0]}`;
-        }
-        return formatDateTR(iso);
-      };
-
-      const getRank = (pool, target) => {
-        const sorted = [...pool].sort((a, b) => calcRowScore(b) - calcRowScore(a));
-        const idx = sorted.findIndex(
-          (x) =>
-            String(x.exam_id) === String(target.exam_id) &&
-            String(x.kurum_kodu) === String(target.kurum_kodu) &&
-            String(x.ogrenci_no) === String(target.ogrenci_no)
-        );
-        return `${idx >= 0 ? idx + 1 : 1} / ${sorted.length || 1}`;
-      };
-
-      const TYT_9 = [
-        "Türkçe",
-        "Tarih",
-        "Coğrafya",
-        "Felsefe",
-        "Din Kültürü ve Ahlak Bilgisi",
-        "Temel Matematik",
-        "Fizik",
-        "Kimya",
-        "Biyoloji"
-      ];
-
-      const totalPages = rows.length;
-      const pagesHtml = rows.map((r, pageIdx) => {
-        const exam = examMap.get(String(r.exam_id));
-        const examName = exam?.sinav_adi || exam?.name || "Deneme Sınavı";
-        const examType = String(r.sinav_turu || exam?.tur || exam?.sinav_turu || exam?.exam_type || "TYT").toUpperCase();
-        const examDate = formatExamDateTr(exam?.tarih || exam?.sinav_tarihi || exam?.exam_date);
-        const puanVal = calcRowScore(r);
-        const isTyt = examType === "TYT" || (!r.sinav_turu && r.ders_detay && typeof r.ders_detay === "object" && "Türkçe" in r.ders_detay);
-
-        const sameExamPool = allPool.filter((x) => String(x.exam_id) === String(r.exam_id));
-        const ilPool = sameExamPool.filter((x) => String(x.il || "").trim().toLowerCase() === String(r.il || "").trim().toLowerCase());
-        const ilcePool = sameExamPool.filter((x) => String(x.ilce || "").trim().toLowerCase() === String(r.ilce || "").trim().toLowerCase());
-        const okulPool = sameExamPool.filter((x) => String(x.kurum_kodu || "").trim() === String(r.kurum_kodu || "").trim());
-
-        const ilRank = getRank(ilPool.length ? ilPool : sameExamPool, r);
-        const ilceRank = getRank(ilcePool.length ? ilcePool : sameExamPool, r);
-        const okulRank = getRank(okulPool.length ? okulPool : sameExamPool, r);
-
-        const det = r.ders_detay && typeof r.ders_detay === "object" ? r.ders_detay : {};
-        const subjectList = isTyt ? TYT_9 : Object.keys(det);
-        let totD = 0, totY = 0, totB = 0, totNet = 0;
-
-        const subjectRowsHtml = subjectList.map((ders) => {
-          const v = det[ders] || {};
-          const d = toNum(v.d);
-          const y = toNum(v.y);
-          const b = toNum(v.b);
-          const net = v.net !== undefined && v.net !== null && v.net !== "" ? toNum(v.net) : (d - y / 4);
-          totD += d; totY += y; totB += b; totNet += net;
-          const shortName = ders === "Din Kültürü ve Ahlak Bilgisi" ? "Din Kültürü ve Ahlak Bilgisi" : ders;
-          return `
-            <tr>
-              <td class="ders-ad">${escapeHtml(shortName)}</td>
-              <td class="num">${d}</td>
-              <td class="num">${y}</td>
-              <td class="num">${b}</td>
-              <td class="num net-col">${formatTrNum(net, 1).replace(",0", "")}</td>
-            </tr>
-          `;
-        }).join("");
-
-        const finalD = toNum(r.toplam_dogru) || totD;
-        const finalY = toNum(r.toplam_yanlis) || totY;
-        const finalB = toNum(r.toplam_bos) || totB;
-        const finalNet = toNum(r.toplam_net) || totNet;
-
-        const cevapObj = r.soru_cevaplari || r.cevaplar || r.question_answers || null;
-        const qBlocksHtml = subjectList.map((ders) => {
-          const items = cevapObj && Array.isArray(cevapObj[ders]) ? cevapObj[ders] : null;
-          if (!items || !items.length) return "";
-          const boxes = items.map((q, qi) => {
-            const st = String(q.status || q.durum || "bos").toLowerCase();
-            const cls = st === "d" || st === "dogru" || st === "correct" ? "q-d"
-              : st === "y" || st === "yanlis" || st === "wrong" ? "q-y"
-              : st === "i" || st === "iptal" || st === "cancelled" ? "q-i"
-              : "q-b";
-            const ans = q.ans || q.cevap || "—";
-            return `<div class="q-box ${cls}"><div class="q-no">${q.no || qi + 1}</div><div class="q-ans">${escapeHtml(ans)}</div></div>`;
-          }).join("");
-          return `<div class="q-subject"><div class="q-title">${escapeHtml(ders)}</div><div class="q-grid">${boxes}</div></div>`;
-        }).join("");
-
-        const kitapcik = String(r.kitapcik || r.booklet || "A").toUpperCase();
-
-        return `
-          <section class="karne-sayfa">
-            <div class="top-row">
-              <div>
-                <div class="eyebrow">ÖĞRENCİ KARNESİ</div>
-                <h1 class="school-name">${escapeHtml(r.okul_adi || "Okul Adı")}</h1>
-                <div class="school-meta">${escapeHtml(String(r.il || "").toUpperCase())} / ${escapeHtml(String(r.ilce || "").toUpperCase())} · ${escapeHtml(r.kurum_kodu || "-")}</div>
-                <div class="exam-meta">${escapeHtml(examName)} · ${escapeHtml(examDate)} · ${escapeHtml(examType)} · RİZE MEB</div>
-              </div>
-              <div class="page-no">${pageIdx + 1} / ${totalPages}</div>
-            </div>
-
-            <div class="student-strip">
-              <div><div class="lbl">AD SOYAD</div><div class="val">${escapeHtml(String(r.ad_soyad || "-").toUpperCase())}</div></div>
-              <div><div class="lbl">OKUL NO</div><div class="val">${escapeHtml(r.ogrenci_no || "-")}</div></div>
-              <div><div class="lbl">SINIF / ŞUBE</div><div class="val">${escapeHtml(r.sinif || "-")}</div></div>
-              <div><div class="lbl">KİTAPÇIK</div><div class="val">${escapeHtml(kitapcik)}</div></div>
-            </div>
-
-            <div class="main-grid">
-              <div class="card">
-                <div class="card-title">DERS SONUÇLARI</div>
-                <table class="ders-table">
-                  <thead>
-                    <tr>
-                      <th style="text-align:left;">Ders</th>
-                      <th class="num">D</th>
-                      <th class="num">Y</th>
-                      <th class="num">B</th>
-                      <th class="num">Net</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    ${subjectRowsHtml}
-                    <tr class="toplam-row">
-                      <td class="ders-ad">Toplam</td>
-                      <td class="num">${finalD}</td>
-                      <td class="num">${finalY}</td>
-                      <td class="num">${finalB}</td>
-                      <td class="num net-col">${formatTrNum(finalNet, 1).replace(",0", "")}</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-
-              <div class="card side-card">
-                <div>
-                  <div class="card-title">PUAN</div>
-                  <div class="score-big">${Math.round(puanVal)}</div>
-                  <div class="score-sub">Net ${formatTrNum(finalNet, 1).replace(",0", "")}</div>
-                </div>
-                <div class="rank-wrap">
-                  <div class="card-title">SIRALAMA</div>
-                  <table class="rank-table">
-                    <thead>
-                      <tr><th></th><th class="num">İl</th><th class="num">İlçe</th><th class="num">Okul</th></tr>
-                    </thead>
-                    <tbody>
-                      <tr>
-                        <td class="ders-ad">Sıra</td>
-                        <td class="num">${escapeHtml(ilRank)}</td>
-                        <td class="num">${escapeHtml(ilceRank)}</td>
-                        <td class="num">${escapeHtml(okulRank)}</td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-
-            ${qBlocksHtml ? `
-            <div class="q-section">
-              <div class="q-header">
-                <div class="q-section-title">Soru cevapları</div>
-                <div class="q-legend">Yeşil doğru · kırmızı yanlış · mavi boş · gri iptal</div>
-              </div>
-              <div class="q-columns">${qBlocksHtml}</div>
-            </div>` : ""}
-          </section>
-        `;
-      }).join("");
-
-      const win = window.open("", "_blank");
-      if (!win) {
-        showAlert($("analysisMsg"), "Yazdırma penceresi açılamadı. Tarayıcı pop-up engelleyicisini kontrol edin.");
-        return;
-      }
-
-      win.document.write(`<!DOCTYPE html>
-<html lang="tr">
-<head>
-  <meta charset="UTF-8" />
-  <title>Öğrenci Karnesi</title>
-  <style>
-    * { box-sizing: border-box; }
-    body { font-family: "Inter", "Segoe UI", Arial, sans-serif; color: #0f2e24; background: #ffffff; margin: 16px; font-size: 11px; }
-    .karne-sayfa { page-break-after: always; break-after: page; max-width: 900px; margin: 0 auto 24px auto; }
-    .karne-sayfa:last-child { page-break-after: auto; break-after: auto; margin-bottom: 0; }
-    .top-row { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1.5px solid #cbd5e1; padding-bottom: 10px; margin-bottom: 12px; }
-    .eyebrow { font-size: 10px; letter-spacing: 0.08em; color: #476b5e; font-weight: 600; }
-    .school-name { font-size: 20px; font-weight: 800; color: #0f3d2e; margin: 2px 0 4px 0; }
-    .school-meta, .exam-meta { font-size: 11px; color: #475569; line-height: 1.4; }
-    .page-no { font-size: 11px; color: #475569; font-weight: 600; }
-    .student-strip { display: grid; grid-template-columns: 1.6fr 0.7fr 0.8fr 0.5fr; gap: 12px; margin-bottom: 14px; }
-    .student-strip .lbl { font-size: 9.5px; letter-spacing: 0.06em; color: #527065; font-weight: 600; margin-bottom: 2px; }
-    .student-strip .val { font-size: 13px; font-weight: 700; color: #0f172a; }
-    .main-grid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 14px; margin-bottom: 16px; }
-    .card { border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px 14px; background: #f8faf9; }
-    .side-card { display: flex; flex-direction: column; justify-content: space-between; background: #eff5f2; }
-    .card-title { font-size: 10px; letter-spacing: 0.08em; color: #476b5e; font-weight: 700; margin-bottom: 8px; }
-    table { width: 100%; border-collapse: collapse; background: #ffffff; border: 1px solid #cbd5e1; }
-    th, td { border-bottom: 1px solid #d1ddd7; padding: 5px 8px; font-size: 11px; }
-    thead th { background: #e8f0ec; color: #1e3a30; font-weight: 700; font-size: 10.5px; }
-    .ders-ad { text-align: left; font-weight: 500; }
-    .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .toplam-row td { background: #e8f0ec; font-weight: 800; color: #0f2e24; border-bottom: none; }
-    .score-big { font-size: 38px; font-weight: 800; color: #0f3d2e; line-height: 1; margin: 2px 0 4px 0; }
-    .score-sub { font-size: 12px; color: #475569; font-weight: 600; }
-    .rank-wrap { margin-top: 12px; }
-    .rank-table td, .rank-table th { padding: 6px 8px; font-size: 11px; }
-    .q-section { margin-top: 10px; }
-    .q-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
-    .q-section-title { font-size: 12.5px; font-weight: 800; color: #0f172a; }
-    .q-legend { font-size: 10px; color: #475569; }
-    .q-columns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-    .q-title { font-size: 10.5px; font-weight: 700; color: #0f2e24; margin-bottom: 4px; }
-    .q-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
-    .q-box { border-radius: 3px; color: #fff; text-align: center; padding: 2px 0; line-height: 1.1; }
-    .q-no { font-size: 8px; opacity: 0.9; }
-    .q-ans { font-size: 9.5px; font-weight: 800; }
-    .q-d { background: #047857; }
-    .q-y { background: #dc2626; }
-    .q-b { background: #0284c7; }
-    .q-i { background: #64748b; }
-    @media print {
-      @page { size: A4 portrait; margin: 8mm; }
-      body { margin: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    }
-  </style>
-</head>
-<body>${pagesHtml}</body>
-</html>`);
-      win.document.close();
-      win.focus();
-      setTimeout(() => win.print(), 250);
-    }
-
-    $("btnPrintAnalysisStudentReportCard")?.addEventListener("click", () => {
-      if (!analysisRows.length) {
-        showAlert($("analysisMsg"), "Yazdırılacak öğrenci karnesi bulunamadı.");
-        return;
-      }
-      if (currentProfile?.role === "ogrenci" || analysisRows.length === 1) {
-        printStudentReportCard(analysisRows);
-        return;
-      }
-      if (!confirm(`${analysisRows.length} öğrenci için karne ayrı sayfalarda yazdırılsın mı?`)) {
-        return;
-      }
-      printStudentReportCard(analysisRows);
-    });
-
-        $("btnDeleteExamResults")?.addEventListener("click", async () => {
+    $("btnDeleteExamResults")?.addEventListener("click", async () => {
       if (currentProfile?.role !== "super") return;
       hideAlert($("resultMsg"));
       const examId = $("resultFilterExamSelect")?.value;
@@ -3433,16 +3116,10 @@
       syncLocationFilterDropdowns();
     }
 
-    function getRowClassParts(r) {
-      return parseSinifSube(r?.sinif, r?.sube);
-    }
-
     function syncLocationFilterDropdowns() {
       const citySel = $("analysisCityFilter");
       const distSel = $("analysisDistrictFilter");
       const schoolSel = $("analysisSchoolFilter");
-      const classSel = $("analysisClassFilter");
-      const sectionSel = $("analysisSectionFilter");
       if (!citySel || !distSel || !schoolSel) return;
 
       const cities = [...new Set(analysisRawRows.map((r) => String(r.il || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "tr"));
@@ -3495,44 +3172,17 @@
         schoolSel.disabled = false;
         schoolSel.value = prevSchool === "all" || schoolMap.has(prevSchool) ? prevSchool : "all";
       }
-
-      const activeSchool = schoolSel.value;
-      const classRows = schoolRows.filter((r) => activeSchool === "all" || getSchoolFilterKey(r) === activeSchool);
-      if (classSel) {
-        const classes = [...new Set(
-          classRows.map((r) => String(getRowClassParts(r).sinif || "").trim()).filter(Boolean)
-        )].sort((a, b) => (Number(a) || 999) - (Number(b) || 999) || a.localeCompare(b, "tr"));
-        const prevClass = classSel.value || "all";
-        classSel.innerHTML = `<option value="all">Tüm Sınıflar</option>` + classes.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}. Sınıf</option>`).join("");
-        classSel.value = prevClass === "all" || classes.includes(prevClass) ? prevClass : "all";
-      }
-
-      const activeClass = classSel?.value || "all";
-      if (sectionSel) {
-        const sectionRows = classRows.filter((r) => activeClass === "all" || String(getRowClassParts(r).sinif || "").trim() === activeClass);
-        const sections = [...new Set(
-          sectionRows.map((r) => String(getRowClassParts(r).sube || "").trim().toUpperCase()).filter(Boolean)
-        )].sort((a, b) => a.localeCompare(b, "tr"));
-        const prevSection = sectionSel.value || "all";
-        sectionSel.innerHTML = `<option value="all">Tüm Şubeler</option>` + sections.map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)} Şubesi</option>`).join("");
-        sectionSel.value = prevSection === "all" || sections.includes(prevSection) ? prevSection : "all";
-      }
     }
 
     function applyAnalysisFilters() {
       const cityVal = $("analysisCityFilter")?.value || "all";
       const distVal = $("analysisDistrictFilter")?.value || "all";
       const schoolVal = $("analysisSchoolFilter")?.value || "all";
-      const classVal = $("analysisClassFilter")?.value || "all";
-      const sectionVal = $("analysisSectionFilter")?.value || "all";
 
       analysisRows = analysisRawRows.filter((r) => {
         if (cityVal !== "all" && String(r.il || "").trim() !== cityVal) return false;
         if (distVal !== "all" && String(r.ilce || "").trim() !== distVal) return false;
         if (schoolVal !== "all" && getSchoolFilterKey(r) !== schoolVal) return false;
-        const parts = getRowClassParts(r);
-        if (classVal !== "all" && String(parts.sinif || "").trim() !== classVal) return false;
-        if (sectionVal !== "all" && String(parts.sube || "").trim().toUpperCase() !== sectionVal) return false;
         return true;
       });
       renderAnalysis();
@@ -3781,7 +3431,6 @@
             ${subHeaderCells}
             <th class="py-2.5 px-3.5 whitespace-nowrap">Top. Net</th>
             <th class="py-2.5 px-3.5 whitespace-nowrap">Puan</th>
-            <th class="py-2.5 px-3.5 text-right whitespace-nowrap">Karne</th>
           </tr>`;
       }
 
@@ -3793,7 +3442,7 @@
 
       if ($("anStudentCount")) $("anStudentCount").textContent = `${stList.length} öğrenci`;
       const stBody = $("anStudentBody");
-      const stColspan = 8 + subjectNames.length;
+      const stColspan = 7 + subjectNames.length;
       if (stBody) {
         stBody.innerHTML = stList.length
           ? stList.map((st, i) => `
@@ -3815,20 +3464,7 @@
                 }).join("")}
                 <td class="py-2 px-3.5 font-mono text-xs font-semibold text-sky-400">${toNum(st.toplam_net).toFixed(2)}</td>
                 <td class="py-2 px-3.5 font-mono font-semibold">${st._pVal.toFixed(2)}</td>
-                <td class="py-2 px-3.5 text-right whitespace-nowrap">
-                  <button type="button" data-analysis-karne-idx="${i}" class="rounded-lg border border-sky-500/40 bg-sky-500/10 px-2.5 py-1 text-xs font-semibold text-sky-400 hover:bg-sky-500/20 transition cursor-pointer">
-                    Karne
-                  </button>
-                </td>
-              </tr>`).join("");
-
-        stBody.querySelectorAll("[data-analysis-karne-idx]").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const idx = Number(btn.dataset.analysisKarneIdx);
-            const row = stList[idx];
-            if (row) printStudentReportCard([row]);
-          });
-        });
+              </tr>`).join("")
           : `<tr><td colspan="${stColspan}" class="py-6 px-3.5 text-center text-xs" style="color: var(--muted);">Kayıt bulunamadı.</td></tr>`;
       }
     }
@@ -3849,107 +3485,8 @@
       syncLocationFilterDropdowns();
       applyAnalysisFilters();
     });
-    $("analysisSchoolFilter")?.addEventListener("change", () => {
-      if ($("analysisClassFilter")) $("analysisClassFilter").value = "all";
-      if ($("analysisSectionFilter")) $("analysisSectionFilter").value = "all";
-      syncLocationFilterDropdowns();
-      applyAnalysisFilters();
-    });
-    $("analysisClassFilter")?.addEventListener("change", () => {
-      if ($("analysisSectionFilter")) $("analysisSectionFilter").value = "all";
-      syncLocationFilterDropdowns();
-      applyAnalysisFilters();
-    });
-    $("analysisSectionFilter")?.addEventListener("change", applyAnalysisFilters);
+    $("analysisSchoolFilter")?.addEventListener("change", applyAnalysisFilters);
     $("btnRefreshAnalysis")?.addEventListener("click", loadAnalysis);
-
-    $("btnPrintAnalysis")?.addEventListener("click", () => {
-      const yearText = $("analysisYearFilter")?.selectedOptions?.[0]?.textContent || "Tüm Yıllar";
-      const examText = $("analysisExamFilter")?.selectedOptions?.[0]?.textContent || "Tüm Sınavlar";
-      const cityText = $("analysisCityFilter")?.selectedOptions?.[0]?.textContent || "Tüm İller";
-      const distText = $("analysisDistrictFilter")?.selectedOptions?.[0]?.textContent || "Tüm İlçeler";
-      const schoolText = $("analysisSchoolFilter")?.selectedOptions?.[0]?.textContent || "Tüm Okullar";
-      const classText = $("analysisClassFilter")?.selectedOptions?.[0]?.textContent || "Tüm Sınıflar";
-      const sectionText = $("analysisSectionFilter")?.selectedOptions?.[0]?.textContent || "Tüm Şubeler";
-
-      const filterSummary = [yearText, examText, cityText, distText, schoolText, classText, sectionText].join(" · ");
-      const countText = $("anStatCount")?.textContent || "0";
-      const dogruText = $("anStatDogru")?.textContent || "0.00";
-      const netText = $("anStatNet")?.textContent || "0.00";
-      const puanText = $("anStatPuan")?.textContent || "0.00";
-
-      const subjectsHtml = $("anSubjectsBody")?.innerHTML || "";
-      const districtHeadHtml = $("anDistrictHead")?.innerHTML || "";
-      const districtBodyHtml = $("anDistrictBody")?.innerHTML || "";
-      const schoolHeadHtml = $("anSchoolHead")?.innerHTML || "";
-      const schoolBodyHtml = $("anSchoolBody")?.innerHTML || "";
-      const studentHeadHtml = $("anStudentHead")?.innerHTML || "";
-      const studentBodyHtml = $("anStudentBody")?.innerHTML || "";
-
-      const win = window.open("", "_blank");
-      if (!win) {
-        showAlert($("analysisMsg"), "Yazdırma penceresi açılamadı. Tarayıcı pop-up engelleyicisini kontrol edin.");
-        return;
-      }
-
-      win.document.write(`<!DOCTYPE html>
-<html lang="tr">
-<head>
-  <meta charset="UTF-8" />
-  <title>Sınav Analizi Raporu</title>
-  <style>
-    body { font-family: Arial, sans-serif; color: #0f172a; margin: 14px; font-size: 11px; }
-    h1 { font-size: 16px; margin: 0 0 4px 0; }
-    h2 { font-size: 13px; margin: 14px 0 6px 0; }
-    .meta { font-size: 10.5px; color: #475569; margin-bottom: 10px; }
-    .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
-    .kpi { border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px; background: #f8fafc; }
-    .kpi-lbl { font-size: 10px; color: #475569; }
-    .kpi-val { font-size: 14px; font-weight: 700; margin-top: 2px; }
-    table { width: 100%; border-collapse: collapse; font-size: 10px; margin-bottom: 10px; }
-    th, td { border: 1px solid #cbd5e1; padding: 4px 5px; text-align: left; }
-    th { background: #f1f5f9; font-weight: 700; }
-    .page-break { page-break-before: always; break-before: page; }
-    @media print { @page { size: A4 landscape; margin: 8mm; } body { margin: 0; } }
-  </style>
-</head>
-<body>
-  <h1>Sınav Analizi Raporu</h1>
-  <div class="meta">Filtreler: ${escapeHtml(filterSummary)} · Tarih: ${escapeHtml(new Date().toLocaleDateString("tr-TR"))}</div>
-  <div class="kpis">
-    <div class="kpi"><div class="kpi-lbl">Katılımcı Sayısı</div><div class="kpi-val">${escapeHtml(countText)}</div></div>
-    <div class="kpi"><div class="kpi-lbl">Ortalama Doğru</div><div class="kpi-val">${escapeHtml(dogruText)}</div></div>
-    <div class="kpi"><div class="kpi-lbl">Ortalama Net</div><div class="kpi-val">${escapeHtml(netText)}</div></div>
-    <div class="kpi"><div class="kpi-lbl">Ortalama Puan</div><div class="kpi-val">${escapeHtml(puanText)}</div></div>
-  </div>
-  <h2>Ders Bazlı Ortalama (Doğru / Yanlış / Boş / Net)</h2>
-  <table>
-    <thead>
-      <tr><th>Ders</th><th>Doğru Ort.</th><th>Yanlış Ort.</th><th>Boş Ort.</th><th>Net Ort.</th></tr>
-    </thead>
-    <tbody>${subjectsHtml}</tbody>
-  </table>
-  <h2>İlçe Sıralaması</h2>
-  <table>
-    <thead>${districtHeadHtml}</thead>
-    <tbody>${districtBodyHtml}</tbody>
-  </table>
-  <h2>Okul Sıralaması</h2>
-  <table>
-    <thead>${schoolHeadHtml}</thead>
-    <tbody>${schoolBodyHtml}</tbody>
-  </table>
-  <h2 class="page-break">Öğrenci Sıralaması</h2>
-  <table>
-    <thead>${studentHeadHtml}</thead>
-    <tbody>${studentBodyHtml}</tbody>
-  </table>
-</body>
-</html>`);
-      win.document.close();
-      win.focus();
-      setTimeout(() => win.print(), 250);
-    });
 
     const saved = loadSessionProfile();
     if (saved?.is_active) {
