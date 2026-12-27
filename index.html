@@ -688,9 +688,6 @@
                 <button id="btnRefreshResults" type="button" class="field rounded-xl px-3 py-1.5 text-xs font-medium hover:opacity-90 transition cursor-pointer">
                   Yenile
                 </button>
-                <button id="btnPrintStudentReportCard" type="button" class="btn-accent rounded-xl px-3 py-1.5 text-xs font-semibold hover:opacity-95 transition cursor-pointer">
-                  Karne Yazdır
-                </button>
                 <button id="btnDeleteExamResults" type="button" class="hidden rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-xs font-semibold text-rose-400 hover:bg-rose-500/20 transition cursor-pointer">
                   Sınav Sonuçlarını Sil
                 </button>
@@ -748,7 +745,6 @@
                     <th class="py-2.5 px-3.5">Yanlış</th>
                     <th class="py-2.5 px-3.5">Net</th>
                     <th class="py-2.5 px-3.5">Puan</th>
-                    <th class="py-2.5 px-3.5 text-right">Karne</th>
                   </tr>
                 </thead>
                 <tbody id="resultsBody" class="divide-y" style="border-color: var(--border);"></tbody>
@@ -791,6 +787,9 @@
                 </select>
                 <button id="btnRefreshAnalysis" type="button" class="field rounded-xl px-3 py-1.5 text-xs font-medium hover:opacity-90 transition cursor-pointer">
                   Yenile
+                </button>
+                <button id="btnPrintAnalysisStudentReportCard" type="button" class="field rounded-xl px-3.5 py-1.5 text-xs font-semibold hover:opacity-90 transition cursor-pointer">
+                  Karne Yazdır
                 </button>
                 <button id="btnPrintAnalysis" type="button" class="btn-accent rounded-xl px-3.5 py-1.5 text-xs font-semibold hover:opacity-95 transition cursor-pointer">
                   Yazdır
@@ -903,6 +902,7 @@
                       <th class="py-2.5 px-3.5">Sınıf</th>
                       <th class="py-2.5 px-3.5">Top. Net</th>
                       <th class="py-2.5 px-3.5">Puan</th>
+                      <th class="py-2.5 px-3.5 text-right">Karne</th>
                     </tr>
                   </thead>
                   <tbody id="anStudentBody" class="divide-y" style="border-color: var(--border);"></tbody>
@@ -2782,7 +2782,7 @@
       if (!tbody) return;
 
       if (!n) {
-        tbody.innerHTML = `<tr><td colspan="10" class="py-6 px-3.5 text-center text-xs" style="color: var(--muted);">Sonuç kaydı bulunamadı.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" class="py-6 px-3.5 text-center text-xs" style="color: var(--muted);">Sonuç kaydı bulunamadı.</td></tr>`;
         return;
       }
 
@@ -2806,29 +2806,17 @@
             <td class="py-2 px-3.5 font-mono text-xs">${toNum(r.toplam_yanlis)}</td>
             <td class="py-2 px-3.5 font-mono font-semibold text-sky-400">${toNum(r.toplam_net).toFixed(2)}</td>
             <td class="py-2 px-3.5 font-mono font-semibold">${toNum(puanVal).toFixed(2)}</td>
-            <td class="py-2 px-3.5 text-right whitespace-nowrap">
-              <button type="button" data-karne-idx="${i}" class="rounded-lg border border-sky-500/40 bg-sky-500/10 px-2.5 py-1 text-xs font-semibold text-sky-400 hover:bg-sky-500/20 transition cursor-pointer">
-                Karne
-              </button>
-            </td>
           </tr>
         `;
       }).join("");
 
-      tbody.querySelectorAll("[data-karne-idx]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const idx = Number(btn.dataset.karneIdx);
-          const row = examResults[idx];
-          if (row) printStudentReportCard([row]);
-        });
-      });
     }
 
     $("resultFilterExamSelect")?.addEventListener("change", loadResults);
     $("btnRefreshResults")?.addEventListener("click", loadResults);
     function printStudentReportCard(rows) {
       if (!Array.isArray(rows) || !rows.length) {
-        showAlert($("resultMsg"), "Yazdırılacak öğrenci karnesi bulunamadı.");
+        showAlert($("analysisMsg"), "Yazdırılacak öğrenci karnesi bulunamadı.");
         return;
       }
 
@@ -2903,7 +2891,7 @@
 
       const win = window.open("", "_blank");
       if (!win) {
-        showAlert($("resultMsg"), "Yazdırma penceresi açılamadı. Tarayıcı pop-up engelleyicisini kontrol edin.");
+        showAlert($("analysisMsg"), "Yazdırma penceresi açılamadı. Tarayıcı pop-up engelleyicisini kontrol edin.");
         return;
       }
 
@@ -2934,19 +2922,19 @@
       setTimeout(() => win.print(), 250);
     }
 
-    $("btnPrintStudentReportCard")?.addEventListener("click", () => {
-      if (!examResults.length) {
-        showAlert($("resultMsg"), "Yazdırılacak sonuç bulunamadı.");
+    $("btnPrintAnalysisStudentReportCard")?.addEventListener("click", () => {
+      if (!analysisRows.length) {
+        showAlert($("analysisMsg"), "Yazdırılacak öğrenci karnesi bulunamadı.");
         return;
       }
-      if (currentProfile?.role === "ogrenci" || examResults.length === 1) {
-        printStudentReportCard(examResults);
+      if (currentProfile?.role === "ogrenci" || analysisRows.length === 1) {
+        printStudentReportCard(analysisRows);
         return;
       }
-      if (!confirm(`${examResults.length} öğrenci için karne ayrı sayfalarda yazdırılsın mı?`)) {
+      if (!confirm(`${analysisRows.length} öğrenci için karne ayrı sayfalarda yazdırılsın mı?`)) {
         return;
       }
-      printStudentReportCard(examResults);
+      printStudentReportCard(analysisRows);
     });
 
         $("btnDeleteExamResults")?.addEventListener("click", async () => {
@@ -3635,6 +3623,7 @@
             ${subHeaderCells}
             <th class="py-2.5 px-3.5 whitespace-nowrap">Top. Net</th>
             <th class="py-2.5 px-3.5 whitespace-nowrap">Puan</th>
+            <th class="py-2.5 px-3.5 text-right whitespace-nowrap">Karne</th>
           </tr>`;
       }
 
@@ -3646,7 +3635,7 @@
 
       if ($("anStudentCount")) $("anStudentCount").textContent = `${stList.length} öğrenci`;
       const stBody = $("anStudentBody");
-      const stColspan = 7 + subjectNames.length;
+      const stColspan = 8 + subjectNames.length;
       if (stBody) {
         stBody.innerHTML = stList.length
           ? stList.map((st, i) => `
@@ -3668,7 +3657,20 @@
                 }).join("")}
                 <td class="py-2 px-3.5 font-mono text-xs font-semibold text-sky-400">${toNum(st.toplam_net).toFixed(2)}</td>
                 <td class="py-2 px-3.5 font-mono font-semibold">${st._pVal.toFixed(2)}</td>
-              </tr>`).join("")
+                <td class="py-2 px-3.5 text-right whitespace-nowrap">
+                  <button type="button" data-analysis-karne-idx="${i}" class="rounded-lg border border-sky-500/40 bg-sky-500/10 px-2.5 py-1 text-xs font-semibold text-sky-400 hover:bg-sky-500/20 transition cursor-pointer">
+                    Karne
+                  </button>
+                </td>
+              </tr>`).join("");
+
+        stBody.querySelectorAll("[data-analysis-karne-idx]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const idx = Number(btn.dataset.analysisKarneIdx);
+            const row = stList[idx];
+            if (row) printStudentReportCard([row]);
+          });
+        });
           : `<tr><td colspan="${stColspan}" class="py-6 px-3.5 text-center text-xs" style="color: var(--muted);">Kayıt bulunamadı.</td></tr>`;
       }
     }
