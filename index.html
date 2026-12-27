@@ -1401,8 +1401,25 @@
     $("btnRefreshExams")?.addEventListener("click", loadExams);
 
     // --- SONUÇLAR & ANALİZ (DOĞRUDAN SUPABASE) ---
-    const TYT_SUBJECTS = ["Türkçe", "Sosyal", "Matematik", "Fen"];
-    const AYT_SUBJECTS = ["Matematik", "Fen", "Edebiyat-Sosyal1", "Sosyal2"];
+    // TYT Dersleri ve Soru Dağılımı (120 Soru) - alt dersler
+    const TYT_SUBJECTS = [
+      { key: "turkce", label: "Türkçe", group: "Türkçe", max: 40 },
+      { key: "temel_matematik", label: "Temel Matematik", group: "Temel Matematik", max: 40 },
+      { key: "tarih", label: "Tarih", group: "Sosyal Bilimler", max: 5 },
+      { key: "cografya", label: "Coğrafya", group: "Sosyal Bilimler", max: 5 },
+      { key: "felsefe", label: "Felsefe", group: "Sosyal Bilimler", max: 5 },
+      { key: "din_kulturu", label: "Din Kültürü ve Ahlak Bilgisi", group: "Sosyal Bilimler", max: 5 },
+      { key: "fizik", label: "Fizik", group: "Fen Bilimleri", max: 7 },
+      { key: "kimya", label: "Kimya", group: "Fen Bilimleri", max: 7 },
+      { key: "biyoloji", label: "Biyoloji", group: "Fen Bilimleri", max: 6 }
+    ];
+
+    const AYT_SUBJECTS = [
+      { key: "matematik", label: "Matematik", group: "Matematik", max: 40 },
+      { key: "fen", label: "Fen", group: "Fen", max: 40 },
+      { key: "edebiyat_sosyal1", label: "Edebiyat-Sosyal1", group: "Edebiyat-Sosyal1", max: 40 },
+      { key: "sosyal2", label: "Sosyal2", group: "Sosyal2", max: 40 }
+    ];
 
     function getField(row, keys) {
       for (const k of keys) {
@@ -1432,8 +1449,8 @@
         "Okul Adı": "Rize Anadolu Lisesi"
       };
       subjects.forEach((s) => {
-        sample[`${s} D`] = 0;
-        sample[`${s} Y`] = 0;
+        sample[`${s.label} D`] = 0;
+        sample[`${s.label} Y`] = 0;
       });
       sample["Puan"] = 350.25;
       const ws = XLSX.utils.json_to_sheet([sample]);
@@ -1482,13 +1499,16 @@
           const detail = {};
           let totD = 0;
           let totY = 0;
+          let totBos = 0;
           subjects.forEach((s) => {
-            const d = toNum(getField(r, [`${s} D`, `${s}_d`, `${s} Dogru`, `${s} Doğru`]));
-            const y = toNum(getField(r, [`${s} Y`, `${s}_y`, `${s} Yanlis`, `${s} Yanlış`]));
+            const d = toNum(getField(r, [`${s.label} D`, `${s.label}_d`, `${s.label} Dogru`, `${s.label} Doğru`, `${s.key} D`, `${s.key}_d`]));
+            const y = toNum(getField(r, [`${s.label} Y`, `${s.label}_y`, `${s.label} Yanlis`, `${s.label} Yanlış`, `${s.key} Y`, `${s.key}_y`]));
+            const b = Math.max(0, s.max - d - y);
             const n = Number((d - y / 4).toFixed(2));
-            detail[s] = { d, y, net: n };
+            detail[s.label] = { d, y, b, net: n, max: s.max, group: s.group };
             totD += d;
             totY += y;
+            totBos += b;
           });
 
           const totalNet = Number((totD - totY / 4).toFixed(2));
@@ -1508,7 +1528,7 @@
             ders_detay: detail,
             toplam_dogru: totD,
             toplam_yanlis: totY,
-            toplam_bos: 0,
+            toplam_bos: totBos,
             toplam_net: totalNet,
             puan
           };
