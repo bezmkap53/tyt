@@ -364,148 +364,14 @@
                 </div>
               </div>
 
-              <div class="flex justify-end pt-1">
-                <button id="btnCreateUser" type="submit" class="btn-accent rounded-xl px-4 py-2.5 text-sm font-semibold hover:opacity-95 transition cursor-pointer">
-                  Kullanıcı Kaydet
-                </button>
-              </div>
-            </form>
-          </div>
-
-          <div class="panel rounded-2xl p-4 sm:p-5 shadow-md space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h3 id="profilesCardTitle" class="text-sm sm:text-base font-semibold">Kullanıcı Profilleri</h3>
-                <p id="profilesCardSubtitle" class="hidden text-xs" style="color: var(--muted);">Kendi okulunuzdaki öğrencilerin ad soyad ve şifre bilgilerini güncelleyebilirsiniz</p>
-              </div>
-              <div class="flex items-center gap-2">
-                <select id="roleFilter" class="field rounded-xl px-3 py-1.5 text-xs sm:text-sm">
-                  <option value="all">Tüm Roller</option>
-                  <option value="super">super</option>
-                  <option value="il">il</option>
-                  <option value="ilce">ilce</option>
-                  <option value="okul">okul</option>
-                  <option value="ogrenci">ogrenci</option>
-                </select>
-                <span id="profileCount" class="text-xs" style="color: var(--muted);">0 kayıt</span>
-                <button id="btnRefreshProfiles" type="button" class="field rounded-xl px-3 py-1.5 text-xs font-medium hover:opacity-90 transition cursor-pointer">
-                  Yenile
-                </button>
-              </div>
-            </div>
-
-            <div id="schoolActionMsg" class="hidden rounded-xl border px-3.5 py-2.5 text-xs font-medium"></div>
-
-            <div class="scroll-5-rows rounded-xl border" style="border-color: var(--border);">
-              <table class="w-full min-w-[820px] text-left text-sm">
-                <thead class="text-xs uppercase tracking-wider" style="color: var(--muted);">
-                  <tr>
-                    <th class="py-2.5 px-3.5">Ad Soyad</th>
-                    <th class="py-2.5 px-3.5">Kullanıcı</th>
-                    <th class="py-2.5 px-3.5">Rol</th>
-                    <th class="py-2.5 px-3.5">İl / İlçe</th>
-                    <th class="py-2.5 px-3.5">Kurum Kodu</th>
-                    <th class="py-2.5 px-3.5">Öğrenci No</th>
-                    <th class="py-2.5 px-3.5">Durum</th>
-                    <th class="py-2.5 px-3.5 text-right">İşlem</th>
-                  </tr>
-                </thead>
-                <tbody id="profilesBody" class="divide-y" style="border-color: var(--border);"></tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        <!-- EĞİTİM ÖĞRETİM YILI -->
-        <section id="tab-years" class="hidden space-y-5">
-          <div id="createYearCard" class="panel rounded-2xl p-4 sm:p-5 shadow-md space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 class="text-base sm:text-lg font-semibold">Yeni Eğitim Öğretim Yılı Ekle</h2>
-                <p class="text-xs" style="color: var(--muted);">Doğrudan <span class="font-mono">public.academic_years</span> tablosuna kaydedilir</p>
-              </div>
-              <span class="rounded-full bg-emerald-500/15 px-3 py-0.5 text-xs font-semibold text-emerald-400 border border-emerald-500/30">Super Yetkisi</span>
-            </div>
-
-            <div id="yearFormMsg" class="hidden rounded-xl border px-3.5 py-2.5 text-xs font-medium"></div>
-
-            <form id="createYearForm" class="flex flex-col sm:flex-row sm:items-end gap-3">
-              <div class="flex-1 min-w-0">
-                <label for="newYearName" class="block text-xs mb-1" style="color: var(--muted);">Eğitim Öğretim Yılı</label>
-                <input id="newYearName" type="text" placeholder="örn: 2027-2028" class="field w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" required />
-              </div>
-              <label class="inline-flex items-center gap-2 text-xs px-3 py-2.5 rounded-xl subpanel cursor-pointer shrink-0 select-none">
-                <input id="newYearActive" type="checkbox" class="rounded accent-sky-500 w-4 h-4" />
-                <span>Aktif olarak ayarla</span>
-              </label>
-              <button id="btnCreateYear" type="submit" class="btn-accent rounded-xl px-5 py-2.5 text-sm font-semibold hover:opacity-95 transition cursor-pointer shrink-0">
-                Ekle
-              </button>
-            </form>
-          </div>
-
-          <div class="panel rounded-2xl p-4 sm:p-5 shadow-md space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h3 class="text-sm sm:text-base font-semibold">Eğitim Öğretim Yılları</h3>
-                <p id="yearsCardSubtitle" class="text-xs" style="color: var(--muted);">Sistemde tanımlı tüm dönemler ve aktif çalışma yılı</p>
-              </div>
-              <div class="flex items-center gap-2">
-                <span id="yearsCount" class="text-xs" style="color: var(--muted);">0 kayıt</span>
-                <button id="btnRefreshYears" type="button" class="field rounded-xl px-3 py-1.5 text-xs font-medium hover:opacity-90 transition cursor-pointer">
-                  Yenile
-                </button>
-              </div>
-            </div>
-
-            <div class="scroll-5-rows rounded-xl border" style="border-color: var(--border);">
-              <table class="w-full min-w-[480px] text-left text-sm">
-                <thead class="text-xs uppercase tracking-wider" style="color: var(--muted);">
-                  <tr>
-                    <th class="py-2.5 px-3.5">Yıl</th>
-                    <th class="py-2.5 px-3.5">Durum</th>
-                    <th id="yearsActionHeader" class="py-2.5 px-3.5 text-right">İşlem</th>
-                  </tr>
-                </thead>
-                <tbody id="yearsBody" class="divide-y" style="border-color: var(--border);"></tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        <!-- SINAVLAR -->
-        <section id="tab-exams" class="hidden space-y-5">
-          <div id="createExamCard" class="panel rounded-2xl p-4 sm:p-5 shadow-md space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 class="text-base sm:text-lg font-semibold">Yeni Sınav Ekle</h2>
-                <p class="text-xs" style="color: var(--muted);">Sınav Bilgileri — Eğitim öğretim yılı, sınav türü, tarihi ve adını girin</p>
-              </div>
-              <span class="rounded-full bg-emerald-500/15 px-3 py-0.5 text-xs font-semibold text-emerald-400 border border-emerald-500/30">Super Yetkisi</span>
-            </div>
-
-            <div id="examFormMsg" class="hidden rounded-xl border px-3.5 py-2.5 text-xs font-medium"></div>
-
-            <form id="createExamForm" class="space-y-3">
-              <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div id="studentClassFields" class="hidden grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label for="examYearSelect" class="block text-xs mb-1" style="color: var(--muted);">Eğitim Öğretim Yılı</label>
-                  <select id="examYearSelect" class="field w-full rounded-xl px-3.5 py-2.5 text-sm font-mono"></select>
+                  <label for="newSinif" class="block text-xs mb-1" style="color: var(--muted);">Sınıf</label>
+                  <input id="newSinif" type="text" placeholder="örn: 12" class="field w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
                 </div>
                 <div>
-                  <label for="examTypeSelect" class="block text-xs mb-1" style="color: var(--muted);">Sınav Türü</label>
-                  <select id="examTypeSelect" class="field w-full rounded-xl px-3.5 py-2.5 text-sm">
-                    <option value="TYT" selected>TYT</option>
-                    <option value="AYT">AYT</option>
-                  </select>
-                </div>
-                <div>
-                  <label for="examDateInput" class="block text-xs mb-1" style="color: var(--muted);">Sınav Tarihi</label>
-                  <input id="examDateInput" type="date" value="2026-12-27" class="field w-full rounded-xl px-3.5 py-2.5 text-sm" required />
-                </div>
-                <div>
-                  <label for="examNameInput" class="block text-xs mb-1" style="color: var(--muted);">Sınav Adı</label>
-                  <input id="examNameInput" type="text" placeholder="örn: TYT Deneme 2" class="field w-full rounded-xl px-3.5 py-2.5 text-sm" required />
+                  <label for="newSube" class="block text-xs mb-1" style="color: var(--muted);">Şube</label>
+                  <input id="newSube" type="text" placeholder="örn: A" class="field w-full rounded-xl px-3.5 py-2.5 text-sm font-mono uppercase" />
                 </div>
               </div>
 
@@ -538,11 +404,11 @@
               <table class="w-full min-w-[640px] text-left text-sm">
                 <thead class="text-xs uppercase tracking-wider" style="color: var(--muted);">
                   <tr>
-                    <th class="py-2.5 px-3.5">Sınav Adı</th>
-                    <th class="py-2.5 px-3.5">Sınav Türü</th>
-                    <th class="py-2.5 px-3.5">Eğitim Öğretim Yılı</th>
-                    <th class="py-2.5 px-3.5">Sınav Tarihi</th>
-                    <th id="examsActionHeader" class="py-2.5 px-3.5 text-right">İşlem</th>
+                    <th class="py-2.5 px-3.5">Kurum Kodu</th>
+                    <th class="py-2.5 px-3.5">Öğrenci No</th>
+                    <th class="py-2.5 px-3.5">Sınıf / Şube</th>
+                    <th class="py-2.5 px-3.5">Durum</th>
+                    <th class="py-2.5 px-3.5 text-right">İşlem</th>
                   </tr>
                 </thead>
                 <tbody id="examsBody" class="divide-y" style="border-color: var(--border);"></tbody>
@@ -721,6 +587,14 @@
           <input id="editOgrenciNo" type="text" class="field w-full rounded-xl px-3.5 py-2 text-sm font-mono" />
         </div>
         <div>
+          <label for="editSinif" class="block text-xs mb-1" style="color: var(--muted);">Sınıf</label>
+          <input id="editSinif" type="text" placeholder="örn: 12" class="field w-full rounded-xl px-3.5 py-2 text-sm font-mono" />
+        </div>
+        <div>
+          <label for="editSube" class="block text-xs mb-1" style="color: var(--muted);">Şube</label>
+          <input id="editSube" type="text" placeholder="örn: A" class="field w-full rounded-xl px-3.5 py-2 text-sm font-mono uppercase" />
+        </div>
+        <div>
           <label for="editIsActive" class="block text-xs mb-1" style="color: var(--muted);">Durum</label>
           <select id="editIsActive" class="field w-full rounded-xl px-3.5 py-2 text-sm">
             <option value="true">Aktif</option>
@@ -806,6 +680,30 @@
       const s = String(v ?? "").replace(",", ".").trim();
       const n = parseFloat(s);
       return Number.isFinite(n) ? n : 0;
+    }
+
+    function parseSinifSube(sinifValue, subeValue = "") {
+      const rawSinif = String(sinifValue ?? "").trim();
+      const rawSube = String(subeValue ?? "").trim();
+      if (rawSinif && rawSube) {
+        return { sinif: rawSinif, sube: rawSube };
+      }
+      const combined = rawSinif || rawSube;
+      if (!combined) return { sinif: null, sube: null };
+
+      const slashMatch = combined.match(/^(\d{1,2})\s*[\/\-_]\s*([A-Za-zÇĞİÖŞÜçğıöşü]+)$/);
+      if (slashMatch) return { sinif: slashMatch[1], sube: slashMatch[2].toUpperCase() };
+
+      const compactMatch = combined.match(/^(\d{1,2})\s*([A-Za-zÇĞİÖŞÜçğıöşü]+)$/);
+      if (compactMatch) return { sinif: compactMatch[1], sube: compactMatch[2].toUpperCase() };
+
+      return { sinif: rawSinif || null, sube: rawSube || null };
+    }
+
+    function formatSinifSube(profile) {
+      const parsed = parseSinifSube(profile?.sinif, profile?.sube);
+      if (parsed.sinif && parsed.sube) return `${parsed.sinif}/${parsed.sube}`;
+      return parsed.sinif || parsed.sube || "-";
     }
 
     function showAlert(el, msg, isOk = false) {
@@ -976,6 +874,10 @@
       if ($("ovKurum")) $("ovKurum").textContent = currentProfile.kurum_kodu || "-";
       if ($("ovOgrenciNo")) $("ovOgrenciNo").textContent = currentProfile.ogrenci_no || "-";
       if ($("resRoleScope")) $("resRoleScope").textContent = currentProfile.role || "-";
+      if ($("ovUsername") && currentProfile.role === "ogrenci") {
+        const cls = formatSinifSube(currentProfile);
+        if (cls !== "-") $("ovUsername").title = `Sınıf / Şube: ${cls}`;
+      }
 
       if ($("navUsersBtn")) $("navUsersBtn").classList.toggle("hidden", !(isSuper || isOkul));
       if ($("createUserCard")) $("createUserCard").classList.toggle("hidden", !isSuper);
@@ -1646,65 +1548,34 @@
             const firstKeyRow = keyRows[0];
             const firstKeys = Object.keys(firstKeyRow);
             const hasHorizontalOpts = firstKeys.filter((k) => /^[A-E]$/i.test(String(firstKeyRow[k] ?? "").trim())).length >= 5;
-
             if (hasHorizontalOpts) {
-              // Yatay formatta 1 veya 2 satır (A / B kitapçığı)
-              keyRows.forEach((kr) => {
-                const bk = String(getField(kr, ["Kitapçık", "Kitapcik", "Grup", "Tür", "Tur"]) || "A").trim().toUpperCase();
-                if (bk.startsWith("B")) answerKeyMap.B = kr;
-                else if (!answerKeyMap.A) answerKeyMap.A = kr;
-              });
+              answerKeyMap.A = firstKeyRow;
+              answerKeySource = `"${keySheetName}" sayfası (yatay)`;
             } else {
-              // Dikey format: Soru No | Sütun Adı | Ders | Doğru Cevap (A) | A Grubu Karşılığı | Doğru Cevap (B)
-              const verticalA = {};
-              const verticalB = {};
-              const byQNoA = {};
-              const byColA = {};
-              const bRefList = [];
-              const sampleCols = Object.keys(rawRows[0] || {});
-
-              keyRows.forEach((kr, i) => {
-                const colHint = String(getField(kr, ["Sütun Adı", "Sutun Adi", "Sütun", "Kod", "soru_kodu"]) || "").trim();
-                const qNo = String(getField(kr, ["Soru No", "Soru", "No", "soru_no", "soruno"]) || (i + 1)).trim();
-                const ansA = String(getField(kr, ["Doğru Cevap (A)", "Dogru Cevap (A)", "Cevap A", "A", "Kitapçık A", "Doğru Cevap", "Dogru Cevap", "Cevap", "Anahtar"]) || "").trim().toUpperCase();
-                const ansB = String(getField(kr, ["Doğru Cevap (B)", "Dogru Cevap (B)", "Cevap B", "B", "Kitapçık B"]) || "").trim().toUpperCase();
-                const aMatchRef = String(getField(kr, ["A Grubu Karşılığı", "A Grubu Karsiligi", "A Karşılığı", "A Karsiligi", "A Soru No", "a_karsiligi", "a_grup_karsiligi"]) || "").trim();
-
-                const matchedCol = (colHint && sampleCols.includes(colHint) ? colHint : null) || sampleCols.find((sc) => {
-                  const sn = normalizeSlug(sc);
-                  return sn === normalizeSlug(colHint) || sn === qNo || sn.endsWith(qNo);
-                });
-                const keyName = matchedCol || colHint || qNo;
-
-                if (/^[A-E]$/.test(ansA)) {
-                  verticalA[keyName] = ansA;
-                  byQNoA[qNo] = ansA;
-                  if (colHint) byColA[normalizeSlug(colHint)] = ansA;
-                  if (matchedCol) byColA[normalizeSlug(matchedCol)] = ansA;
-                }
-
-                if (/^[A-E]$/.test(ansB)) {
-                  verticalB[keyName] = ansB;
-                } else if (aMatchRef) {
-                  bRefList.push({ keyName, aMatchRef });
-                }
+              const mapA = {};
+              const mapB = {};
+              const matchRefs = {};
+              keyRows.forEach((kr, idx) => {
+                const colName = String(getField(kr, ["Sütun Adı", "Sutun Adi", "Soru Adı", "Soru"]) || "").trim();
+                const qNum = String(getField(kr, ["Soru No", "Soru Numarası", "No"]) || idx + 1).trim();
+                const ansA = String(getField(kr, ["Doğru Cevap (A)", "Dogru Cevap (A)", "Cevap A", "A", "Doğru Cevap", "Cevap"]) || "").trim().toUpperCase();
+                const ansB = String(getField(kr, ["Doğru Cevap (B)", "Dogru Cevap (B)", "Cevap B", "B"]) || "").trim().toUpperCase();
+                const matchA = String(getField(kr, ["A Grubu Karşılığı", "A Grubu Karsiligi", "A Karsiligi", "Karşılık"]) || "").trim();
+                const keyLabel = colName || `Soru ${qNum}`;
+                if (/^[A-E]$/.test(ansA)) mapA[keyLabel] = ansA;
+                if (/^[A-E]$/.test(ansB)) mapB[keyLabel] = ansB;
+                if (matchA) matchRefs[keyLabel] = matchA;
               });
-
-              // B cevabı boş bırakılmışsa "A Grubu Karşılığı" alanından A'daki cevabı al
-              bRefList.forEach(({ keyName, aMatchRef }) => {
-                const refNorm = normalizeSlug(aMatchRef);
-                const resolved = byQNoA[aMatchRef] || byColA[refNorm] || verticalA[aMatchRef] || "";
-                if (/^[A-E]$/.test(resolved)) {
-                  verticalB[keyName] = resolved;
-                }
-              });
-
-              if (Object.keys(verticalA).length >= 5) answerKeyMap.A = verticalA;
-              if (Object.keys(verticalB).length >= 5) answerKeyMap.B = verticalB;
-            }
-            if (answerKeyMap.A || answerKeyMap.B) {
-              const foundGroups = [answerKeyMap.A ? "A" : null, answerKeyMap.B ? "B" : null].filter(Boolean).join("+");
-              answerKeySource = `"${keySheetName}" sayfası (${foundGroups} kitapçığı)`;
+              if (Object.keys(mapA).length) {
+                answerKeyMap.A = mapA;
+                answerKeyMap.B = Object.keys(mapB).length ? mapB : Object.fromEntries(
+                  Object.keys(mapA).map((k) => {
+                    const ref = matchRefs[k];
+                    return [k, (ref && mapA[ref]) || mapA[k]];
+                  })
+                );
+                answerKeySource = `"${keySheetName}" sayfası (A+B kitapçığı)`;
+              }
             }
           }
         }
@@ -2027,6 +1898,7 @@
         const o = normalizeSlug(rec.ogrenci_no);
         if (!k || !o) return;
         const username = `${k}_${o}`;
+        const parsedClass = parseSinifSube(rec.sinif, rec.sube);
         if (!candidateMap.has(username)) {
           candidateMap.set(username, {
             role: "ogrenci",
@@ -2037,6 +1909,8 @@
             ilce: rec.ilce || null,
             kurum_kodu: String(rec.kurum_kodu).trim(),
             ogrenci_no: String(rec.ogrenci_no).trim(),
+            sinif: parsedClass.sinif,
+            sube: parsedClass.sube,
             is_active: true
           });
         }
@@ -2070,7 +1944,9 @@
           p_il: rec.il,
           p_ilce: rec.ilce,
           p_kurum_kodu: rec.kurum_kodu,
-          p_ogrenci_no: rec.ogrenci_no
+          p_ogrenci_no: rec.ogrenci_no,
+          p_sinif: rec.sinif,
+          p_sube: rec.sube
         });
         if (!rpcErr) {
           createdCount++;
@@ -2090,9 +1966,20 @@
         ...rec
       }));
 
-      const { error: insErr } = await supabase
+      let { error: insErr } = await supabase
         .from("profiles")
         .insert(toInsert);
+
+      if (insErr && /column "(sinif|sube)"|Could not find the '(sinif|sube)' column/i.test(insErr.message || "")) {
+        const fallbackInsert = toInsert.map((item) => {
+          const copy = { ...item };
+          delete copy.sinif;
+          delete copy.sube;
+          return copy;
+        });
+        const retry = await supabase.from("profiles").insert(fallbackInsert);
+        insErr = retry.error;
+      }
 
       if (insErr) {
         const isAuthFk = String(insErr.message || "").includes("profiles_id_fkey");
@@ -2275,6 +2162,9 @@
       if ($("newIlce")) $("newIlce").disabled = role === "il" || role === "super";
       if ($("newKurum")) $("newKurum").disabled = role === "il" || role === "ilce" || role === "super";
       if ($("newOgrenciNo")) $("newOgrenciNo").disabled = role !== "ogrenci";
+      if ($("studentClassFields")) $("studentClassFields").classList.toggle("hidden", role !== "ogrenci");
+      if ($("newSinif")) $("newSinif").disabled = role !== "ogrenci";
+      if ($("newSube")) $("newSube").disabled = role !== "ogrenci";
 
       let u = "";
       if (role === "super") u = "superadmin";
@@ -2305,6 +2195,9 @@
       const ilce = $("newIlce").disabled ? null : ($("newIlce").value.trim() || null);
       const kurumKodu = $("newKurum").disabled ? null : ($("newKurum").value.trim() || null);
       const ogrenciNo = $("newOgrenciNo").disabled ? null : ($("newOgrenciNo").value.trim() || null);
+      const parsedClass = role === "ogrenci"
+        ? parseSinifSube($("newSinif")?.value, $("newSube")?.value)
+        : { sinif: null, sube: null };
 
       if (!username) {
         showAlert($("userFormMsg"), "Kullanıcı adı üretilemedi.");
@@ -2328,7 +2221,7 @@
           }
         }
 
-        const { error } = await supabase.from("profiles").insert({
+        const insertPayload = {
           role,
           username,
           full_name: fullName,
@@ -2337,8 +2230,21 @@
           ilce,
           kurum_kodu: kurumKodu,
           ogrenci_no: ogrenciNo,
+          sinif: parsedClass.sinif,
+          sube: parsedClass.sube,
           is_active: true
-        });
+        };
+
+        let { error } = await supabase.from("profiles").insert(insertPayload);
+
+        // Şema önbelleğinde sinif/sube sütunları henüz yoksa geriye dönük uyumlulukla tekrar dene
+        if (error && /column "(sinif|sube)"|Could not find the '(sinif|sube)' column/i.test(error.message || "")) {
+          const fallbackPayload = { ...insertPayload };
+          delete fallbackPayload.sinif;
+          delete fallbackPayload.sube;
+          const retry = await supabase.from("profiles").insert(fallbackPayload);
+          error = retry.error;
+        }
 
         if (error) {
           showAlert($("userFormMsg"), "Supabase kayıt hatası: " + error.message);
@@ -2347,6 +2253,8 @@
 
         $("newFullName").value = "";
         $("newOgrenciNo").value = "";
+        if ($("newSinif")) $("newSinif").value = "";
+        if ($("newSube")) $("newSube").value = "";
         $("newPass").value = "123456";
         syncNewUserForm();
         showAlert($("userFormMsg"), `Kullanıcı kaydedildi: ${username}`, true);
@@ -2396,12 +2304,13 @@
       if ($("sidebarUsersCount")) $("sidebarUsersCount").textContent = String(baseRows.length);
 
       if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="8" class="py-6 px-3.5 text-center text-xs" style="color: var(--muted);">Kayıt bulunamadı.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" class="py-6 px-3.5 text-center text-xs" style="color: var(--muted);">Kayıt bulunamadı.</td></tr>`;
         return;
       }
 
       tbody.innerHTML = rows.map((p) => {
         const loc = [p.il, p.ilce].filter(Boolean).join(" / ") || "-";
+        const cls = p.role === "ogrenci" ? formatSinifSube(p) : "-";
         const deleteBtnHtml = isOkul
           ? ""
           : `<button type="button" data-del="${escapeHtml(p.id)}" class="rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-1 text-xs font-semibold text-rose-400 hover:bg-rose-500/20 transition cursor-pointer">Sil</button>`;
@@ -2413,6 +2322,7 @@
             <td class="py-2 px-3.5">${escapeHtml(loc)}</td>
             <td class="py-2 px-3.5 font-mono text-xs">${escapeHtml(p.kurum_kodu || "-")}</td>
             <td class="py-2 px-3.5 font-mono text-xs">${escapeHtml(p.ogrenci_no || "-")}</td>
+            <td class="py-2 px-3.5 font-mono text-xs">${escapeHtml(cls)}</td>
             <td class="py-2 px-3.5"><span class="rounded-full px-2 py-0.5 text-xs ${p.is_active ? "bg-emerald-500/15 text-emerald-400" : "bg-rose-500/15 text-rose-400"}">${p.is_active ? "Aktif" : "Pasif"}</span></td>
             <td class="py-2 px-3.5 text-right whitespace-nowrap space-x-1.5">
               <button type="button" data-edit="${escapeHtml(p.id)}" class="rounded-lg border border-sky-500/40 bg-sky-500/10 px-2.5 py-1 text-xs font-semibold text-sky-400 hover:bg-sky-500/20 transition cursor-pointer">Düzenle</button>
@@ -2435,6 +2345,7 @@
       const p = allProfiles.find((x) => x.id === id);
       if (!p) return;
       const isOkul = currentProfile?.role === "okul";
+      const parsedClass = parseSinifSube(p.sinif, p.sube);
       editingId = id;
       hideAlert($("editMsg"));
       $("editMeta").textContent = `kullanıcı: ${p.username} · id: ${p.id}`;
@@ -2444,6 +2355,8 @@
       $("editIlce").value = p.ilce || "";
       $("editKurum").value = p.kurum_kodu || "";
       $("editOgrenciNo").value = p.ogrenci_no || "";
+      if ($("editSinif")) $("editSinif").value = parsedClass.sinif || "";
+      if ($("editSube")) $("editSube").value = parsedClass.sube || "";
       $("editIsActive").value = p.is_active ? "true" : "false";
       $("editNewPass").value = "";
 
@@ -2451,6 +2364,9 @@
         const el = $(fieldId);
         if (el) el.disabled = isOkul;
       });
+      const isStudent = p.role === "ogrenci";
+      if ($("editSinif")) $("editSinif").disabled = !isStudent;
+      if ($("editSube")) $("editSube").disabled = !isStudent;
 
       $("editModal")?.classList.remove("hidden");
     }
@@ -2473,15 +2389,26 @@
         return;
       }
 
+      const targetRole = isOkul ? "ogrenci" : $("editRole").value;
+      const parsedClass = targetRole === "ogrenci"
+        ? parseSinifSube($("editSinif")?.value, $("editSube")?.value)
+        : { sinif: null, sube: null };
+
       const patch = isOkul
-        ? { full_name: $("editFullName").value.trim() || null }
+        ? {
+            full_name: $("editFullName").value.trim() || null,
+            sinif: parsedClass.sinif,
+            sube: parsedClass.sube
+          }
         : {
             full_name: $("editFullName").value.trim() || null,
-            role: $("editRole").value,
+            role: targetRole,
             il: $("editIl").value.trim() || null,
             ilce: $("editIlce").value.trim() || null,
             kurum_kodu: $("editKurum").value.trim() || null,
             ogrenci_no: $("editOgrenciNo").value.trim() || null,
+            sinif: parsedClass.sinif,
+            sube: parsedClass.sube,
             is_active: $("editIsActive").value === "true"
           };
       if (pass.length >= 6) patch.password = pass;
@@ -2490,7 +2417,18 @@
       try {
         let q = supabase.from("profiles").update(patch).eq("id", editingId);
         if (isOkul) q = q.eq("role", "ogrenci").eq("kurum_kodu", currentProfile.kurum_kodu || "");
-        const { error } = await q;
+        let { error } = await q;
+
+        if (error && /column "(sinif|sube)"|Could not find the '(sinif|sube)' column/i.test(error.message || "")) {
+          const fallbackPatch = { ...patch };
+          delete fallbackPatch.sinif;
+          delete fallbackPatch.sube;
+          let rq = supabase.from("profiles").update(fallbackPatch).eq("id", editingId);
+          if (isOkul) rq = rq.eq("role", "ogrenci").eq("kurum_kodu", currentProfile.kurum_kodu || "");
+          const retry = await rq;
+          error = retry.error;
+        }
+
         if (error) {
           showAlert($("editMsg"), "Supabase güncelleme hatası: " + error.message);
           return;
