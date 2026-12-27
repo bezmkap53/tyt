@@ -38,22 +38,31 @@ export function bindAuthEvents(onLoginSuccess) {
   $("loginOgrenciNo")?.addEventListener("input", syncStudentPreview);
   syncLoginRoleUI();
 
-  $("loginForm")?.addEventListener("submit", async (e) => {
+  const loginForm = $("loginForm");
+  if (!loginForm) {
+    console.warn("loginForm bulunamadı.");
+    return;
+  }
+
+  loginForm.addEventListener("submit", async (e) => {
     e.preventDefault();
+    e.stopPropagation();
     hideAlert($("loginMsg"));
 
-    const role = $("loginRole").value;
-    const password = $("loginPassword").value;
+    const role = $("loginRole")?.value || "super";
+    const password = $("loginPassword")?.value || "";
     const username = role === "ogrenci"
-      ? `${normalizeSlug($("loginKurumKodu").value)}_${normalizeSlug($("loginOgrenciNo").value)}`
-      : normalizeSlug($("loginUsername").value);
+      ? `${normalizeSlug($("loginKurumKodu")?.value)}_${normalizeSlug($("loginOgrenciNo")?.value)}`
+      : normalizeSlug($("loginUsername")?.value);
 
     if (!username || username === "_") {
       showAlert($("loginMsg"), "Lütfen giriş bilgilerini eksiksiz girin.");
       return;
     }
 
-    $("btnLogin").disabled = true;
+    const btnLogin = $("btnLogin");
+    if (btnLogin) btnLogin.disabled = true;
+
     try {
       const { data: rows, error } = await supabase.rpc("login_with_profile", {
         p_role: role,
@@ -65,16 +74,23 @@ export function bindAuthEvents(onLoginSuccess) {
         showAlert($("loginMsg"), "Supabase giriş hatası: " + error.message);
         return;
       }
-      if (!rows || !rows.length) {
+
+      const profile = Array.isArray(rows) ? rows[0] : rows;
+      if (!profile) {
         showAlert($("loginMsg"), "Rol, kullanıcı adı veya şifre hatalı.");
         return;
       }
 
-      state.currentProfile = rows[0];
+      state.currentProfile = profile;
       saveSessionProfile(state.currentProfile);
-      await onLoginSuccess();
+      if (typeof onLoginSuccess === "function") {
+        await onLoginSuccess();
+      }
+    } catch (err) {
+      console.error("Giriş işlemi hatası:", err);
+      showAlert($("loginMsg"), "Beklenmeyen bir hata oluştu: " + (err?.message || err));
     } finally {
-      $("btnLogin").disabled = false;
+      if (btnLogin) btnLogin.disabled = false;
     }
   });
 
