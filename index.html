@@ -79,7 +79,7 @@
       color: var(--accent);
       border-color: color-mix(in srgb, var(--accent) 35%, transparent);
     }
-    /* Sabit ~5 satır yüksekliğinde fare tekerleğiyle kaydırılabilir tablo */
+    /* Sabit ~5 satır yüksekliğinde kaydırılabilir tablo */
     .scroll-5-rows {
       max-height: 248px;
       overflow-y: auto;
@@ -97,7 +97,7 @@
 </head>
 <body class="min-h-screen antialiased">
 
-  <!-- 1. Giriş Ekranı (Oturum açılmadan görünür, E-POSTA ALANI YOK) -->
+  <!-- 1. Giriş Ekranı (E-posta alanı yok; kullanıcı adı arka planda @kurum.com'a eşlenir) -->
   <div id="authView" class="min-h-screen flex items-center justify-center p-4">
     <div class="w-full max-w-md space-y-4">
       <div class="panel rounded-2xl p-6 shadow-xl space-y-5">
@@ -108,7 +108,7 @@
             </span>
             <h1 class="text-xl font-bold tracking-tight">Kullanıcı Girişi</h1>
             <p class="text-xs" style="color: var(--muted);">
-              Kullanıcı Adı / Kurum Kodu girin · Arka planda <span class="font-mono">@kurum.com</span> eşlenerek Supabase Auth'a bağlanır
+              Kullanıcı Adı / Kurum Kodu girin · Arka planda <span class="font-mono">@kurum.com</span> eşlenerek işlenir
             </p>
           </div>
           <button id="btnThemeAuth" type="button" class="field shrink-0 rounded-xl px-3 py-1.5 text-xs font-medium hover:opacity-90 transition cursor-pointer">
@@ -121,10 +121,10 @@
         <form id="loginForm" class="space-y-3">
           <div>
             <label for="loginUsername" class="block text-xs mb-1" style="color: var(--muted);">Kullanıcı Adı / Kurum Kodu</label>
-            <input id="loginUsername" type="text" autocomplete="username" placeholder="ör: superadmin, rize, merkez, 965412" class="field w-full rounded-xl px-3.5 py-2.5 text-sm" required />
+            <input id="loginUsername" type="text" autocomplete="username" value="superadmin" placeholder="ör: superadmin, rize, merkez, 965412" class="field w-full rounded-xl px-3.5 py-2.5 text-sm" required />
           </div>
           <div>
-            <label for="loginPassword" class="block text-xs mb-1" style="color: var(--muted);">Şifre (varsayılan: 123456)</label>
+            <label for="loginPassword" class="block text-xs mb-1" style="color: var(--muted);">Şifre</label>
             <input id="loginPassword" type="password" autocomplete="current-password" value="123456" placeholder="123456" class="field w-full rounded-xl px-3.5 py-2.5 text-sm" required />
           </div>
           <button id="btnLogin" type="submit" class="btn-accent w-full rounded-xl px-4 py-2.5 text-sm font-semibold hover:opacity-95 transition cursor-pointer">
@@ -132,9 +132,21 @@
           </button>
         </form>
 
+        <!-- Hızlı ön izleme giriş kısayolları -->
+        <div class="subpanel rounded-xl p-3 space-y-2">
+          <div class="text-[11px] font-medium" style="color: var(--muted);">Hızlı Rol Ön İzleme (Şifre: <span class="font-mono">123456</span>)</div>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-quick="superadmin" class="field rounded-lg px-2.5 py-1 text-[11px] font-mono hover:border-sky-400 transition cursor-pointer">superadmin</button>
+            <button type="button" data-quick="rize" class="field rounded-lg px-2.5 py-1 text-[11px] font-mono hover:border-sky-400 transition cursor-pointer">rize</button>
+            <button type="button" data-quick="merkez" class="field rounded-lg px-2.5 py-1 text-[11px] font-mono hover:border-sky-400 transition cursor-pointer">merkez</button>
+            <button type="button" data-quick="965412" class="field rounded-lg px-2.5 py-1 text-[11px] font-mono hover:border-sky-400 transition cursor-pointer">965412</button>
+            <button type="button" data-quick="965412_1042" class="field rounded-lg px-2.5 py-1 text-[11px] font-mono hover:border-sky-400 transition cursor-pointer">965412_1042</button>
+          </div>
+        </div>
+
         <div class="pt-2 border-t text-[11px] flex items-center justify-between" style="border-color: var(--border); color: var(--muted);">
           <span>5 rol: super · il · ilce · okul · ogrenci</span>
-          <span class="text-emerald-400 font-medium">Canlı Supabase</span>
+          <span class="text-emerald-400 font-medium">Yerel Ön İzleme</span>
         </div>
       </div>
     </div>
@@ -148,7 +160,6 @@
 
     <!-- Sol Menü (Sidebar) -->
     <aside id="sidebar" class="panel fixed inset-y-0 left-0 z-40 w-64 -translate-x-full lg:translate-x-0 lg:static lg:shrink-0 transition-transform duration-200 flex flex-col border-y-0 border-l-0">
-      <!-- Marka / Başlık -->
       <div class="p-4 border-b flex items-center justify-between gap-2" style="border-color: var(--border);">
         <div class="flex items-center gap-2.5 min-w-0">
           <div class="btn-accent w-9 h-9 rounded-xl flex items-center justify-center font-bold text-sm shrink-0">
@@ -214,7 +225,6 @@
 
     <!-- Sağ Ana İçerik Alanı -->
     <div class="flex-1 min-w-0 flex flex-col">
-      <!-- Üst Mobil/Masaüstü Çubuk -->
       <header class="panel border-x-0 border-t-0 px-4 py-3 sm:px-6 flex items-center justify-between gap-3 sticky top-0 z-20">
         <div class="flex items-center gap-3 min-w-0">
           <button id="btnOpenSidebar" type="button" class="lg:hidden field rounded-xl p-2 cursor-pointer" aria-label="Menüyü Aç">
@@ -228,7 +238,7 @@
 
         <div class="flex items-center gap-2 shrink-0">
           <span class="hidden sm:inline-flex rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-medium text-emerald-400 border border-emerald-500/30">
-            Canlı Supabase
+            Çevrimdışı Ön İzleme
           </span>
           <button id="btnRefreshAll" type="button" class="field rounded-xl px-3.5 py-2 text-xs font-medium hover:opacity-90 transition cursor-pointer">
             Yenile
@@ -236,7 +246,6 @@
         </div>
       </header>
 
-      <!-- Bildirim Bandı + Sekme İçerikleri -->
       <main class="flex-1 p-4 sm:p-6 space-y-5 max-w-6xl w-full mx-auto">
         <div id="globalBanner" class="hidden rounded-xl border px-4 py-3 text-xs sm:text-sm font-medium"></div>
 
@@ -246,7 +255,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 class="text-base sm:text-lg font-semibold">Yetki ve Kapsam Özeti</h2>
-                <p class="text-xs" style="color: var(--muted);">Supabase <span class="font-mono">profiles</span> tablosundan okunan aktif profil bilgileriniz</p>
+                <p class="text-xs" style="color: var(--muted);">Aktif oturumun <span class="font-mono">profiles</span> tablosu karşılığı</p>
               </div>
               <span class="rounded-full bg-indigo-500/15 px-3 py-0.5 text-xs font-medium text-indigo-400 border border-indigo-500/30">
                 Salt-Okunur
@@ -277,7 +286,7 @@
             <div class="panel rounded-2xl p-4 space-y-1">
               <div class="text-xs" style="color: var(--muted);">Toplam Kayıtlı Kullanıcı</div>
               <div id="statTotalUsers" class="text-2xl font-bold text-sky-400">-</div>
-              <div class="text-[11px]" style="color: var(--muted);">Super yetkisinde canlı sayım</div>
+              <div class="text-[11px]" style="color: var(--muted);">Bellek içi ön izleme sayımı</div>
             </div>
             <div class="panel rounded-2xl p-4 space-y-1">
               <div class="text-xs" style="color: var(--muted);">Tanımlı Sınav</div>
@@ -287,19 +296,19 @@
             <div class="panel rounded-2xl p-4 space-y-1">
               <div class="text-xs" style="color: var(--muted);">Oturum Durumu</div>
               <div class="text-2xl font-bold text-emerald-400">Aktif</div>
-              <div class="text-[11px]" style="color: var(--muted);">Doğrudan Supabase Auth</div>
+              <div class="text-[11px]" style="color: var(--muted);">Supabase entegrasyonuna hazır</div>
             </div>
           </div>
         </section>
 
         <!-- SEKME 2: Kullanıcılar (SADECE super rolüne görünür) -->
         <section id="tab-users" class="hidden space-y-5">
-          <div id="superPanel" class="panel rounded-2xl p-4 sm:p-5 shadow-md space-y-6">
+          <div class="panel rounded-2xl p-4 sm:p-5 shadow-md space-y-6">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 class="text-base sm:text-lg font-semibold">Kullanıcı Yönetimi</h2>
                 <p class="text-xs" style="color: var(--muted);">
-                  Yeni kullanıcı ekleme ve canlı profil düzenleme / silme işlemleri
+                  Yeni kullanıcı ekleme ve profil düzenleme / şifre sıfırlama / silme işlemleri
                 </p>
               </div>
               <span class="rounded-full bg-emerald-500/15 px-3 py-0.5 text-xs font-semibold text-emerald-400 border border-emerald-500/30">
@@ -307,7 +316,7 @@
               </span>
             </div>
 
-            <!-- Yeni Kullanıcı Ekleme Formu (E-POSTA ALANI YOK) -->
+            <!-- 1. Yeni Kullanıcı Ekle Formu -->
             <div class="subpanel rounded-xl p-4 space-y-3">
               <div>
                 <h3 class="text-sm font-semibold">Yeni Kullanıcı Ekle</h3>
@@ -369,7 +378,7 @@
               </div>
             </div>
 
-            <!-- Rol Filtresi ve Profil Tablosu (~5 satır sabit yükseklik) -->
+            <!-- 2. Kullanıcı Profilleri Kartı (Rol Filtresi + Sabit 5 Satır Kaydırılabilir Tablo) -->
             <div class="space-y-2.5">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <h3 class="text-sm font-semibold">Kullanıcı Profilleri</h3>
@@ -407,7 +416,7 @@
           </div>
         </section>
 
-        <!-- SEKME 3: Sınavlar (Sonraki adım için hazır) -->
+        <!-- SEKME 3: Sınavlar -->
         <section id="tab-exams" class="hidden">
           <div class="panel rounded-2xl p-6 text-center space-y-2">
             <div class="mx-auto w-12 h-12 rounded-2xl bg-sky-500/15 text-sky-400 flex items-center justify-center">
@@ -420,7 +429,7 @@
           </div>
         </section>
 
-        <!-- SEKME 4: Sonuçlar & Analiz (Sonraki adım için hazır) -->
+        <!-- SEKME 4: Sonuçlar & Analiz -->
         <section id="tab-analysis" class="hidden">
           <div class="panel rounded-2xl p-6 text-center space-y-2">
             <div class="mx-auto w-12 h-12 rounded-2xl bg-indigo-500/15 text-indigo-400 flex items-center justify-center">
@@ -436,7 +445,7 @@
     </div>
   </div>
 
-  <!-- Düzenleme Modalı (Edit Profile) -->
+  <!-- 3. Düzenleme Modalı (Yeni Şifre alanı dahil) -->
   <div id="editModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3">
     <div class="panel w-full max-w-lg rounded-2xl p-5 shadow-2xl space-y-4">
       <div class="flex items-center justify-between">
@@ -489,7 +498,14 @@
           </select>
         </div>
 
-        <div class="flex items-center justify-end gap-2 pt-2">
+        <div>
+          <label for="editNewPass" class="block text-xs mb-1" style="color: var(--muted);">Yeni Şifre (isteğe bağlı)</label>
+          <input id="editNewPass" type="text" placeholder="Boş bırakılırsa değişmez (en az 6 karakter)" class="field w-full rounded-xl px-3.5 py-2 text-sm" />
+        </div>
+
+        <div id="editMsg" class="text-xs font-medium min-h-[1rem]"></div>
+
+        <div class="flex items-center justify-end gap-2 pt-1">
           <button id="btnCancelEdit" type="button" class="field rounded-xl px-4 py-2 text-sm font-medium cursor-pointer">İptal</button>
           <button id="btnSaveEdit" type="submit" class="btn-accent rounded-xl px-4 py-2 text-sm font-semibold cursor-pointer">Kaydet</button>
         </div>
@@ -497,7 +513,7 @@
     </div>
   </div>
 
-  <!-- Silme Onay Modalı (alert/confirm yerine özel modal) -->
+  <!-- 4. Silme Onay Modalı -->
   <div id="deleteModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3">
     <div class="panel w-full max-w-md rounded-2xl p-5 shadow-2xl space-y-4">
       <h3 class="text-base font-semibold text-rose-400">Kullanıcı Profili Sil</h3>
@@ -511,35 +527,30 @@
     </div>
   </div>
 
-  <script type="module">
-    import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-
-    const SUPABASE_URL = "https://ahiwvrqmwrcgxmavksys.supabase.co";
-    const SUPABASE_KEY = "sb_publishable_ZkE4mxQMrbtnf6bvqoDqzQ_-LnuHbiA";
-    const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
-    // Super-admin oturumunu bozmadan yeni Auth kullanıcısı oluşturmak için ikincil istemci
-    const signupClient = createClient(SUPABASE_URL, SUPABASE_KEY, {
-      auth: {
-        persistSession: false,
-        autoRefreshToken: false,
-        detectSessionInUrl: false
-      }
-    });
-
+  <script>
     const $ = (id) => document.getElementById(id);
 
     const TAB_META = {
       overview: { title: "Genel Bakış", subtitle: "Yetki, kapsam ve özet bilgileriniz" },
-      users: { title: "Kullanıcılar", subtitle: "Yeni kullanıcı ekleme ve canlı profil yönetimi" },
+      users: { title: "Kullanıcılar", subtitle: "Yeni kullanıcı ekleme ve profil yönetimi" },
       exams: { title: "Sınavlar", subtitle: "TYT / AYT sınav tanımları ve cevap anahtarları" },
       analysis: { title: "Sonuçlar & Analiz", subtitle: "Excel aktarımı, net/puan ve kazanım analizleri" }
     };
+
+    // Çevrimdışı ön izleme için örnek başlangıç verileri (canlıda Supabase'den okunur)
+    const INITIAL_PROFILES = [
+      { id: "f5b8eaba-d6de-4532-9bb2-d7cf6049e0fd", full_name: "Sistem Yöneticisi", username: "superadmin", role: "super", il: "Rize", ilce: null, kurum_kodu: null, ogrenci_no: null, is_active: true, _pass: "123456" },
+      { id: "397bb564-6ece-4ccc-a1ae-dc03ca593611", full_name: "Rize İl MEM", username: "rize", role: "il", il: "Rize", ilce: null, kurum_kodu: null, ogrenci_no: null, is_active: true, _pass: "123456" },
+      { id: "0dfa76a9-cd75-40fd-a6b5-9c43ee01025a", full_name: "Merkez İlçe MEM", username: "merkez", role: "ilce", il: "Rize", ilce: "Merkez", kurum_kodu: null, ogrenci_no: null, is_active: true, _pass: "123456" },
+      { id: "73d060ad-6670-47f5-a24d-3d2e1566d982", full_name: "Rize Anadolu Lisesi", username: "965412", role: "okul", il: "Rize", ilce: "Merkez", kurum_kodu: "965412", ogrenci_no: null, is_active: true, _pass: "123456" },
+      { id: "a12f9b10-44c1-4d88-9e21-88c1a2039b11", full_name: "Zeynep Yılmaz", username: "965412_1042", role: "ogrenci", il: "Rize", ilce: "Merkez", kurum_kodu: "965412", ogrenci_no: "1042", is_active: true, _pass: "123456" }
+    ];
 
     const state = {
       theme: "dark",
       activeTab: "overview",
       profile: null,
-      profiles: [],
+      profiles: INITIAL_PROFILES.map((item) => ({ ...item })),
       roleFilter: "all",
       editingId: null,
       deletingProfile: null
@@ -571,6 +582,13 @@
         .replace(/\s+/g, "")
         .replace(/[^a-z0-9_-]/g, "");
 
+    function generateId() {
+      if (window.crypto && typeof window.crypto.randomUUID === "function") {
+        return window.crypto.randomUUID();
+      }
+      return "usr-" + Math.random().toString(16).slice(2, 10) + "-" + Date.now().toString(16);
+    }
+
     function computeAutoUsername() {
       const role = $("newRole").value;
       const il = $("newIl").value.trim();
@@ -579,17 +597,11 @@
       const ogrenciNo = $("newOgrenciNo").value.trim();
 
       let username = "";
-      if (role === "super") {
-        username = "superadmin";
-      } else if (role === "il") {
-        username = normalizeTurkishSlug(il);
-      } else if (role === "ilce") {
-        username = normalizeTurkishSlug(ilce);
-      } else if (role === "okul") {
-        username = kurumKodu;
-      } else if (role === "ogrenci") {
-        username = kurumKodu && ogrenciNo ? `${kurumKodu}_${ogrenciNo}` : "";
-      }
+      if (role === "super") username = "superadmin";
+      else if (role === "il") username = normalizeTurkishSlug(il);
+      else if (role === "ilce") username = normalizeTurkishSlug(ilce);
+      else if (role === "okul") username = kurumKodu;
+      else if (role === "ogrenci") username = kurumKodu && ogrenciNo ? `${kurumKodu}_${ogrenciNo}` : "";
 
       $("newUsername").value = username;
       return username;
@@ -602,14 +614,15 @@
         el.classList.add("hidden");
         return;
       }
-      el.classList.remove("hidden", "border-emerald-500/40", "bg-emerald-500/10", "text-emerald-300", "border-rose-500/40", "bg-rose-500/10", "text-rose-300", "border-sky-500/40", "bg-sky-500/10", "text-sky-300");
-      if (type === "success") {
-        el.classList.add("border-emerald-500/40", "bg-emerald-500/10", "text-emerald-300");
-      } else if (type === "error") {
-        el.classList.add("border-rose-500/40", "bg-rose-500/10", "text-rose-300");
-      } else {
-        el.classList.add("border-sky-500/40", "bg-sky-500/10", "text-sky-300");
-      }
+      el.classList.remove(
+        "hidden",
+        "border-emerald-500/40", "bg-emerald-500/10", "text-emerald-300",
+        "border-rose-500/40", "bg-rose-500/10", "text-rose-300",
+        "border-sky-500/40", "bg-sky-500/10", "text-sky-300"
+      );
+      if (type === "success") el.classList.add("border-emerald-500/40", "bg-emerald-500/10", "text-emerald-300");
+      else if (type === "error") el.classList.add("border-rose-500/40", "bg-rose-500/10", "text-rose-300");
+      else el.classList.add("border-sky-500/40", "bg-sky-500/10", "text-sky-300");
       el.textContent = message;
     }
 
@@ -631,9 +644,7 @@
     }
 
     function switchTab(tabKey) {
-      if (tabKey === "users" && state.profile?.role !== "super") {
-        tabKey = "overview";
-      }
+      if (tabKey === "users" && state.profile?.role !== "super") tabKey = "overview";
       state.activeTab = tabKey;
 
       ["overview", "users", "exams", "analysis"].forEach((key) => {
@@ -734,66 +745,24 @@
       $("statTotalUsers").textContent = String(state.profiles.length);
     }
 
-    async function loadProfiles() {
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("id, full_name, username, role, il, ilce, kurum_kodu, ogrenci_no, is_active")
-        .order("role", { ascending: true })
-        .order("username", { ascending: true });
-
-      if (error) {
-        showBanner(`Profiller yüklenemedi (Supabase/RLS hatası): ${error.message}`, "error");
-        return;
-      }
-      state.profiles = data || [];
-      renderProfiles();
-    }
-
-    async function syncSession() {
-      const { data: { session }, error: sErr } = await supabase.auth.getSession();
-      if (sErr) {
-        showBanner(`Oturum kontrol hatası: ${sErr.message}`, "error", "authBanner");
-        return;
-      }
-
-      if (!session?.user) {
-        state.profile = null;
-        state.profiles = [];
-        $("authView").classList.remove("hidden");
-        $("appShell").classList.add("hidden");
-        $("navUsers").classList.add("hidden");
-        $("statTotalUsers").textContent = "-";
-        return;
-      }
-
-      const { data: profile, error: pErr } = await supabase
-        .from("profiles")
-        .select("id, role, username, full_name, il, ilce, kurum_kodu, ogrenci_no, is_active")
-        .eq("id", session.user.id)
-        .single();
-
-      if (pErr || !profile) {
-        showBanner(`Profil okunamadı: ${pErr?.message || "profiles tablosunda bu kullanıcı için kayıt bulunamadı."}`, "error", "authBanner");
-        return;
-      }
-
+    function applyLoggedInUI(profile) {
       state.profile = profile;
       $("authView").classList.add("hidden");
       $("appShell").classList.remove("hidden");
       $("whoamiLabel").textContent = profile.full_name || profile.username || "-";
-      $("whoamiUsername").textContent = profile.username || session.user.email || "-";
+      $("whoamiUsername").textContent = profile.username || "-";
       $("roleBadge").textContent = profile.role;
       renderScopeCard();
 
       if (profile.role === "super") {
         $("navUsers").classList.remove("hidden");
-        await loadProfiles();
+        renderProfiles();
       } else {
         $("navUsers").classList.add("hidden");
         $("statTotalUsers").textContent = "1";
       }
 
-      switchTab(state.activeTab === "users" && profile.role !== "super" ? "overview" : state.activeTab);
+      switchTab(profile.role === "super" ? "users" : "overview");
     }
 
     function openEditModal(profile) {
@@ -806,6 +775,8 @@
       $("editKurumKodu").value = profile.kurum_kodu || "";
       $("editOgrenciNo").value = profile.ogrenci_no || "";
       $("editIsActive").value = String(profile.is_active !== false);
+      $("editNewPass").value = "";
+      $("editMsg").textContent = "";
       $("editModal").classList.remove("hidden");
     }
 
@@ -817,7 +788,7 @@
     function openDeleteModal(profile) {
       state.deletingProfile = profile;
       $("deletePromptText").textContent =
-        `"${profile.full_name || profile.username}" (${profile.username || profile.id}) profilini Supabase üzerinden silmek istediğinizden emin misiniz?`;
+        `"${profile.full_name || profile.username}" (${profile.username || profile.id}) profilini silmek istediğinizden emin misiniz?`;
       $("deleteModal").classList.remove("hidden");
     }
 
@@ -844,40 +815,60 @@
       btn.addEventListener("click", () => switchTab(btn.dataset.tab));
     });
 
-    // Giriş
-    $("loginForm").addEventListener("submit", async (e) => {
+    // Hızlı rol doldurma
+    document.querySelectorAll("button[data-quick]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        $("loginUsername").value = btn.dataset.quick;
+        $("loginPassword").value = "123456";
+      });
+    });
+
+    // Giriş işlemi
+    $("loginForm").addEventListener("submit", (e) => {
       e.preventDefault();
-      const username = $("loginUsername").value.trim();
+      const username = $("loginUsername").value.trim().toLowerCase();
       const password = $("loginPassword").value;
-      const internalEmail = toInternalEmail(username);
+      const internalEmail = toInternalEmail(username); // Arka planda @kurum.com eşleştirmesi
 
       if (!username || !password) {
         showBanner("Lütfen kullanıcı adı ve şifre girin.", "error", "authBanner");
         return;
       }
 
-      showBanner("Supabase oturumu açılıyor...", "info", "authBanner");
-      const { error } = await supabase.auth.signInWithPassword({ email: internalEmail, password });
-      if (error) {
-        showBanner(`Giriş başarısız: ${error.message}`, "error", "authBanner");
+      /*
+       * CANLI SUPABASE BAĞLANTISI:
+       * const { error } = await supabase.auth.signInWithPassword({ email: internalEmail, password });
+       */
+      const found = state.profiles.find((p) => toInternalEmail(p.username) === internalEmail);
+      if (!found || found._pass !== password) {
+        showBanner("Giriş başarısız: Kullanıcı adı veya şifre hatalı.", "error", "authBanner");
+        return;
+      }
+      if (!found.is_active) {
+        showBanner("Bu hesap pasif durumda.", "error", "authBanner");
         return;
       }
 
       showBanner("", "info", "authBanner");
-      state.activeTab = "overview";
-      await syncSession();
+      applyLoggedInUI(found);
+      showBanner(`Hoş geldiniz, ${found.full_name} (${internalEmail})`, "success");
     });
 
-    $("btnLogout").addEventListener("click", async () => {
-      await supabase.auth.signOut();
+    $("btnLogout").addEventListener("click", () => {
+      /*
+       * CANLI SUPABASE BAĞLANTISI:
+       * await supabase.auth.signOut();
+       */
+      state.profile = null;
+      $("appShell").classList.add("hidden");
+      $("authView").classList.remove("hidden");
       showBanner("Çıkış yapıldı.", "info", "authBanner");
-      await syncSession();
     });
 
-    $("btnRefreshAll").addEventListener("click", async () => {
-      showBanner("Veriler Supabase'den yenileniyor...", "info");
-      await syncSession();
-      showBanner("Veriler güncellendi.", "success");
+    $("btnRefreshAll").addEventListener("click", () => {
+      if (state.profile?.role === "super") renderProfiles();
+      renderScopeCard();
+      showBanner("Görünüm güncellendi.", "success");
     });
 
     $("newRole").addEventListener("change", syncNewRoleFields);
@@ -885,7 +876,8 @@
       $(id).addEventListener("input", computeAutoUsername);
     });
 
-    $("btnSaveUser").addEventListener("click", async () => {
+    // Yeni Kullanıcı Kaydet
+    $("btnSaveUser").addEventListener("click", () => {
       const role = $("newRole").value;
       const il = $("newIl").value.trim();
       const ilce = $("newIlce").value.trim();
@@ -895,99 +887,43 @@
       const fullName = $("newFullName").value.trim() || rawUser;
       const password = $("newPassword").value.trim() || "123456";
 
-      if (role === "il" && !il) {
-        $("adminMsg").textContent = "il rolü için İl alanı zorunludur.";
-        return;
-      }
-      if (role === "ilce" && !ilce) {
-        $("adminMsg").textContent = "ilce rolü için İlçe alanı zorunludur.";
-        return;
-      }
-      if (role === "okul" && !kurumKodu) {
-        $("adminMsg").textContent = "okul rolü için Kurum Kodu alanı zorunludur.";
-        return;
-      }
-      if (role === "ogrenci" && (!kurumKodu || !ogrenciNo)) {
-        $("adminMsg").textContent = "ogrenci rolü için Kurum Kodu ve Öğrenci No alanları zorunludur.";
-        return;
-      }
-      if (!rawUser) {
-        $("adminMsg").textContent = "Kullanıcı adı otomatik oluşturulamadı. Lütfen gerekli alanları doldurun.";
+      if (role === "il" && !il) { $("adminMsg").textContent = "il rolü için İl alanı zorunludur."; return; }
+      if (role === "ilce" && !ilce) { $("adminMsg").textContent = "ilce rolü için İlçe alanı zorunludur."; return; }
+      if (role === "okul" && !kurumKodu) { $("adminMsg").textContent = "okul rolü için Kurum Kodu alanı zorunludur."; return; }
+      if (role === "ogrenci" && (!kurumKodu || !ogrenciNo)) { $("adminMsg").textContent = "ogrenci rolü için Kurum Kodu ve Öğrenci No zorunludur."; return; }
+      if (!rawUser) { $("adminMsg").textContent = "Kullanıcı adı oluşturulamadı."; return; }
+      if (password.length < 6) { $("adminMsg").textContent = "Şifre en az 6 karakter olmalıdır."; return; }
+      if (state.profiles.some((p) => p.username === rawUser)) {
+        $("adminMsg").textContent = `"${rawUser}" kullanıcı adı zaten kayıtlı.`;
         return;
       }
 
-      const btn = $("btnSaveUser");
-      btn.disabled = true;
-      btn.textContent = "Kaydediliyor...";
-      $("adminMsg").textContent = "Kullanıcı Supabase üzerinde oluşturuluyor...";
+      /*
+       * CANLI SUPABASE BAĞLANTISI:
+       * 1) kurumKodu varsa: await supabase.from("institutions").upsert({ ... });
+       * 2) İkincil istemciyle: const { data } = await signupClient.auth.signUp({ email: toInternalEmail(rawUser), password });
+       * 3) await supabase.from("profiles").upsert({ id: data.user.id, role, username: rawUser, ... });
+       */
+      state.profiles.push({
+        id: generateId(),
+        role,
+        username: rawUser,
+        full_name: fullName,
+        il: il || null,
+        ilce: (ilce && role !== "il" && role !== "super") ? ilce : null,
+        kurum_kodu: kurumKodu || null,
+        ogrenci_no: ogrenciNo || null,
+        is_active: true,
+        _pass: password
+      });
 
-      try {
-        // 1. Eğer kurum_kodu girilmişse FK hatasını önlemek için minimal kurum kaydını upsert et
-        if (kurumKodu) {
-          const { error: instErr } = await supabase
-            .from("institutions")
-            .upsert({
-              kurum_kodu: kurumKodu,
-              il: il || "Rize",
-              ilce: ilce || "Merkez",
-              okul_adi: role === "okul" ? fullName : `Kurum ${kurumKodu}`
-            });
-          if (instErr) {
-            throw new Error(`Kurum kaydı oluşturulamadı: ${instErr.message}`);
-          }
-        }
-
-        // 2. İkincil istemciyle Auth kullanıcısını oluştur (super oturumu korunur)
-        const internalEmail = toInternalEmail(rawUser);
-        const { data: signUpData, error: signUpErr } = await signupClient.auth.signUp({
-          email: internalEmail,
-          password
-        });
-
-        if (signUpErr) {
-          throw new Error(`Auth kullanıcısı oluşturulamadı: ${signUpErr.message}`);
-        }
-
-        const newUserId = signUpData?.user?.id;
-        if (!newUserId) {
-          throw new Error("Auth kullanıcı ID bilgisi alınamadı. Supabase Auth ayarlarını kontrol edin.");
-        }
-
-        // 3. Birincil super-admin istemcisiyle public.profiles tablosuna kaydet
-        const profilePayload = {
-          id: newUserId,
-          role,
-          username: rawUser,
-          full_name: fullName,
-          il: il || null,
-          ilce: (ilce && role !== "il" && role !== "super") ? ilce : null,
-          kurum_kodu: kurumKodu || null,
-          ogrenci_no: ogrenciNo || null,
-          is_active: true
-        };
-
-        const { error: profileErr } = await supabase
-          .from("profiles")
-          .upsert(profilePayload);
-
-        if (profileErr) {
-          throw new Error(`Profil kaydedilemedi: ${profileErr.message}`);
-        }
-
-        $("adminMsg").textContent = `Kullanıcı kaydedildi: ${rawUser} (${role}) · Şifre: ${password}`;
-        showBanner(`"${fullName}" (${rawUser}) başarıyla oluşturuldu.`, "success");
-        $("newFullName").value = "";
-        $("newOgrenciNo").value = "";
-        if (role === "okul") $("newKurumKodu").value = "";
-        computeAutoUsername();
-        await loadProfiles();
-      } catch (err) {
-        $("adminMsg").textContent = `Hata: ${err.message}`;
-        showBanner(err.message, "error");
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "Kullanıcı Kaydet";
-      }
+      $("adminMsg").textContent = `Kullanıcı kaydedildi: ${rawUser} (${role}) · Şifre: ${password}`;
+      showBanner(`"${fullName}" (${rawUser}) başarıyla oluşturuldu.`, "success");
+      $("newFullName").value = "";
+      $("newOgrenciNo").value = "";
+      if (role === "okul") $("newKurumKodu").value = "";
+      computeAutoUsername();
+      renderProfiles();
     });
 
     $("roleFilter").addEventListener("change", (e) => {
@@ -998,8 +934,7 @@
     $("profilesBody").addEventListener("click", (e) => {
       const btn = e.target.closest("button[data-action]");
       if (!btn) return;
-      const id = btn.dataset.id;
-      const profile = state.profiles.find((p) => String(p.id) === String(id));
+      const profile = state.profiles.find((p) => String(p.id) === String(btn.dataset.id));
       if (!profile) return;
 
       if (btn.dataset.action === "edit") openEditModal(profile);
@@ -1009,61 +944,78 @@
     $("btnCloseEdit").addEventListener("click", closeEditModal);
     $("btnCancelEdit").addEventListener("click", closeEditModal);
 
-    $("editForm").addEventListener("submit", async (e) => {
+    // Profil Düzenle + Yeni Şifre Kaydet
+    $("editForm").addEventListener("submit", (e) => {
       e.preventDefault();
       if (!state.editingId) return;
 
-      const payload = {
+      const idx = state.profiles.findIndex((p) => p.id === state.editingId);
+      if (idx === -1) return;
+
+      const newPassword = $("editNewPass").value.trim();
+      if (newPassword.length > 0 && newPassword.length < 6) {
+        $("editMsg").textContent = "Şifre en az 6 karakter olmalıdır.";
+        $("editMsg").style.color = "#f87171";
+        return;
+      }
+
+      /*
+       * CANLI SUPABASE BAĞLANTISI:
+       * 1) await supabase.from("profiles").update(payload).eq("id", state.editingId);
+       * 2) if (newPassword.length > 0) {
+       *      await supabase.rpc("admin_reset_user_password", {
+       *        target_user_id: state.editingId,
+       *        new_password: newPassword
+       *      });
+       *    }
+       */
+      state.profiles[idx] = {
+        ...state.profiles[idx],
         full_name: $("editFullName").value.trim() || null,
         role: $("editRole").value,
         il: $("editIl").value.trim() || null,
         ilce: $("editIlce").value.trim() || null,
         kurum_kodu: $("editKurumKodu").value.trim() || null,
         ogrenci_no: $("editOgrenciNo").value.trim() || null,
-        is_active: $("editIsActive").value === "true"
+        is_active: $("editIsActive").value === "true",
+        ...(newPassword.length > 0 ? { _pass: newPassword } : {})
       };
 
-      const { error } = await supabase
-        .from("profiles")
-        .update(payload)
-        .eq("id", state.editingId);
-
-      if (error) {
-        showBanner(`Güncelleme başarısız: ${error.message}`, "error");
-        return;
+      if (state.profile?.id === state.editingId) {
+        state.profile = { ...state.profiles[idx] };
+        renderScopeCard();
       }
 
+      $("editNewPass").value = "";
       closeEditModal();
-      showBanner("Profil başarıyla güncellendi.", "success");
-      await loadProfiles();
+      renderProfiles();
+      showBanner(
+        newPassword.length > 0
+          ? "Profil ve yeni şifre başarıyla güncellendi."
+          : "Profil başarıyla güncellendi.",
+        "success"
+      );
     });
 
     $("btnCancelDelete").addEventListener("click", closeDeleteModal);
 
-    $("btnConfirmDelete").addEventListener("click", async () => {
+    // Profil Sil
+    $("btnConfirmDelete").addEventListener("click", () => {
       const target = state.deletingProfile;
       if (!target) return;
 
-      const { error } = await supabase
-        .from("profiles")
-        .delete()
-        .eq("id", target.id);
-
-      if (error) {
-        closeDeleteModal();
-        showBanner(`Silme başarısız: ${error.message}`, "error");
-        return;
-      }
-
+      /*
+       * CANLI SUPABASE BAĞLANTISI:
+       * await supabase.from("profiles").delete().eq("id", target.id);
+       */
+      state.profiles = state.profiles.filter((p) => p.id !== target.id);
       closeDeleteModal();
+      renderProfiles();
       showBanner(`"${target.full_name || target.username}" profili silindi.`, "success");
-      await loadProfiles();
     });
 
     applyTheme();
     syncNewRoleFields();
-    supabase.auth.onAuthStateChange(() => { syncSession(); });
-    syncSession();
   </script>
 </body>
 </html>
