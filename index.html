@@ -1525,22 +1525,16 @@
       const type = String(exam?.tur || exam?.sinav_turu || exam?.exam_type || "TYT").toUpperCase();
       const subjects = type === "AYT" ? AYT_SUBJECTS : TYT_SUBJECTS;
 
-      // 1. Sayfa: Öğrenci Cevapları (ornek-tyt-anonim_4.xlsx formatı: meta sütunlar + soru sütunları)
+      // 1. Sayfa: Öğrenci Cevapları (İl, İlçe, Okul Adı kurum kodundan otomatik alınır)
       const studentRow1 = {
-        "İl": "Rize",
-        "İlçe": "Merkez",
         "Kurum Kodu": "123456",
-        "Okul Adı": "Rize Anadolu Lisesi",
         "Öğrenci No": "101",
         "Ad Soyad": "Ali Yılmaz",
         "Sınıf": "12A",
         "Kitapçık": "A"
       };
       const studentRow2 = {
-        "İl": "Rize",
-        "İlçe": "Çayeli",
         "Kurum Kodu": "654321",
-        "Okul Adı": "Çayeli Fen Lisesi",
         "Öğrenci No": "205",
         "Ad Soyad": "Ayşe Demir",
         "Sınıf": "12B",
@@ -1548,10 +1542,7 @@
       };
 
       const answerKeyRow = {
-        "İl": "",
-        "İlçe": "",
         "Kurum Kodu": "CEVAP",
-        "Okul Adı": "ANAHTARI",
         "Öğrenci No": "-",
         "Ad Soyad": "Cevap Anahtarı",
         "Sınıf": "-",
@@ -1729,6 +1720,48 @@
         const seenKeys = new Map();
         const dedupedPayload = [];
 
+        // Kurum kodlarına göre İl, İlçe ve Okul Adı bilgilerini kullanıcılardan (profiles) ve institutions tablosundan çek
+        const uniqueKurumCodes = [...new Set(
+          studentRows
+            .map((r) => String(getField(r, ["Kurum Kodu", "kurum_kodu", "kurum", "okul_kodu", "kodu"]) || "").trim())
+            .filter(Boolean)
+        )];
+
+        const schoolMap = new Map();
+        if (uniqueKurumCodes.length) {
+          const [profRes, instRes] = await Promise.all([
+            supabase
+              .from("profiles")
+              .select("kurum_kodu, il, ilce, full_name")
+              .eq("role", "okul")
+              .in("kurum_kodu", uniqueKurumCodes),
+            supabase
+              .from("institutions")
+              .select("kurum_kodu, il, ilce, okul_adi")
+              .in("kurum_kodu", uniqueKurumCodes)
+          ]);
+
+          if (Array.isArray(instRes.data)) {
+            instRes.data.forEach((inst) => {
+              schoolMap.set(String(inst.kurum_kodu), {
+                il: inst.il || "",
+                ilce: inst.ilce || "",
+                okul_adi: inst.okul_adi || ""
+              });
+            });
+          }
+          if (Array.isArray(profRes.data)) {
+            profRes.data.forEach((p) => {
+              const prev = schoolMap.get(String(p.kurum_kodu)) || {};
+              schoolMap.set(String(p.kurum_kodu), {
+                il: p.il || prev.il || "",
+                ilce: p.ilce || prev.ilce || "",
+                okul_adi: p.full_name || prev.okul_adi || ""
+              });
+            });
+          }
+        }
+
         studentRows.forEach((r, idx) => {
           const excelRowNo = idx + 2;
           const kurumKodu = String(getField(r, ["Kurum Kodu", "kurum_kodu", "kurum", "okul_kodu", "kodu"]) || "").trim();
@@ -1810,8 +1843,11 @@
           const totalNet = totalNetRaw !== "" ? toNum(totalNetRaw) : Number((totD - totY / 4).toFixed(2));
           const puan = toNum(getField(r, ["Puan", "puan", "TYT Puan", "TYT Puanı", "AYT Puan", "AYT Puanı", "Skor", "Toplam Puan", "Genel Puan"]));
 
-          const ilVal = String(getField(r, ["İl", "il", "İl Adı", "il_adi", "Sehir", "Şehir", "İli"]) || "Rize").trim();
-          const ilceVal = String(getField(r, ["İlçe", "ilce", "İlçe Adı", "ilce_adi", "Ilce Adi", "İlçesi", "ilcesi", "İLÇE"]) || "").trim() || null;
+          const schoolInfo = schoolMap.get(String(kurumKodu)) || {};
+          const ilVal = schoolInfo.il || String(getField(r, ["İl", "il", "İl Adı", "il_adi", "Sehir", "Şehir", "İli"]) || "Rize").trim();
+          const ilceVal = schoolInfo.ilce || String(getField(r, ["İlçe", "ilce", "İlçe Adı", "ilce_adi", "Ilce Adi", "İlçesi", "ilcesi", "İLÇE"]) || "").trim() || null;
+          const okulAdiVal = schoolInfo.okul_adi || String(getField(r, ["Okul Adı", "okul_adi", "Kurum Adı", "kurum_adi", "Okul", "Kurum"]) || "").trim() || null;
+
           const sinifPart = String(getField(r, ["Sınıf", "sinif", "Sınıfı", "sinifi", "Sınıf/Şube", "Sinif/Sube"]) || "").trim();
           const subePart = String(getField(r, ["Şube", "sube", "Şubesi", "subesi"]) || "").trim();
           let sinifCombined = sinifPart;
@@ -1828,7 +1864,7 @@
             il: ilVal,
             ilce: ilceVal,
             kurum_kodu: kurumKodu,
-            okul_adi: String(getField(r, ["Okul Adı", "okul_adi", "Kurum Adı", "kurum_adi", "Okul", "Kurum"]) || "").trim() || null,
+            okul_adi: okulAdiVal,
             ogrenci_no: ogrenciNo,
             ad_soyad: String(getField(r, ["Ad Soyad", "ad_soyad", "Öğrenci Adı", "Öğrenci", "Adi Soyadi", "Adı Soyadı", "Ad"]) || "").trim() || ogrenciNo,
             sinif: sinifCombined || null,
@@ -1949,44 +1985,44 @@
       const combined = [];
       const errors = [];
 
-      responses.forEach((res, idx) => {
-        if (res.error) {
-          errors.push(`${tablesToQuery[idx]}: ${res.error.message}`);
-        } else if (Array.isArray(res.data)) {
-          combined.push(...res.data);
-        }
-      });
-
-      if (errors.length === tablesToQuery.length) {
-        showAlert($("resultMsg"), "Supabase okuma hatası (" + errors.join(" | ") + ")");
-        examResults = [];
-        renderResults();
-        return;
-      }
-
-      if (errors.length) {
-        showAlert($("resultMsg"), "Kısmi okuma uyarısı (" + errors.join(" | ") + ")");
-      }
-
-      examResults = combined.sort(
-        (a, b) => toNum(b.puan ?? b.toplam_net) - toNum(a.puan ?? a.toplam_net)
-      );
-
-      // Eğer sonuçlarda ilçe veya okul_adi boşsa institutions tablosundan kurum_kodu ile tamamla
+      // Eğer sonuçlarda ilçe veya okul_adi boşsa profiles (okul) ve institutions tablolarından kurum_kodu ile tamamla
       const missingInstCodes = [...new Set(
         examResults
-          .filter((r) => r.kurum_kodu && (!r.ilce || !r.okul_adi))
+          .filter((r) => r.kurum_kodu && (!r.il || !r.ilce || !r.okul_adi))
           .map((r) => String(r.kurum_kodu))
       )];
 
       if (missingInstCodes.length) {
-        const { data: instRows } = await supabase
-          .from("institutions")
-          .select("kurum_kodu, il, ilce, okul_adi")
-          .in("kurum_kodu", missingInstCodes);
+        const [profRes, instRes] = await Promise.all([
+          supabase
+            .from("profiles")
+            .select("kurum_kodu, il, ilce, full_name")
+            .eq("role", "okul")
+            .in("kurum_kodu", missingInstCodes),
+          supabase
+            .from("institutions")
+            .select("kurum_kodu, il, ilce, okul_adi")
+            .in("kurum_kodu", missingInstCodes)
+        ]);
 
-        if (Array.isArray(instRows) && instRows.length) {
-          const instMap = new Map(instRows.map((i) => [String(i.kurum_kodu), i]));
+        const instMap = new Map();
+        if (Array.isArray(instRes.data)) {
+          instRes.data.forEach((i) => {
+            instMap.set(String(i.kurum_kodu), { il: i.il, ilce: i.ilce, okul_adi: i.okul_adi });
+          });
+        }
+        if (Array.isArray(profRes.data)) {
+          profRes.data.forEach((p) => {
+            const prev = instMap.get(String(p.kurum_kodu)) || {};
+            instMap.set(String(p.kurum_kodu), {
+              il: p.il || prev.il,
+              ilce: p.ilce || prev.ilce,
+              okul_adi: p.full_name || prev.okul_adi
+            });
+          });
+        }
+
+        if (instMap.size) {
           examResults = examResults.map((r) => {
             const inst = instMap.get(String(r.kurum_kodu));
             if (!inst) return r;
