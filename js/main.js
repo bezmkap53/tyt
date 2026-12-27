@@ -1,53 +1,24 @@
-import { bindAuthEvents } from "./auth.js";
-import { bindUserEvents, loadProfiles } from "./app.js";
-import { $ } from "./utils.js";
+import { state } from "./state.js";
+import { $, applyTheme } from "./utils.js";
+import { loadSessionProfile, bindAuthEvents } from "./auth.js";
+import { enterApp, bindAppEvents } from "./app.js";
+import { bindAnalysisEvents } from "./analysis.js";
 
-function showBootError(msg) {
-  const el = $("loginMsg");
-  if (!el) return;
-  el.textContent = msg;
-  el.classList.remove("hidden");
-}
+applyTheme("dark");
 
-async function onLoginSuccess() {
-  $("authScreen")?.classList.add("hidden");
-  $("appScreen")?.classList.remove("hidden");
-  try {
-    await loadProfiles();
-  } catch (err) {
-    console.error("İlk veri yükleme hatası:", err);
-  }
-}
+["themeToggleAuth", "themeToggleApp"].forEach((id) => {
+  $(id)?.addEventListener("click", () => {
+    const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(next);
+  });
+});
 
-function initApp() {
-  try {
-    bindAuthEvents(onLoginSuccess);
-  } catch (err) {
-    console.error("Auth başlatma hatası:", err);
-    showBootError("Giriş modülü başlatılamadı: " + (err?.message || err));
-  }
+bindAuthEvents(enterApp);
+bindAppEvents();
+bindAnalysisEvents();
 
-  try {
-    bindUserEvents();
-  } catch (err) {
-    console.error("Kullanıcı modülü başlatma hatası:", err);
-  }
-
-  // Son güvenlik ağı: bindAuthEvents bir nedenle bağlanamazsa ? düşmesini engelle
-  const form = $("loginForm");
-  if (form && !form.dataset.fallbackBound) {
-    form.dataset.fallbackBound = "1";
-    form.addEventListener("submit", (e) => {
-      if (!form.dataset.authBound) {
-        e.preventDefault();
-        showBootError("Giriş scripti yüklenemedi. Konsolu (F12) kontrol edin.");
-      }
-    });
-  }
-}
-
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", initApp, { once: true });
-} else {
-  initApp();
+const saved = loadSessionProfile();
+if (saved?.is_active) {
+  state.currentProfile = saved;
+  await enterApp();
 }
