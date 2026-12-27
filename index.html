@@ -1006,18 +1006,6 @@
     </div>
   </div>
 
-  <!-- 5. ÖZEL ONAY MODALI (alert/confirm yerine) -->
-  <div id="confirmActionModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3">
-    <div class="panel w-full max-w-md rounded-2xl p-5 shadow-2xl space-y-4">
-      <h3 class="text-base font-semibold">Onay</h3>
-      <p id="confirmActionText" class="text-sm" style="color: var(--muted);"></p>
-      <div class="flex justify-end gap-2 pt-1">
-        <button id="btnConfirmActionNo" type="button" class="field rounded-xl px-4 py-2 text-sm font-medium cursor-pointer">Vazgeç</button>
-        <button id="btnConfirmActionYes" type="button" class="btn-accent rounded-xl px-4 py-2 text-sm font-semibold cursor-pointer">Evet, Devam Et</button>
-      </div>
-    </div>
-  </div>
-
   <script type="module">
     import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -1036,28 +1024,6 @@
     let currentAnswerKeyRows = [];
     let editingId = null;
     let deletingId = null;
-
-    function customConfirm(message) {
-      return new Promise((resolve) => {
-        const modal = $("confirmActionModal");
-        const txt = $("confirmActionText");
-        const yesBtn = $("btnConfirmActionYes");
-        const noBtn = $("btnConfirmActionNo");
-        if (!modal || !txt || !yesBtn || !noBtn) { resolve(false); return; }
-        txt.textContent = message;
-        modal.classList.remove("hidden");
-        const cleanup = (val) => {
-          modal.classList.add("hidden");
-          yesBtn.removeEventListener("click", onYes);
-          noBtn.removeEventListener("click", onNo);
-          resolve(val);
-        };
-        const onYes = () => cleanup(true);
-        const onNo = () => cleanup(false);
-        yesBtn.addEventListener("click", onYes);
-        noBtn.addEventListener("click", onNo);
-      });
-    }
 
     const TAB_META = {
       overview: { title: "Genel Bakış", subtitle: "Oturum kapsamınız ve aktif dönem bilgisi" },
@@ -1693,7 +1659,7 @@
             const id = btn.dataset.exDel;
             const targetExam = exams.find((x) => String(x.id) === String(id));
             const examName = targetExam ? (targetExam.sinav_adi || targetExam.name || "Seçili sınav") : "Seçili sınav";
-            if (!(await customConfirm(`"${examName}" sınavı ile bu sınava ait tüm öğrenci sonuçları ve cevap anahtarı silinecek. Emin misiniz?`))) {
+            if (!confirm(`"${examName}" sınavı ile bu sınava ait tüm öğrenci sonuçları ve cevap anahtarı silinecek. Emin misiniz?`)) {
               return;
             }
             hideAlert($("examFormMsg"));
@@ -2068,7 +2034,7 @@
       }
       const exam = exams.find((x) => String(x.id) === String(examId));
       const examName = exam ? (exam.sinav_adi || exam.name || "Seçili sınav") : "Seçili sınav";
-      if (!(await customConfirm(`"${examName}" sınavına ait cevap anahtarı Supabase'den silinecek. Emin misiniz?`))) {
+      if (!confirm(`"${examName}" sınavına ait cevap anahtarı Supabase'den silinecek. Emin misiniz?`)) {
         return;
       }
 
@@ -2324,12 +2290,14 @@
                     return [k, (ref && mapA[ref]) || mapA[k]];
                   })
                 );
+                // B cevaplarını match_a üzerinden doldur
                 parsedAnswerKeyRows = parsedAnswerKeyRows.map((row) => ({
                   ...row,
                   ans_b: row.ans_b || (row.match_a && mapA[row.match_a]) || row.ans_a || ""
                 }));
                 answerKeySource = `"${keySheetName}" sayfası (A+B kitapçığı)`;
 
+                // Cevap anahtarını ve kazanımları Supabase'e kaydet
                 const { error: keySaveErr } = await supabase
                   .from("exam_answer_keys")
                   .upsert(
@@ -2638,10 +2606,12 @@
         if (error) {
           let currentPayload = payload;
           let lastError = error;
+          const removedCols = [];
           for (let attempt = 0; attempt < 10; attempt++) {
             const match = String(lastError?.message || "").match(new RegExp(`Could not find the '([^']+)' column of '${targetTable}'`, "i"));
             if (!match) break;
             const missingCol = match[1];
+            removedCols.push(missingCol);
             currentPayload = currentPayload.map((item) => { const copy = { ...item }; delete copy[missingCol]; return copy; });
             const retry = await supabase.from(targetTable).upsert(currentPayload, { onConflict: "exam_id,kurum_kodu,ogrenci_no" });
             lastError = retry.error;
@@ -2752,7 +2722,7 @@
         if (isAuthFk) {
           return {
             created: createdCount,
-            error: "profiles_id_fkey kısıtı nedeniyle tarayıcıdan doğrudan öğrenci profili eklenemedi."
+            error: "profiles_id_fkey kısıtı nedeniyle tarayıcıdan doğrudan öğrenci profili eklenemedi (Supabase SQL'de auth.users bağlantılı RPC/trigger gerekli)."
           };
         }
         return { created: createdCount, error: insErr.message };
@@ -2839,11 +2809,11 @@
           </tr>
         `;
       }).join("");
+
     }
 
     $("resultFilterExamSelect")?.addEventListener("change", loadResults);
     $("btnRefreshResults")?.addEventListener("click", loadResults);
-
     function printStudentReportCard(rows) {
       if (!Array.isArray(rows) || !rows.length) {
         showAlert($("analysisMsg"), "Yazdırılacak öğrenci karnesi bulunamadı.");
@@ -2851,70 +2821,196 @@
       }
 
       const examMap = new Map(exams.map((ex) => [String(ex.id), ex]));
+      const allPool = Array.isArray(analysisRawRows) && analysisRawRows.length ? analysisRawRows : rows;
 
-      const pagesHtml = rows.map((r) => {
+      const calcRowScore = (r) => {
+        const exam = examMap.get(String(r.exam_id));
+        const examType = String(r.sinav_turu || exam?.tur || exam?.sinav_turu || exam?.exam_type || "TYT").toUpperCase();
+        const isTyt = examType === "TYT" || (!r.sinav_turu && r.ders_detay && typeof r.ders_detay === "object" && "Türkçe" in r.ders_detay);
+        return toNum(isTyt ? calculateTytScore(r.ders_detay, r.toplam_net) : (r.puan ?? r.toplam_net));
+      };
+
+      const formatTrNum = (val, decimals = 1) => {
+        const num = toNum(val);
+        return num.toFixed(decimals).replace(".", ",");
+      };
+
+      const formatExamDateTr = (iso) => {
+        if (!iso) return "-";
+        const months = ["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];
+        const parts = String(iso).split("-");
+        if (parts.length === 3) {
+          const m = parseInt(parts[1], 10) - 1;
+          return `${parseInt(parts[2], 10)} ${months[m] || parts[1]} ${parts[0]}`;
+        }
+        return formatDateTR(iso);
+      };
+
+      const getRank = (pool, target) => {
+        const sorted = [...pool].sort((a, b) => calcRowScore(b) - calcRowScore(a));
+        const idx = sorted.findIndex(
+          (x) =>
+            String(x.exam_id) === String(target.exam_id) &&
+            String(x.kurum_kodu) === String(target.kurum_kodu) &&
+            String(x.ogrenci_no) === String(target.ogrenci_no)
+        );
+        return `${idx >= 0 ? idx + 1 : 1} / ${sorted.length || 1}`;
+      };
+
+      const TYT_9 = [
+        "Türkçe",
+        "Tarih",
+        "Coğrafya",
+        "Felsefe",
+        "Din Kültürü ve Ahlak Bilgisi",
+        "Temel Matematik",
+        "Fizik",
+        "Kimya",
+        "Biyoloji"
+      ];
+
+      const totalPages = rows.length;
+      const pagesHtml = rows.map((r, pageIdx) => {
         const exam = examMap.get(String(r.exam_id));
         const examName = exam?.sinav_adi || exam?.name || "Deneme Sınavı";
         const examType = String(r.sinav_turu || exam?.tur || exam?.sinav_turu || exam?.exam_type || "TYT").toUpperCase();
-        const examDate = formatDateTR(exam?.tarih || exam?.sinav_tarihi || exam?.exam_date);
+        const examDate = formatExamDateTr(exam?.tarih || exam?.sinav_tarihi || exam?.exam_date);
+        const puanVal = calcRowScore(r);
         const isTyt = examType === "TYT" || (!r.sinav_turu && r.ders_detay && typeof r.ders_detay === "object" && "Türkçe" in r.ders_detay);
-        const puanVal = toNum(isTyt ? calculateTytScore(r.ders_detay, r.toplam_net) : (r.puan ?? r.toplam_net));
+
+        const sameExamPool = allPool.filter((x) => String(x.exam_id) === String(r.exam_id));
+        const ilPool = sameExamPool.filter((x) => String(x.il || "").trim().toLowerCase() === String(r.il || "").trim().toLowerCase());
+        const ilcePool = sameExamPool.filter((x) => String(x.ilce || "").trim().toLowerCase() === String(r.ilce || "").trim().toLowerCase());
+        const okulPool = sameExamPool.filter((x) => String(x.kurum_kodu || "").trim() === String(r.kurum_kodu || "").trim());
+
+        const ilRank = getRank(ilPool.length ? ilPool : sameExamPool, r);
+        const ilceRank = getRank(ilcePool.length ? ilcePool : sameExamPool, r);
+        const okulRank = getRank(okulPool.length ? okulPool : sameExamPool, r);
 
         const det = r.ders_detay && typeof r.ders_detay === "object" ? r.ders_detay : {};
-        const entries = Object.entries(det);
-        const subjectRowsHtml = entries.length
-          ? entries.map(([ders, v]) => {
-              const d = toNum(v?.d);
-              const y = toNum(v?.y);
-              const b = toNum(v?.b);
-              const net = v?.net !== undefined && v?.net !== null && v?.net !== "" ? toNum(v.net) : (d - y / 4);
-              return `
-                <tr>
-                  <td>${escapeHtml(ders)}</td>
-                  <td style="text-align:center;color:#15803d;font-weight:600;">${d}</td>
-                  <td style="text-align:center;color:#b91c1c;font-weight:600;">${y}</td>
-                  <td style="text-align:center;color:#1d4ed8;font-weight:600;">${b}</td>
-                  <td style="text-align:center;font-weight:700;">${net.toFixed(2)}</td>
-                </tr>
-              `;
-            }).join("")
-          : `<tr><td colspan="5" style="text-align:center;color:#64748b;">Ders detayı bulunamadı.</td></tr>`;
+        const subjectList = isTyt ? TYT_9 : Object.keys(det);
+        let totD = 0, totY = 0, totB = 0, totNet = 0;
+
+        const subjectRowsHtml = subjectList.map((ders) => {
+          const v = det[ders] || {};
+          const d = toNum(v.d);
+          const y = toNum(v.y);
+          const b = toNum(v.b);
+          const net = v.net !== undefined && v.net !== null && v.net !== "" ? toNum(v.net) : (d - y / 4);
+          totD += d; totY += y; totB += b; totNet += net;
+          const shortName = ders === "Din Kültürü ve Ahlak Bilgisi" ? "Din Kültürü ve Ahlak Bilgisi" : ders;
+          return `
+            <tr>
+              <td class="ders-ad">${escapeHtml(shortName)}</td>
+              <td class="num">${d}</td>
+              <td class="num">${y}</td>
+              <td class="num">${b}</td>
+              <td class="num net-col">${formatTrNum(net, 1).replace(",0", "")}</td>
+            </tr>
+          `;
+        }).join("");
+
+        const finalD = toNum(r.toplam_dogru) || totD;
+        const finalY = toNum(r.toplam_yanlis) || totY;
+        const finalB = toNum(r.toplam_bos) || totB;
+        const finalNet = toNum(r.toplam_net) || totNet;
+
+        const cevapObj = r.soru_cevaplari || r.cevaplar || r.question_answers || null;
+        const qBlocksHtml = subjectList.map((ders) => {
+          const items = cevapObj && Array.isArray(cevapObj[ders]) ? cevapObj[ders] : null;
+          if (!items || !items.length) return "";
+          const boxes = items.map((q, qi) => {
+            const st = String(q.status || q.durum || "bos").toLowerCase();
+            const cls = st === "d" || st === "dogru" || st === "correct" ? "q-d"
+              : st === "y" || st === "yanlis" || st === "wrong" ? "q-y"
+              : st === "i" || st === "iptal" || st === "cancelled" ? "q-i"
+              : "q-b";
+            const ans = q.ans || q.cevap || "—";
+            return `<div class="q-box ${cls}"><div class="q-no">${q.no || qi + 1}</div><div class="q-ans">${escapeHtml(ans)}</div></div>`;
+          }).join("");
+          return `<div class="q-subject"><div class="q-title">${escapeHtml(ders)}</div><div class="q-grid">${boxes}</div></div>`;
+        }).join("");
+
+        const kitapcik = String(r.kitapcik || r.booklet || "A").toUpperCase();
 
         return `
           <section class="karne-sayfa">
-            <div class="karne-header">
+            <div class="top-row">
               <div>
-                <h1>ÖĞRENCİ SINAV KARNESİ</h1>
-                <div class="sub">${escapeHtml(r.ad_soyad || "-")} · No: ${escapeHtml(r.ogrenci_no || "-")} · Sınıf: ${escapeHtml(r.sinif || "-")}</div>
-                <div class="muted">${escapeHtml(r.okul_adi || "-")} (Kurum: ${escapeHtml(r.kurum_kodu || "-")}) · ${escapeHtml([r.il, r.ilce].filter(Boolean).join(" / "))}</div>
+                <div class="eyebrow">ÖĞRENCİ KARNESİ</div>
+                <h1 class="school-name">${escapeHtml(r.okul_adi || "Okul Adı")}</h1>
+                <div class="school-meta">${escapeHtml(String(r.il || "").toUpperCase())} / ${escapeHtml(String(r.ilce || "").toUpperCase())} · ${escapeHtml(r.kurum_kodu || "-")}</div>
+                <div class="exam-meta">${escapeHtml(examName)} · ${escapeHtml(examDate)} · ${escapeHtml(examType)} · RİZE MEB</div>
               </div>
-              <div style="text-align:right;font-size:11px;">
-                <div><strong>Sınav:</strong> ${escapeHtml(examName)} (${escapeHtml(examType)})</div>
-                <div><strong>Tarih:</strong> ${escapeHtml(examDate)}</div>
-                <div><strong>Tarihçe:</strong> ${escapeHtml(new Date().toLocaleDateString("tr-TR"))}</div>
+              <div class="page-no">${pageIdx + 1} / ${totalPages}</div>
+            </div>
+
+            <div class="student-strip">
+              <div><div class="lbl">AD SOYAD</div><div class="val">${escapeHtml(String(r.ad_soyad || "-").toUpperCase())}</div></div>
+              <div><div class="lbl">OKUL NO</div><div class="val">${escapeHtml(r.ogrenci_no || "-")}</div></div>
+              <div><div class="lbl">SINIF / ŞUBE</div><div class="val">${escapeHtml(r.sinif || "-")}</div></div>
+              <div><div class="lbl">KİTAPÇIK</div><div class="val">${escapeHtml(kitapcik)}</div></div>
+            </div>
+
+            <div class="main-grid">
+              <div class="card">
+                <div class="card-title">DERS SONUÇLARI</div>
+                <table class="ders-table">
+                  <thead>
+                    <tr>
+                      <th style="text-align:left;">Ders</th>
+                      <th class="num">D</th>
+                      <th class="num">Y</th>
+                      <th class="num">B</th>
+                      <th class="num">Net</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${subjectRowsHtml}
+                    <tr class="toplam-row">
+                      <td class="ders-ad">Toplam</td>
+                      <td class="num">${finalD}</td>
+                      <td class="num">${finalY}</td>
+                      <td class="num">${finalB}</td>
+                      <td class="num net-col">${formatTrNum(finalNet, 1).replace(",0", "")}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="card side-card">
+                <div>
+                  <div class="card-title">PUAN</div>
+                  <div class="score-big">${Math.round(puanVal)}</div>
+                  <div class="score-sub">Net ${formatTrNum(finalNet, 1).replace(",0", "")}</div>
+                </div>
+                <div class="rank-wrap">
+                  <div class="card-title">SIRALAMA</div>
+                  <table class="rank-table">
+                    <thead>
+                      <tr><th></th><th class="num">İl</th><th class="num">İlçe</th><th class="num">Okul</th></tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td class="ders-ad">Sıra</td>
+                        <td class="num">${escapeHtml(ilRank)}</td>
+                        <td class="num">${escapeHtml(ilceRank)}</td>
+                        <td class="num">${escapeHtml(okulRank)}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </div>
 
-            <table>
-              <thead>
-                <tr>
-                  <th>Ders</th>
-                  <th style="text-align:center;width:70px;">Doğru</th>
-                  <th style="text-align:center;width:70px;">Yanlış</th>
-                  <th style="text-align:center;width:70px;">Boş</th>
-                  <th style="text-align:center;width:85px;">Net</th>
-                </tr>
-              </thead>
-              <tbody>${subjectRowsHtml}</tbody>
-            </table>
-
-            <div class="summary">
-              <div><strong>Toplam Doğru:</strong> ${toNum(r.toplam_dogru)}</div>
-              <div><strong>Toplam Yanlış:</strong> ${toNum(r.toplam_yanlis)}</div>
-              <div><strong>Toplam Boş:</strong> ${toNum(r.toplam_bos)}</div>
-              <div><strong>Toplam Net:</strong> ${toNum(r.toplam_net).toFixed(2)}</div>
-              <div><strong>Puan:</strong> ${puanVal.toFixed(2)}</div>
-            </div>
+            ${qBlocksHtml ? `
+            <div class="q-section">
+              <div class="q-header">
+                <div class="q-section-title">Soru cevapları</div>
+                <div class="q-legend">Yeşil doğru · kırmızı yanlış · mavi boş · gri iptal</div>
+              </div>
+              <div class="q-columns">${qBlocksHtml}</div>
+            </div>` : ""}
           </section>
         `;
       }).join("");
@@ -2931,18 +3027,50 @@
   <meta charset="UTF-8" />
   <title>Öğrenci Karnesi</title>
   <style>
-    body { font-family: Arial, sans-serif; color: #0f172a; margin: 14px; font-size: 11px; }
-    .karne-sayfa { page-break-after: always; break-after: page; }
-    .karne-sayfa:last-child { page-break-after: auto; break-after: auto; }
-    .karne-header { display: flex; justify-content: space-between; border-bottom: 2px solid #0f172a; padding-bottom: 8px; margin-bottom: 10px; }
-    h1 { font-size: 16px; margin: 0 0 3px 0; }
-    .sub { font-size: 12px; font-weight: 600; }
-    .muted { font-size: 10.5px; color: #475569; margin-top: 2px; }
-    table { width: 100%; border-collapse: collapse; font-size: 11px; }
-    th, td { border: 1px solid #cbd5e1; padding: 5px 7px; text-align: left; }
-    th { background: #f1f5f9; font-weight: 700; }
-    .summary { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 10px; padding: 8px 10px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 11.5px; }
-    @media print { @page { size: A4 portrait; margin: 10mm; } body { margin: 0; } }
+    * { box-sizing: border-box; }
+    body { font-family: "Inter", "Segoe UI", Arial, sans-serif; color: #0f2e24; background: #ffffff; margin: 16px; font-size: 11px; }
+    .karne-sayfa { page-break-after: always; break-after: page; max-width: 900px; margin: 0 auto 24px auto; }
+    .karne-sayfa:last-child { page-break-after: auto; break-after: auto; margin-bottom: 0; }
+    .top-row { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1.5px solid #cbd5e1; padding-bottom: 10px; margin-bottom: 12px; }
+    .eyebrow { font-size: 10px; letter-spacing: 0.08em; color: #476b5e; font-weight: 600; }
+    .school-name { font-size: 20px; font-weight: 800; color: #0f3d2e; margin: 2px 0 4px 0; }
+    .school-meta, .exam-meta { font-size: 11px; color: #475569; line-height: 1.4; }
+    .page-no { font-size: 11px; color: #475569; font-weight: 600; }
+    .student-strip { display: grid; grid-template-columns: 1.6fr 0.7fr 0.8fr 0.5fr; gap: 12px; margin-bottom: 14px; }
+    .student-strip .lbl { font-size: 9.5px; letter-spacing: 0.06em; color: #527065; font-weight: 600; margin-bottom: 2px; }
+    .student-strip .val { font-size: 13px; font-weight: 700; color: #0f172a; }
+    .main-grid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 14px; margin-bottom: 16px; }
+    .card { border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px 14px; background: #f8faf9; }
+    .side-card { display: flex; flex-direction: column; justify-content: space-between; background: #eff5f2; }
+    .card-title { font-size: 10px; letter-spacing: 0.08em; color: #476b5e; font-weight: 700; margin-bottom: 8px; }
+    table { width: 100%; border-collapse: collapse; background: #ffffff; border: 1px solid #cbd5e1; }
+    th, td { border-bottom: 1px solid #d1ddd7; padding: 5px 8px; font-size: 11px; }
+    thead th { background: #e8f0ec; color: #1e3a30; font-weight: 700; font-size: 10.5px; }
+    .ders-ad { text-align: left; font-weight: 500; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .toplam-row td { background: #e8f0ec; font-weight: 800; color: #0f2e24; border-bottom: none; }
+    .score-big { font-size: 38px; font-weight: 800; color: #0f3d2e; line-height: 1; margin: 2px 0 4px 0; }
+    .score-sub { font-size: 12px; color: #475569; font-weight: 600; }
+    .rank-wrap { margin-top: 12px; }
+    .rank-table td, .rank-table th { padding: 6px 8px; font-size: 11px; }
+    .q-section { margin-top: 10px; }
+    .q-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+    .q-section-title { font-size: 12.5px; font-weight: 800; color: #0f172a; }
+    .q-legend { font-size: 10px; color: #475569; }
+    .q-columns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .q-title { font-size: 10.5px; font-weight: 700; color: #0f2e24; margin-bottom: 4px; }
+    .q-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+    .q-box { border-radius: 3px; color: #fff; text-align: center; padding: 2px 0; line-height: 1.1; }
+    .q-no { font-size: 8px; opacity: 0.9; }
+    .q-ans { font-size: 9.5px; font-weight: 800; }
+    .q-d { background: #047857; }
+    .q-y { background: #dc2626; }
+    .q-b { background: #0284c7; }
+    .q-i { background: #64748b; }
+    @media print {
+      @page { size: A4 portrait; margin: 8mm; }
+      body { margin: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
   </style>
 </head>
 <body>${pagesHtml}</body>
@@ -2952,7 +3080,7 @@
       setTimeout(() => win.print(), 250);
     }
 
-    $("btnPrintAnalysisStudentReportCard")?.addEventListener("click", async () => {
+    $("btnPrintAnalysisStudentReportCard")?.addEventListener("click", () => {
       if (!analysisRows.length) {
         showAlert($("analysisMsg"), "Yazdırılacak öğrenci karnesi bulunamadı.");
         return;
@@ -2961,13 +3089,13 @@
         printStudentReportCard(analysisRows);
         return;
       }
-      if (!(await customConfirm(`${analysisRows.length} öğrenci için karne ayrı sayfalarda yazdırılsın mı?`))) {
+      if (!confirm(`${analysisRows.length} öğrenci için karne ayrı sayfalarda yazdırılsın mı?`)) {
         return;
       }
       printStudentReportCard(analysisRows);
     });
 
-    $("btnDeleteExamResults")?.addEventListener("click", async () => {
+        $("btnDeleteExamResults")?.addEventListener("click", async () => {
       if (currentProfile?.role !== "super") return;
       hideAlert($("resultMsg"));
       const examId = $("resultFilterExamSelect")?.value;
@@ -3260,6 +3388,7 @@
       }
     });
 
+
     // --- ANALİZ ---
     let analysisRawRows = [];
     let analysisRows = [];
@@ -3522,7 +3651,7 @@
         }
       }
 
-      // 2. İlçe ve Okul sıralamaları
+      // 2. İlçe ve Okul sıralamaları (Tüm derslerin net ortalamaları ile)
       const subjectNames = subList.map(([ders]) => ders);
       const shortSubjectHeader = (name) => {
         if (name === "Din Kültürü ve Ahlak Bilgisi") return "DKAB Net";
@@ -3639,7 +3768,7 @@
           : `<tr><td colspan="${scColspan}" class="py-6 px-3.5 text-center text-xs" style="color: var(--muted);">Kayıt bulunamadı.</td></tr>`;
       }
 
-      // 3. Öğrenci Sıralaması (Karne butonu ile)
+      // 3. Öğrenci Sıralaması (Tüm derslerin netleri ile)
       const stHead = $("anStudentHead");
       if (stHead) {
         stHead.innerHTML = `
@@ -3666,8 +3795,8 @@
       const stBody = $("anStudentBody");
       const stColspan = 8 + subjectNames.length;
       if (stBody) {
-        if (stList.length) {
-          stBody.innerHTML = stList.map((st, i) => `
+        stBody.innerHTML = stList.length
+          ? stList.map((st, i) => `
               <tr class="hover:bg-sky-500/5 transition">
                 <td class="py-2 px-3.5 font-mono font-bold">${i + 1}</td>
                 <td class="py-2 px-3.5 whitespace-nowrap">
@@ -3693,16 +3822,14 @@
                 </td>
               </tr>`).join("");
 
-          stBody.querySelectorAll("[data-analysis-karne-idx]").forEach((btn) => {
-            btn.addEventListener("click", () => {
-              const idx = Number(btn.dataset.analysisKarneIdx);
-              const row = stList[idx];
-              if (row) printStudentReportCard([row]);
-            });
+        stBody.querySelectorAll("[data-analysis-karne-idx]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const idx = Number(btn.dataset.analysisKarneIdx);
+            const row = stList[idx];
+            if (row) printStudentReportCard([row]);
           });
-        } else {
-          stBody.innerHTML = `<tr><td colspan="${stColspan}" class="py-6 px-3.5 text-center text-xs" style="color: var(--muted);">Kayıt bulunamadı.</td></tr>`;
-        }
+        });
+          : `<tr><td colspan="${stColspan}" class="py-6 px-3.5 text-center text-xs" style="color: var(--muted);">Kayıt bulunamadı.</td></tr>`;
       }
     }
 
