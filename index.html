@@ -1559,10 +1559,24 @@
           return;
         }
 
-        const payload = rawRows.map((r) => {
+        const skippedRows = [];
+        const duplicateRows = [];
+        const seenKeys = new Map();
+        const dedupedPayload = [];
+
+        rawRows.forEach((r, idx) => {
+          const excelRowNo = idx + 2; // 1. satır başlık
           const kurumKodu = String(getField(r, ["Kurum Kodu", "kurum_kodu", "kurum", "okul_kodu", "kodu"]) || "").trim();
           const ogrenciNo = String(getField(r, ["Öğrenci No", "ogrenci_no", "okul_no", "ogr_no", "no", "numara"]) || "").trim();
-          if (!kurumKodu || !ogrenciNo) return null;
+          if (!kurumKodu || !ogrenciNo) {
+            skippedRows.push(excelRowNo);
+            return;
+          }
+
+          const uniqueKey = `${kurumKodu}__${ogrenciNo}`;
+          if (seenKeys.has(uniqueKey)) {
+            duplicateRows.push(excelRowNo);
+          }
 
           const detail = {};
           let totD = 0;
@@ -1584,7 +1598,7 @@
           const totalNetRaw = getField(r, ["Toplam Net", "toplam_net", "Net", "net"]);
           const totalNet = totalNetRaw !== "" ? toNum(totalNetRaw) : Number((totD - totY / 4).toFixed(2));
           const puan = toNum(getField(r, ["Puan", "puan", "TYT Puan", "TYT Puanı", "AYT Puan", "AYT Puanı", "Skor", "Toplam Puan"]));
-          return {
+          const record = {
             exam_id: String(examId),
             academic_year_id: exam?.academic_year_id ? String(exam.academic_year_id) : null,
             sinav_turu: type,
@@ -1602,12 +1616,30 @@
             toplam_net: totalNet,
             puan
           };
-        }).filter(Boolean);
+
+          if (seenKeys.has(uniqueKey)) {
+            dedupedPayload[seenKeys.get(uniqueKey)] = record;
+          } else {
+            seenKeys.set(uniqueKey, dedupedPayload.length);
+            dedupedPayload.push(record);
+          }
+        });
+
+        const payload = dedupedPayload;
 
         if (!payload.length) {
           showAlert($("resultMsg"), "Geçerli satır bulunamadı (Kurum Kodu ve Öğrenci No zorunlu).");
           return;
         }
+
+        const warnNotes = [];
+        if (skippedRows.length) {
+          warnNotes.push(`Atlanan satır (Kurum Kodu/Öğrenci No boş): ${skippedRows.join(", ")}`);
+        }
+        if (duplicateRows.length) {
+          warnNotes.push(`Mükerrer Kurum Kodu+Öğrenci No satırı (üzerine yazıldı): ${duplicateRows.join(", ")}`);
+        }
+        const warnSuffix = warnNotes.length ? ` · ${warnNotes.join(" · ")}` : "";
 
         const { error } = await supabase
           .from(targetTable)
@@ -1646,7 +1678,7 @@
           $("excelFileInput").value = "";
           showAlert(
             $("resultMsg"),
-            `${currentPayload.length} öğrenci sonucu ${targetTable} tablosuna yüklendi (Tabloda olmayan sütunlar atlandı: ${removedCols.join(", ")}).`,
+            `${currentPayload.length} öğrenci sonucu ${targetTable} tablosuna yüklendi (Tabloda olmayan sütunlar atlandı: ${removedCols.join(", ")})${warnSuffix}.`,
             true
           );
           if ($("resultFilterExamSelect")) $("resultFilterExamSelect").value = String(examId);
@@ -1655,7 +1687,7 @@
         }
 
         $("excelFileInput").value = "";
-        showAlert($("resultMsg"), `${payload.length} öğrenci sonucu ${targetTable} tablosuna yüklendi.`, true);
+        showAlert($("resultMsg"), `${payload.length} öğrenci sonucu ${targetTable} tablosuna yüklendi${warnSuffix}.`, true);
         if ($("resultFilterExamSelect")) $("resultFilterExamSelect").value = String(examId);
         await loadResults();
       } catch (err) {
