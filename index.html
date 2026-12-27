@@ -90,7 +90,6 @@
       border-color: color-mix(in srgb, var(--accent) 35%, transparent);
     }
 
-    /* Sabit ~5 satır yüksekliğinde kaydırılabilir tablo */
     .scroll-5-rows {
       max-height: 268px;
       overflow-y: auto;
@@ -173,25 +172,9 @@
           </button>
         </form>
 
-        <div class="subpanel rounded-xl p-3 space-y-2">
-          <div class="text-[11px] font-medium" style="color: var(--muted);">
-            Hızlı Giriş (Varsayılan şifre: <span class="font-mono">123456</span>)
-          </div>
-          <div class="flex flex-wrap gap-1.5">
-            <button type="button" data-quick="superadmin" data-role="super" class="field rounded-lg px-2.5 py-1 text-[11px] font-mono hover:border-sky-400 transition cursor-pointer">superadmin</button>
-            <button type="button" data-quick="rize" data-role="il" class="field rounded-lg px-2.5 py-1 text-[11px] font-mono hover:border-sky-400 transition cursor-pointer">rize</button>
-            <button type="button" data-quick="merkez" data-role="ilce" class="field rounded-lg px-2.5 py-1 text-[11px] font-mono hover:border-sky-400 transition cursor-pointer">merkez</button>
-            <button type="button" data-quick="ardesen" data-role="ilce" class="field rounded-lg px-2.5 py-1 text-[11px] font-mono hover:border-sky-400 transition cursor-pointer">ardesen</button>
-            <button type="button" data-quick="123456" data-role="okul" class="field rounded-lg px-2.5 py-1 text-[11px] font-mono hover:border-sky-400 transition cursor-pointer">123456</button>
-            <button type="button" data-quick="456789" data-role="okul" class="field rounded-lg px-2.5 py-1 text-[11px] font-mono hover:border-sky-400 transition cursor-pointer">456789</button>
-            <button type="button" data-quick="123456_123" data-role="ogrenci" class="field rounded-lg px-2.5 py-1 text-[11px] font-mono hover:border-sky-400 transition cursor-pointer">123456_123</button>
-            <button type="button" data-quick="456789_123" data-role="ogrenci" class="field rounded-lg px-2.5 py-1 text-[11px] font-mono hover:border-sky-400 transition cursor-pointer">456789_123</button>
-          </div>
-        </div>
-
         <div class="pt-2 border-t text-[11px] flex items-center justify-between" style="border-color: var(--border); color: var(--muted);">
           <span>public.profiles · login_with_profile</span>
-          <span id="authModeBadge" class="text-emerald-400 font-medium">Supabase + Bellek Yedeği</span>
+          <span class="text-emerald-400 font-medium">Supabase Canlı</span>
         </div>
       </div>
     </div>
@@ -209,7 +192,7 @@
           </div>
           <div class="min-w-0">
             <div class="text-sm font-bold truncate">TYT / AYT Portalı</div>
-            <div id="sidebarDbMode" class="text-[11px] truncate" style="color: var(--muted);">Supabase Canlı</div>
+            <div class="text-[11px] truncate" style="color: var(--muted);">Supabase Canlı</div>
           </div>
         </div>
         <button id="btnCloseSidebar" type="button" class="lg:hidden field rounded-lg px-2 py-1 text-xs cursor-pointer">
@@ -284,8 +267,8 @@
             <p id="pageSubtitle" class="text-xs truncate" style="color: var(--muted);">Oturum kapsamınız ve yetki bilgileriniz</p>
           </div>
         </div>
-        <span id="headerStatusBadge" class="rounded-full bg-emerald-500/15 px-3 py-1 text-[11px] font-semibold text-emerald-400 border border-emerald-500/30 shrink-0">
-          Bağlantı Kontrol Ediliyor
+        <span class="rounded-full bg-emerald-500/15 px-3 py-1 text-[11px] font-semibold text-emerald-400 border border-emerald-500/30 shrink-0">
+          Supabase Canlı
         </span>
       </header>
 
@@ -696,119 +679,21 @@
     const SUPABASE_URL = "https://ahiwvrqmwrcgxmavksys.supabase.co";
     const SUPABASE_KEY = "sb_publishable_ZkE4mxQMrbtnf6bvqoDqzQ_-LnuHbiA";
     const SESSION_KEY = "portal_profile_session";
-    const YEARS_FALLBACK_KEY = "portal_academic_years_fallback";
 
+    const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
     const $ = (id) => document.getElementById(id);
-    // --- EĞİTİM ÖĞRETİM YILI (SQL KOPYA YOK, DOĞRUDAN KAYIT + LOCALSTORAGE YEDEĞİ) ---
-    function readFallbackYears() {
-      try {
-        const raw = localStorage.getItem(YEARS_FALLBACK_KEY);
-        const parsed = raw ? JSON.parse(raw) : null;
-        return Array.isArray(parsed) ? parsed : null;
-      } catch {
-        return null;
-      }
-    }
-
-    function writeFallbackYears(rows) {
-      try {
-        localStorage.setItem(YEARS_FALLBACK_KEY, JSON.stringify(rows));
-      } catch {}
-    }
-
-    function syncYearsStore(rows) {
-      memoryYears = rows.map((y) => ({ ...y }));
-      academicYears = [...memoryYears].sort((a, b) => String(b.name).localeCompare(String(a.name)));
-      writeFallbackYears(memoryYears);
-    }
-
-    async function loadAcademicYears() {
-      const cached = readFallbackYears();
-      if (cached && cached.length) {
-        memoryYears = cached;
-      }
-
-      if (supabase && !usingMemoryFallback) {
-        try {
-          const { data, error } = await supabase.from("academic_years").select("*").order("name", { ascending: false });
-          if (!error && Array.isArray(data)) {
-            if (data.length > 0) {
-              syncYearsStore(data);
-            } else if (cached && cached.length > 0) {
-              academicYears = [...cached].sort((a, b) => String(b.name).localeCompare(String(a.name)));
-            } else {
-              academicYears = [];
-            }
-            renderAcademicYears();
-            return;
-          }
-          usingMemoryFallback = true;
-        } catch {
-          usingMemoryFallback = true;
-        }
-      }
-      academicYears = [...memoryYears].sort((a, b) => String(b.name).localeCompare(String(a.name)));
-      syncConnectionBadges();
-      renderAcademicYears();
-    }
-
-    async function saveAcademicYearDirect(name, isActive) {
-      const cleanName = String(name || "").trim();
-      if (!cleanName) return { ok: false, message: "Dönem adı boş olamaz." };
-
-      const applyLocalFallbackYear = (via) => {
-        const base = isActive ? memoryYears.map((y) => ({ ...y, is_active: false })) : [...memoryYears];
-        const idx = base.findIndex((y) => y.name.toLowerCase() === cleanName.toLowerCase());
-        if (idx >= 0) {
-          base[idx] = { ...base[idx], name: cleanName, is_active: isActive };
-        } else {
-          base.push({ id: generateId(), name: cleanName, is_active: isActive || base.length === 0 });
-        }
-        syncYearsStore(base);
-        return { ok: true, via };
-      };
-
-      if (supabase && !usingMemoryFallback) {
-        try {
-          const { error: rpcErr } = await supabase.rpc("upsert_academic_year", {
-            p_name: cleanName,
-            p_is_active: isActive
-          });
-          if (!rpcErr) {
-            return applyLocalFallbackYear("rpc");
-          }
-
-          if (isActive) {
-            await supabase.from("academic_years").update({ is_active: false }).eq("is_active", true);
-          }
-          const { error: upsErr } = await supabase
-            .from("academic_years")
-            .upsert({ name: cleanName, is_active: isActive }, { onConflict: "name" });
-
-          if (!upsErr) {
-            return applyLocalFallbackYear("upsert");
-          }
-          usingMemoryFallback = true;
-        } catch {
-          usingMemoryFallback = true;
-        }
-      }
-
-      syncConnectionBadges();
-      return applyLocalFallbackYear("memory");
-    }
 
     let currentProfile = null;
-    let allProfiles = [...memoryProfiles];
-    let academicYears = [...memoryYears];
-    let exams = [...memoryExams];
+    let allProfiles = [];
+    let academicYears = [];
+    let exams = [];
     let editingId = null;
     let deletingId = null;
 
     const TAB_META = {
       overview: { title: "Genel Bakış", subtitle: "Oturum kapsamınız ve aktif dönem bilgisi" },
       users: { title: "Kullanıcılar", subtitle: "Yeni kullanıcı ekleme ve profil yönetimi" },
-      years: { title: "Eğitim Öğretim Yılı", subtitle: "Doğrudan kayıt ve aktif dönem yönetimi" },
+      years: { title: "Eğitim Öğretim Yılı", subtitle: "Doğrudan Supabase kayıt ve aktif dönem yönetimi" },
       exams: { title: "Sınavlar", subtitle: "TYT / AYT sınav tanımları ve listesi" },
       results: { title: "Sonuçlar & Analiz", subtitle: "Net/puan ve kapsam bazlı özet" }
     };
@@ -828,13 +713,6 @@
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
-    }
-
-    function generateId() {
-      if (window.crypto && typeof window.crypto.randomUUID === "function") {
-        return window.crypto.randomUUID();
-      }
-      return "id-" + Math.random().toString(16).slice(2, 10) + "-" + Date.now().toString(16);
     }
 
     function showAlert(el, msg, isOk = false) {
@@ -858,17 +736,6 @@
       el.textContent = "";
     }
 
-    function syncConnectionBadges() {
-      const text = usingMemoryFallback ? "Bellek İçi Yedek" : "Supabase Canlı";
-      if ($("sidebarDbMode")) $("sidebarDbMode").textContent = text;
-      if ($("headerStatusBadge")) {
-        $("headerStatusBadge").textContent = text;
-        $("headerStatusBadge").className = usingMemoryFallback
-          ? "rounded-full bg-amber-500/15 px-3 py-1 text-[11px] font-semibold text-amber-400 border border-amber-500/30 shrink-0"
-          : "rounded-full bg-emerald-500/15 px-3 py-1 text-[11px] font-semibold text-emerald-400 border border-emerald-500/30 shrink-0";
-      }
-    }
-
     function saveSessionProfile(profile) {
       try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(profile)); } catch {}
     }
@@ -881,18 +748,15 @@
       try { sessionStorage.removeItem(SESSION_KEY); } catch {}
     }
 
-    // Tema yönetimi
+    // Tema yönetimi (yalnızca görünüm tercihi)
     function applyTheme(theme) {
       document.documentElement.setAttribute("data-theme", theme);
-      try { localStorage.setItem("portal_theme", theme); } catch {}
       const label = theme === "dark" ? "Açık Tema" : "Koyu Tema";
       if ($("themeToggleAuth")) $("themeToggleAuth").textContent = label;
       if ($("themeToggleApp")) $("themeToggleApp").textContent = label;
     }
 
-    applyTheme((() => {
-      try { return localStorage.getItem("portal_theme") || "dark"; } catch { return "dark"; }
-    })());
+    applyTheme("dark");
 
     ["themeToggleAuth", "themeToggleApp"].forEach((id) => {
       $(id)?.addEventListener("click", () => {
@@ -950,36 +814,6 @@
     $("loginOgrenciNo")?.addEventListener("input", syncStudentPreview);
     syncLoginRoleUI();
 
-    document.querySelectorAll("button[data-quick]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const role = btn.dataset.role;
-        const val = btn.dataset.quick;
-        if ($("loginRole")) $("loginRole").value = role;
-        syncLoginRoleUI();
-        if (role === "ogrenci") {
-          const [k = "", o = ""] = val.split("_");
-          if ($("loginKurumKodu")) $("loginKurumKodu").value = k;
-          if ($("loginOgrenciNo")) $("loginOgrenciNo").value = o;
-          syncStudentPreview();
-        } else if ($("loginUsername")) {
-          $("loginUsername").value = val;
-        }
-        if ($("loginPassword")) $("loginPassword").value = "123456";
-      });
-    });
-
-    function fallbackLogin(role, username, password) {
-      const target = normalizeSlug(username);
-      const found = memoryProfiles.find(
-        (p) =>
-          normalizeSlug(p.username) === target &&
-          p.role === role &&
-          p.password === password &&
-          p.is_active === true
-      );
-      return found ? { ...found } : null;
-    }
-
     $("loginForm")?.addEventListener("submit", async (e) => {
       e.preventDefault();
       hideAlert($("loginMsg"));
@@ -997,36 +831,22 @@
 
       $("btnLogin").disabled = true;
       try {
-        let profile = null;
-        if (supabase && !usingMemoryFallback) {
-          try {
-            const { data: rows, error } = await supabase.rpc("login_with_profile", {
-              p_role: role,
-              p_username: username,
-              p_password: password
-            });
-            if (error) {
-              usingMemoryFallback = true;
-              profile = fallbackLogin(role, username, password);
-            } else if (rows && rows.length) {
-              profile = rows[0];
-            } else {
-              profile = fallbackLogin(role, username, password);
-            }
-          } catch {
-            usingMemoryFallback = true;
-            profile = fallbackLogin(role, username, password);
-          }
-        } else {
-          profile = fallbackLogin(role, username, password);
-        }
+        const { data: rows, error } = await supabase.rpc("login_with_profile", {
+          p_role: role,
+          p_username: username,
+          p_password: password
+        });
 
-        if (!profile) {
+        if (error) {
+          showAlert($("loginMsg"), "Supabase giriş hatası: " + error.message);
+          return;
+        }
+        if (!rows || !rows.length) {
           showAlert($("loginMsg"), "Rol, kullanıcı adı veya şifre hatalı.");
           return;
         }
 
-        currentProfile = profile;
+        currentProfile = rows[0];
         saveSessionProfile(currentProfile);
         await enterApp();
       } finally {
@@ -1035,7 +855,7 @@
     });
 
     function getActiveAcademicYear() {
-      return academicYears.find((y) => y.is_active) || academicYears[0] || null;
+      return academicYears.find((y) => y.is_active) || null;
     }
 
     function syncActiveYearUI() {
@@ -1049,7 +869,6 @@
     async function enterApp() {
       $("authScreen")?.classList.add("hidden");
       $("appScreen")?.classList.remove("hidden");
-      syncConnectionBadges();
 
       const isSuper = currentProfile?.role === "super";
       const isOkul = currentProfile?.role === "okul";
@@ -1103,11 +922,12 @@
       if ($("pageSubtitle")) $("pageSubtitle").textContent = meta.subtitle;
 
       if (target === "users") {
-        try { renderProfiles(); } catch (err) { console.error(err); }
+        renderProfiles();
       } else if (target === "years") {
-        try { renderAcademicYears(); } catch (err) { console.error(err); }
+        renderAcademicYears();
       } else if (target === "exams") {
-        try { syncExamYearDropdowns(); renderExams(); } catch (err) { console.error(err); }
+        syncExamYearDropdowns();
+        renderExams();
       } else if (target === "results") {
         syncActiveYearUI();
         if ($("resExamCount")) $("resExamCount").textContent = String(exams.length);
@@ -1128,24 +948,21 @@
       hideAlert($("loginMsg"));
     });
 
-    // --- EĞİTİM ÖĞRETİM YILI (SQL KOPYA YOK, DOĞRUDAN KAYIT) ---
+    // --- EĞİTİM ÖĞRETİM YILI (DOĞRUDAN SUPABASE) ---
     async function loadAcademicYears() {
-      if (supabase && !usingMemoryFallback) {
-        try {
-          const { data, error } = await supabase.from("academic_years").select("*").order("name", { ascending: false });
-          if (!error && Array.isArray(data)) {
-            academicYears = data;
-            memoryYears = [...data];
-            renderAcademicYears();
-            return;
-          }
-          usingMemoryFallback = true;
-        } catch {
-          usingMemoryFallback = true;
-        }
+      const { data, error } = await supabase
+        .from("academic_years")
+        .select("*")
+        .order("name", { ascending: false });
+
+      if (error) {
+        showAlert($("yearFormMsg"), "Supabase okuma hatası (academic_years): " + error.message);
+        academicYears = [];
+        renderAcademicYears();
+        return;
       }
-      academicYears = [...memoryYears].sort((a, b) => String(b.name).localeCompare(String(a.name)));
-      syncConnectionBadges();
+
+      academicYears = Array.isArray(data) ? data : [];
       renderAcademicYears();
     }
 
@@ -1153,44 +970,24 @@
       const cleanName = String(name || "").trim();
       if (!cleanName) return { ok: false, message: "Dönem adı boş olamaz." };
 
-      if (supabase && !usingMemoryFallback) {
-        try {
-          const { error: rpcErr } = await supabase.rpc("upsert_academic_year", {
-            p_name: cleanName,
-            p_is_active: isActive
-          });
-          if (!rpcErr) {
-            return { ok: true, via: "rpc" };
-          }
-
-          if (isActive) {
-            await supabase.from("academic_years").update({ is_active: false }).eq("is_active", true);
-          }
-          const { error: upsErr } = await supabase
-            .from("academic_years")
-            .upsert({ name: cleanName, is_active: isActive }, { onConflict: "name" });
-
-          if (!upsErr) {
-            return { ok: true, via: "upsert" };
-          }
-          usingMemoryFallback = true;
-        } catch {
-          usingMemoryFallback = true;
+      if (isActive) {
+        const { error: clearErr } = await supabase
+          .from("academic_years")
+          .update({ is_active: false })
+          .eq("is_active", true);
+        if (clearErr) {
+          return { ok: false, message: "Supabase aktif yıl sıfırlama hatası: " + clearErr.message };
         }
       }
 
-      if (isActive) {
-        memoryYears = memoryYears.map((y) => ({ ...y, is_active: false }));
+      const { error } = await supabase
+        .from("academic_years")
+        .upsert({ name: cleanName, is_active: isActive }, { onConflict: "name" });
+
+      if (error) {
+        return { ok: false, message: "Supabase kayıt hatası (academic_years): " + error.message };
       }
-      const idx = memoryYears.findIndex((y) => y.name.toLowerCase() === cleanName.toLowerCase());
-      if (idx >= 0) {
-        memoryYears[idx] = { ...memoryYears[idx], name: cleanName, is_active: isActive };
-      } else {
-        memoryYears.push({ id: generateId(), name: cleanName, is_active: isActive || memoryYears.length === 0 });
-      }
-      academicYears = [...memoryYears];
-      syncConnectionBadges();
-      return { ok: true, via: "memory" };
+      return { ok: true };
     }
 
     function renderAcademicYears() {
@@ -1236,25 +1033,28 @@
           btn.addEventListener("click", async () => {
             const id = btn.dataset.yrActivate;
             const target = academicYears.find((y) => y.id === id);
-            if (!target) return;
+            hideAlert($("yearFormMsg"));
 
-            if (supabase && !usingMemoryFallback) {
-              try {
-                await supabase.from("academic_years").update({ is_active: false }).eq("is_active", true);
-                await supabase.from("academic_years").update({ is_active: true }).eq("id", id);
-                await loadAcademicYears();
-                showAlert($("yearFormMsg"), `"${target.name}" aktif yapıldı.`, true);
-                return;
-              } catch {
-                usingMemoryFallback = true;
-              }
+            const { error: e1 } = await supabase
+              .from("academic_years")
+              .update({ is_active: false })
+              .eq("is_active", true);
+            if (e1) {
+              showAlert($("yearFormMsg"), "Supabase güncelleme hatası: " + e1.message);
+              return;
             }
 
-            memoryYears = memoryYears.map((y) => ({ ...y, is_active: y.id === id }));
-            syncYearsStore(memoryYears);
-            syncConnectionBadges();
-            renderAcademicYears();
-            showAlert($("yearFormMsg"), `"${target.name}" aktif yapıldı (bellek içi).`, true);
+            const { error: e2 } = await supabase
+              .from("academic_years")
+              .update({ is_active: true })
+              .eq("id", id);
+            if (e2) {
+              showAlert($("yearFormMsg"), "Supabase güncelleme hatası: " + e2.message);
+              return;
+            }
+
+            showAlert($("yearFormMsg"), `"${target?.name || id}" aktif yapıldı.`, true);
+            await loadAcademicYears();
           });
         });
 
@@ -1265,25 +1065,20 @@
               showAlert($("yearFormMsg"), "Aktif eğitim öğretim yılı silinemez.");
               return;
             }
+            hideAlert($("yearFormMsg"));
 
-            if (supabase && !usingMemoryFallback) {
-              try {
-                await supabase.from("academic_years").delete().eq("id", target.id);
-                syncYearsStore(memoryYears.filter((y) => y.id !== target.id));
-                await loadAcademicYears();
-                await loadExams();
-                showAlert($("yearFormMsg"), `"${target.name}" silindi.`, true);
-                return;
-              } catch {
-                usingMemoryFallback = true;
-              }
+            const { error } = await supabase
+              .from("academic_years")
+              .delete()
+              .eq("id", target.id);
+            if (error) {
+              showAlert($("yearFormMsg"), "Supabase silme hatası: " + error.message);
+              return;
             }
 
-            memoryYears = memoryYears.filter((y) => y.id !== target.id);
-            syncYearsStore(memoryYears);
-            syncConnectionBadges();
-            renderAcademicYears();
-            showAlert($("yearFormMsg"), `"${target.name}" silindi (bellek içi).`, true);
+            showAlert($("yearFormMsg"), `"${target.name}" silindi.`, true);
+            await loadAcademicYears();
+            await loadExams();
           });
         });
       }
@@ -1305,7 +1100,7 @@
         }
         $("newYearName").value = "";
         $("newYearActive").checked = false;
-        showAlert($("yearFormMsg"), `"${name}" eğitim öğretim yılı kaydedildi.`, true);
+        showAlert($("yearFormMsg"), `"${name}" eğitim öğretim yılı Supabase'e kaydedildi.`, true);
         await loadAcademicYears();
       } finally {
         $("btnCreateYear").disabled = false;
@@ -1314,7 +1109,7 @@
 
     $("btnRefreshYears")?.addEventListener("click", loadAcademicYears);
 
-    // --- SINAVLAR ---
+    // --- SINAVLAR (DOĞRUDAN SUPABASE) ---
     function formatDateTR(isoDate) {
       if (!isoDate) return "-";
       const parts = String(isoDate).split("-");
@@ -1352,22 +1147,19 @@
     }
 
     async function loadExams() {
-      if (supabase && !usingMemoryFallback) {
-        try {
-          const { data, error } = await supabase.from("exams").select("*").order("exam_date", { ascending: false });
-          if (!error && Array.isArray(data)) {
-            exams = data;
-            memoryExams = [...data];
-            renderExams();
-            return;
-          }
-          usingMemoryFallback = true;
-        } catch {
-          usingMemoryFallback = true;
-        }
+      const { data, error } = await supabase
+        .from("exams")
+        .select("*")
+        .order("exam_date", { ascending: false });
+
+      if (error) {
+        showAlert($("examFormMsg"), "Supabase okuma hatası (exams): " + error.message);
+        exams = [];
+        renderExams();
+        return;
       }
-      exams = [...memoryExams];
-      syncConnectionBadges();
+
+      exams = Array.isArray(data) ? data : [];
       renderExams();
     }
 
@@ -1418,21 +1210,16 @@
         tbody.querySelectorAll("[data-ex-del]").forEach((btn) => {
           btn.addEventListener("click", async () => {
             const id = btn.dataset.exDel;
-            if (supabase && !usingMemoryFallback) {
-              try {
-                await supabase.from("exams").delete().eq("id", id);
-                await loadExams();
-                showAlert($("examFormMsg"), "Sınav silindi.", true);
-                return;
-              } catch {
-                usingMemoryFallback = true;
-              }
+            hideAlert($("examFormMsg"));
+
+            const { error } = await supabase.from("exams").delete().eq("id", id);
+            if (error) {
+              showAlert($("examFormMsg"), "Supabase silme hatası: " + error.message);
+              return;
             }
-            memoryExams = memoryExams.filter((x) => x.id !== id);
-            exams = [...memoryExams];
-            syncConnectionBadges();
-            renderExams();
-            showAlert($("examFormMsg"), "Sınav silindi (bellek içi).", true);
+
+            showAlert($("examFormMsg"), "Sınav silindi.", true);
+            await loadExams();
           });
         });
       }
@@ -1455,33 +1242,25 @@
         return;
       }
 
-      if (supabase && !usingMemoryFallback) {
-        try {
-          const { error } = await supabase.from("exams").insert(payload);
-          if (!error) {
-            $("examNameInput").value = "";
-            showAlert($("examFormMsg"), `"${payload.name}" sınavı kaydedildi.`, true);
-            await loadExams();
-            return;
-          }
-          usingMemoryFallback = true;
-        } catch {
-          usingMemoryFallback = true;
+      $("btnCreateExam").disabled = true;
+      try {
+        const { error } = await supabase.from("exams").insert(payload);
+        if (error) {
+          showAlert($("examFormMsg"), "Supabase kayıt hatası: " + error.message);
+          return;
         }
+        $("examNameInput").value = "";
+        showAlert($("examFormMsg"), `"${payload.name}" sınavı Supabase'e kaydedildi.`, true);
+        await loadExams();
+      } finally {
+        $("btnCreateExam").disabled = false;
       }
-
-      memoryExams.unshift({ id: generateId(), ...payload });
-      exams = [...memoryExams];
-      syncConnectionBadges();
-      $("examNameInput").value = "";
-      showAlert($("examFormMsg"), `"${payload.name}" sınavı kaydedildi (bellek içi).`, true);
-      renderExams();
     });
 
     $("examYearFilter")?.addEventListener("change", renderExams);
     $("btnRefreshExams")?.addEventListener("click", loadExams);
 
-    // --- KULLANICILAR ---
+    // --- KULLANICILAR (DOĞRUDAN SUPABASE) ---
     function syncNewUserForm() {
       const role = $("newRole")?.value;
       const il = normalizeSlug($("newIl")?.value);
@@ -1532,51 +1311,45 @@
         return;
       }
 
-      const record = {
-        role,
-        username,
-        full_name: fullName,
-        password,
-        il,
-        ilce,
-        kurum_kodu: kurumKodu,
-        ogrenci_no: ogrenciNo,
-        is_active: true
-      };
-
-      if (supabase && !usingMemoryFallback) {
-        try {
-          if (kurumKodu) {
-            await supabase.from("institutions").upsert(
-              { kurum_kodu: kurumKodu, il, ilce: ilce || "Merkez", okul_adi: fullName },
-              { onConflict: "kurum_kodu", ignoreDuplicates: true }
-            );
-          }
-          const { error } = await supabase.from("profiles").insert(record);
-          if (!error) {
-            $("newFullName").value = "";
-            $("newOgrenciNo").value = "";
-            $("newPass").value = "123456";
-            syncNewUserForm();
-            showAlert($("userFormMsg"), `Kullanıcı kaydedildi: ${username}`, true);
-            await loadProfiles();
+      $("btnCreateUser").disabled = true;
+      try {
+        if (kurumKodu) {
+          const { error: instErr } = await supabase.from("institutions").upsert(
+            { kurum_kodu: kurumKodu, il, ilce: ilce || "Merkez", okul_adi: fullName },
+            { onConflict: "kurum_kodu", ignoreDuplicates: true }
+          );
+          if (instErr) {
+            showAlert($("userFormMsg"), "Kurum kaydı hatası: " + instErr.message);
             return;
           }
-          usingMemoryFallback = true;
-        } catch {
-          usingMemoryFallback = true;
         }
-      }
 
-      memoryProfiles.unshift({ id: generateId(), ...record });
-      allProfiles = [...memoryProfiles];
-      syncConnectionBadges();
-      $("newFullName").value = "";
-      $("newOgrenciNo").value = "";
-      $("newPass").value = "123456";
-      syncNewUserForm();
-      showAlert($("userFormMsg"), `Kullanıcı kaydedildi: ${username} (bellek içi)`, true);
-      renderProfiles();
+        const { error } = await supabase.from("profiles").insert({
+          role,
+          username,
+          full_name: fullName,
+          password,
+          il,
+          ilce,
+          kurum_kodu: kurumKodu,
+          ogrenci_no: ogrenciNo,
+          is_active: true
+        });
+
+        if (error) {
+          showAlert($("userFormMsg"), "Supabase kayıt hatası: " + error.message);
+          return;
+        }
+
+        $("newFullName").value = "";
+        $("newOgrenciNo").value = "";
+        $("newPass").value = "123456";
+        syncNewUserForm();
+        showAlert($("userFormMsg"), `Kullanıcı kaydedildi: ${username}`, true);
+        await loadProfiles();
+      } finally {
+        $("btnCreateUser").disabled = false;
+      }
     });
 
     async function loadProfiles() {
@@ -1585,25 +1358,21 @@
       const isOkul = currentProfile.role === "okul";
       if (!isSuper && !isOkul) return;
 
-      if (supabase && !usingMemoryFallback) {
-        try {
-          let q = supabase.from("profiles").select("*").order("created_at", { ascending: false });
-          if (isOkul) q = q.eq("role", "ogrenci").eq("kurum_kodu", String(currentProfile.kurum_kodu || ""));
-          const { data, error } = await q;
-          if (!error && Array.isArray(data)) {
-            allProfiles = data;
-            memoryProfiles = [...data];
-            renderProfiles();
-            return;
-          }
-          usingMemoryFallback = true;
-        } catch {
-          usingMemoryFallback = true;
-        }
+      let q = supabase.from("profiles").select("*").order("created_at", { ascending: false });
+      if (isOkul) {
+        q = q.eq("role", "ogrenci").eq("kurum_kodu", String(currentProfile.kurum_kodu || ""));
       }
 
-      allProfiles = [...memoryProfiles];
-      syncConnectionBadges();
+      const { data, error } = await q;
+      if (error) {
+        const msgBox = isSuper ? $("userFormMsg") : $("schoolActionMsg");
+        showAlert(msgBox, "Supabase okuma hatası (profiles): " + error.message);
+        allProfiles = [];
+        renderProfiles();
+        return;
+      }
+
+      allProfiles = Array.isArray(data) ? data : [];
       renderProfiles();
     }
 
@@ -1713,29 +1482,21 @@
           };
       if (pass.length >= 6) patch.password = pass;
 
-      if (supabase && !usingMemoryFallback) {
-        try {
-          let q = supabase.from("profiles").update(patch).eq("id", editingId);
-          if (isOkul) q = q.eq("role", "ogrenci").eq("kurum_kodu", currentProfile.kurum_kodu || "");
-          const { error } = await q;
-          if (!error) {
-            closeEditModal();
-            showAlert(isOkul ? $("schoolActionMsg") : $("userFormMsg"), "Profil güncellendi.", true);
-            await loadProfiles();
-            return;
-          }
-          usingMemoryFallback = true;
-        } catch {
-          usingMemoryFallback = true;
+      $("btnSaveEdit").disabled = true;
+      try {
+        let q = supabase.from("profiles").update(patch).eq("id", editingId);
+        if (isOkul) q = q.eq("role", "ogrenci").eq("kurum_kodu", currentProfile.kurum_kodu || "");
+        const { error } = await q;
+        if (error) {
+          showAlert($("editMsg"), "Supabase güncelleme hatası: " + error.message);
+          return;
         }
+        closeEditModal();
+        showAlert(isOkul ? $("schoolActionMsg") : $("userFormMsg"), "Profil güncellendi.", true);
+        await loadProfiles();
+      } finally {
+        $("btnSaveEdit").disabled = false;
       }
-
-      memoryProfiles = memoryProfiles.map((p) => (p.id === editingId ? { ...p, ...patch } : p));
-      allProfiles = [...memoryProfiles];
-      syncConnectionBadges();
-      closeEditModal();
-      showAlert(isOkul ? $("schoolActionMsg") : $("userFormMsg"), "Profil güncellendi (bellek içi).", true);
-      renderProfiles();
     });
 
     function openDeleteModal(id) {
@@ -1757,30 +1518,23 @@
       if (!deletingId || currentProfile?.role !== "super") return;
       const id = deletingId;
 
-      if (supabase && !usingMemoryFallback) {
-        try {
-          const { error } = await supabase.from("profiles").delete().eq("id", id);
-          if (!error) {
-            closeDeleteModal();
-            showAlert($("userFormMsg"), "Kullanıcı silindi.", true);
-            await loadProfiles();
-            return;
-          }
-          usingMemoryFallback = true;
-        } catch {
-          usingMemoryFallback = true;
+      $("btnConfirmDelete").disabled = true;
+      try {
+        const { error } = await supabase.from("profiles").delete().eq("id", id);
+        if (error) {
+          closeDeleteModal();
+          showAlert($("userFormMsg"), "Supabase silme hatası: " + error.message);
+          return;
         }
+        closeDeleteModal();
+        showAlert($("userFormMsg"), "Kullanıcı silindi.", true);
+        await loadProfiles();
+      } finally {
+        $("btnConfirmDelete").disabled = false;
       }
-
-      memoryProfiles = memoryProfiles.filter((x) => x.id !== id);
-      allProfiles = [...memoryProfiles];
-      syncConnectionBadges();
-      closeDeleteModal();
-      showAlert($("userFormMsg"), "Kullanıcı silindi (bellek içi).", true);
-      renderProfiles();
     });
 
-    // Oturum geri yükleme
+    // Oturum geri yükleme (sessionStorage)
     const saved = loadSessionProfile();
     if (saved?.is_active) {
       currentProfile = saved;
