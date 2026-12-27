@@ -2,12 +2,10 @@
   <div class="panel rounded-2xl p-5 space-y-4">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <div>
-        <h3 id="profilesCardTitle" class="font-semibold">Kullanıcı Ekle</h3>
-        <p class="text-xs" style="color: var(--muted);">Yeni profil kaydı oluşturun</p>
+        <h3 class="font-semibold">Yeni Kullanıcı Ekle</h3>
+        <p class="text-xs" style="color: var(--muted);">profiles tablosuna yeni hesap ekleyin</p>
       </div>
-      <button id="btnToggleUserForm" type="button" class="btn-accent rounded-xl px-3.5 py-2 text-xs font-semibold cursor-pointer">
-        + Yeni Kullanıcı
-      </button>
+      <span id="usersMsg" class="text-xs text-rose-400"></span>
     </div>
 
     <form id="createUserForm" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -22,22 +20,20 @@
       </select>
       <input id="newPassword" type="password" placeholder="Şifre" class="field rounded-xl px-3 py-2 text-sm" required />
       <input id="newCity" type="text" placeholder="İl (örn: Rize)" class="field rounded-xl px-3 py-2 text-sm" />
-      <input id="newDistrict" type="text" placeholder="İlçe (örn: Ardeşen)" class="field rounded-xl px-3 py-2 text-sm" />
+      <input id="newDistrict" type="text" placeholder="İlçe (örn: Merkez)" class="field rounded-xl px-3 py-2 text-sm" />
       <input id="newKurumKodu" type="text" placeholder="Kurum Kodu" class="field rounded-xl px-3 py-2 text-sm font-mono" />
       <input id="newOgrenciNo" type="text" placeholder="Öğrenci No" class="field rounded-xl px-3 py-2 text-sm font-mono" />
       <input id="newClassSection" type="text" placeholder="Sınıf / Şube (örn: 12/A)" class="field rounded-xl px-3 py-2 text-sm" />
-      <div class="sm:col-span-2 lg:col-span-3 flex items-center">
-        <span id="usersMsg" class="text-xs text-rose-400"></span>
-      </div>
+      <div class="sm:col-span-2 lg:col-span-3"></div>
       <button id="btnCreateUser" type="submit" class="btn-accent rounded-xl px-4 py-2 text-sm font-semibold cursor-pointer">
-        Kaydet
+        Kullanıcı Ekle
       </button>
     </form>
   </div>
 
   <div class="panel rounded-2xl p-5 space-y-3">
     <div class="flex flex-wrap justify-between gap-2">
-      <h3 class="font-semibold">Kullanıcı Profilleri</h3>
+      <h3 id="profilesCardTitle" class="font-semibold">Kullanıcı Profilleri</h3>
       <div class="flex items-center gap-2">
         <select id="roleFilter" class="field rounded-xl px-3 py-1.5 text-xs">
           <option value="all">Tüm Roller</option>
@@ -71,34 +67,3 @@
     </div>
   </div>
 </section>
-
-<!-- Kullanıcı Düzenleme Modalı -->
-<div id="editUserModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3">
-  <form id="editUserForm" class="panel w-full max-w-lg rounded-2xl p-5 space-y-3">
-    <h3 class="text-base font-semibold">Kullanıcı Düzenle</h3>
-    <input id="editUserId" type="hidden" />
-    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-      <input id="editFullName" type="text" placeholder="Ad Soyad" class="field rounded-xl px-3 py-2 text-sm" required />
-      <select id="editRole" class="field rounded-xl px-3 py-2 text-sm">
-        <option value="ogrenci">ogrenci</option>
-        <option value="okul">okul</option>
-        <option value="ilce">ilce</option>
-        <option value="il">il</option>
-        <option value="super">super</option>
-      </select>
-      <input id="editCity" type="text" placeholder="İl" class="field rounded-xl px-3 py-2 text-sm" />
-      <input id="editDistrict" type="text" placeholder="İlçe" class="field rounded-xl px-3 py-2 text-sm" />
-      <input id="editKurumKodu" type="text" placeholder="Kurum Kodu" class="field rounded-xl px-3 py-2 text-sm font-mono" />
-      <input id="editOgrenciNo" type="text" placeholder="Öğrenci No" class="field rounded-xl px-3 py-2 text-sm font-mono" />
-      <input id="editClassSection" type="text" placeholder="Sınıf / Şube" class="field rounded-xl px-3 py-2 text-sm" />
-      <select id="editActive" class="field rounded-xl px-3 py-2 text-sm">
-        <option value="true">Aktif</option>
-        <option value="false">Pasif</option>
-      </select>
-    </div>
-    <div class="flex justify-end gap-2 pt-2">
-      <button id="btnCancelEditUser" type="button" class="field rounded-xl px-4 py-2 text-sm cursor-pointer">İptal</button>
-      <button type="submit" class="btn-accent rounded-xl px-4 py-2 text-sm font-semibold cursor-pointer">Güncelle</button>
-    </div>
-  </form>
-</div>
